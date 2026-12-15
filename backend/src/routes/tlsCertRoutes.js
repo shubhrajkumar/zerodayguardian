@@ -9,6 +9,7 @@
 import { Router } from "express";
 import tls from "node:tls";
 import rateLimit from "express-rate-limit";
+import { createPinnedLookup, resolvePublicAddress } from "../utils/ssrfGuard.mjs";
 
 const router = Router();
 
@@ -26,23 +27,6 @@ const tlsRateLimit = rateLimit({
     });
   },
 });
-
-// Block private/internal hosts (SSRF protection)
-const isBlockedHost = (hostname) => {
-  const h = hostname.toLowerCase();
-  if (
-    h === "localhost" ||
-    h === "127.0.0.1" ||
-    h === "0.0.0.0" ||
-    h === "[::1]" ||
-    h === "::1"
-  )
-    return true;
-  if (h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/.test(h))
-    return true;
-  return false;
-};
 
 // Format a certificate object into a clean plain object (no recursion issues)
 const formatCert = (cert) => {
@@ -131,8 +115,18 @@ router.get("/", tlsRateLimit, async (req, res) => {
       });
     }
 
-    // SSRF protection
-    if (isBlockedHost(host)) {
+    // SSRF protection: shared guard checks the hostname and the resolved IP.
+    let resolvedTarget;
+    try {
+      resolvedTarget = await resolvePublicAddress(host);
+    } catch (guardError) {
+      if (guardError?.code === "dns_failed") {
+        return res.status(502).json({
+          status: "error",
+          code: "dns_failed",
+          error: "Could not resolve the hostname. Check the spelling and try again.",
+        });
+      }
       return res.status(400).json({
         status: "error",
         code: "blocked_host",
@@ -146,6 +140,8 @@ router.get("/", tlsRateLimit, async (req, res) => {
         host,
         {
           servername: host,
+          // Pin the connection to the address the guard already checked.
+          lookup: createPinnedLookup(resolvedTarget),
           rejectUnauthorized: false,
           timeout: 10000,
         },

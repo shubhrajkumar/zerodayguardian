@@ -1,5 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
+import { resolvePublicAddress } from "../utils/ssrfGuard.mjs";
 
 const router = Router();
 
@@ -66,19 +67,19 @@ router.get("/", headerRateLimit, async (req, res) => {
       });
     }
 
-    // Block internal/private IPs to prevent SSRF
-    const hostname = parsed.hostname.toLowerCase();
-    const isPrivateIp = /^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.|127\.|0\.0\.0\.0$)/.test(hostname);
-    if (
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "0.0.0.0" ||
-      hostname === "[::1]" ||
-      hostname === "::1" ||
-      isPrivateIp ||
-      hostname.endsWith(".local") ||
-      hostname.endsWith(".internal")
-    ) {
+    // Block internal/private targets to prevent SSRF. The shared guard also
+    // resolves the hostname and checks the resolved IP, so a public name that
+    // points at a private address is refused too.
+    try {
+      await resolvePublicAddress(parsed.hostname);
+    } catch (guardError) {
+      if (guardError?.code === "dns_failed") {
+        return res.status(502).json({
+          status: "error",
+          code: "dns_failed",
+          error: "Could not resolve the target hostname.",
+        });
+      }
       return res.status(400).json({
         status: "error",
         code: "blocked_target",
