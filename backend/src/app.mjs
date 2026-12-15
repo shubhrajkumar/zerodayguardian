@@ -4,6 +4,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import compression from "compression";
 import { env } from "./config/env.mjs";
+import { CHAT_JSON_BODY_LIMIT, JSON_BODY_LIMIT } from "./config/limits.mjs";
 import { optionalAuth } from "./middleware/auth.mjs";
 import {
   apiReadRateLimit,
@@ -387,7 +388,14 @@ export const createApp = () => {
       },
     })
   );
-  app.use(express.json({ limit: "1mb" }));
+  // JSON limits come from config/limits.mjs. Chat routes carry base64 attachments,
+  // so they get their own (still bounded) limit; everything else stays at 1mb.
+  const defaultJsonParser = express.json({ limit: JSON_BODY_LIMIT });
+  const chatJsonParser = express.json({ limit: CHAT_JSON_BODY_LIMIT });
+  const isChatRoute = (path) => path === "/api/neurobot/chat" || path.startsWith("/api/neurobot/chat/");
+  app.use((req, res, next) =>
+    (isChatRoute(String(req.path || "")) ? chatJsonParser : defaultJsonParser)(req, res, next)
+  );
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
   app.use(issueCsrfToken);
   app.use(sanitizeInput);
@@ -550,14 +558,17 @@ export const createApp = () => {
       ts: new Date().toISOString(),
     });
   });
-  app.post("/api/test/echo", (req, res) => {
-    res.json({
-      status: "ok",
-      requestId: req.requestId,
-      body: req.body ?? null,
-      ts: new Date().toISOString(),
+  // Diagnostic echo endpoint — development only, never mounted in production.
+  if (env.nodeEnv !== "production") {
+    app.post("/api/test/echo", (req, res) => {
+      res.json({
+        status: "ok",
+        requestId: req.requestId,
+        body: req.body ?? null,
+        ts: new Date().toISOString(),
+      });
     });
-  });
+  }
   app.get("/api/auth/providers", (req, res) => {
     res.json(buildAuthProvidersPayload(req));
   });
@@ -670,9 +681,9 @@ export const createApp = () => {
     // Accept silently — analytics only, no auth/CSRF needed
     res.json({ status: "ok", result: { xpGain: 0, profile: null, intent: "learning", complexity: 0 } });
   });
-  // Catch-all for other telemetry sub-routes
+  // Unknown telemetry sub-paths are not implemented: answer 404 instead of a fake "ok".
   app.use("/api/intelligence/telemetry", (req, res) => {
-    res.json({ status: "ok", result: { xpGain: 0, profile: null, intent: "learning", complexity: 0 } });
+    res.status(404).json({ status: "error", code: "not_found" });
   });
   app.use("/api/notifications", requireCsrf, requireAuth, intelligenceRateLimit, notificationRoutes);
   app.use("/api/scans", requireCsrf, requireAuth, intelligenceRateLimit, scanRoutes);
@@ -699,9 +710,11 @@ export const createApp = () => {
   app.use("/api/tools/subdomains", requireAuth, subdomainRoutes);
   app.use("/api/tools/headers", requireAuth, httpHeaderRoutes);
   app.use("/api/tools/tlscert", requireAuth, tlsCertRoutes);
-  // Debug routes — email status, test email, env check (no auth required)
-  // These are public diagnostic endpoints — do NOT mount in production without access control
-  app.use("/api/debug", debugRoutes);
+  // Debug routes — email status, test email, env check (no auth required).
+  // Public diagnostic endpoints: mounted in development only, never in production.
+  if (env.nodeEnv !== "production") {
+    app.use("/api/debug", debugRoutes);
+  }
 
   // Zorvix AI — public (rate-limited inside route) so unauthenticated students can use the mentor
   app.use("/api/ai/zorvix", zorvixAiRoutes);

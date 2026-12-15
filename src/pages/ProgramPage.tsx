@@ -103,7 +103,10 @@ const ProgramPage = () => {
     const load = async () => {
       if (authState === "loading") { setLoading(true); return; }
       if (!isAuthenticated || !user) {
-        setOverview(null); setError("Sign in to unlock your daily lab journey."); setLoading(false); return;
+        const preview = generateFallbackOverview();
+        setOverview({ ...preview, items: preview.items.map((item) => ({ ...item, unlocked: false })) });
+        setSelectedDay(1);
+        setError(""); setLoading(false); return;
       }
       try {
         let payload: DayOverviewResponse | null = null;
@@ -213,6 +216,23 @@ const ProgramPage = () => {
           {loading ? <GlassCard className="rounded-xl p-4 text-sm text-cyan-100/85 font-mono">Loading tech-tree...</GlassCard> : null}
           {error ? <GlassCard className="rounded-xl p-4 text-sm text-rose-300">{error}</GlassCard> : null}
 
+          {/* ── Signed-out state ── */}
+          {!isAuthenticated && authState !== "loading" ? (
+            <GlassCard className="rounded-xl p-6 text-center">
+              <p className="font-mono text-sm font-semibold text-slate-100">Sign in to unlock your daily lab journey.</p>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+                The 60-day program tracks your progress, unlocks one mission per day and keeps your streak. Sign in to see your current mission.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate("/auth")}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-300 transition-all duration-200 hover:border-emerald-400/50 hover:bg-emerald-500/20 active:scale-95"
+              >
+                Sign in to start
+              </button>
+            </GlassCard>
+          ) : null}
+
           {/* ── Hero Bar (compact) ── */}
           {overview ? (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 backdrop-blur-sm">
@@ -224,7 +244,11 @@ const ProgramPage = () => {
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-300/80">Active Operation</p>
                   <p className="font-mono text-sm font-semibold text-emerald-100">
-                    {activeItem ? getMissionLabel(activeItem.day) : "Mission 01"} — {activeItem?.title || "Recon Initiation"}
+                    {activeItem
+                      ? getMissionLabel(activeItem.day) === activeItem.title
+                        ? activeItem.title
+                        : `${getMissionLabel(activeItem.day)} — ${activeItem.title}`
+                      : "Mission 01 — Recon Initiation"}
                   </p>
                 </div>
               </div>
@@ -266,7 +290,7 @@ const ProgramPage = () => {
                         </span>
                         <div className="min-w-0">
                           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{sector.id.replace("-", " ").toUpperCase()}</p>
-                          <p className="font-mono text-sm font-semibold text-slate-100 truncate">{sector.label}</p>
+                          <p className="font-mono text-sm font-semibold leading-tight text-slate-100">{sector.label}</p>
                           <p className="font-mono text-[10px] text-slate-600">{sector.days} — {completedInSector}/{sectorItems.length} cleared · <span style={{color: colors.barText}}>{xpEarned}</span>/{maxXp} XP</p>
                         </div>
                       </div>

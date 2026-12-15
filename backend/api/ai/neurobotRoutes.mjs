@@ -54,9 +54,8 @@ import {
   updateUserProfile,
 } from "../../src/services/memoryService.mjs";
 import { ingestKnowledge, searchKnowledge } from "../../src/services/knowledgeBaseService.mjs";
+import { MAX_CHAT_ATTACHMENT_BYTES, MAX_IMAGE_BYTES, formatBytes } from "../../src/config/limits.mjs";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_FILE_MIME = new Set([
   "application/pdf",
@@ -157,8 +156,8 @@ const normalizeAttachments = async (attachments = []) => {
       err.code = "invalid_attachment";
       throw err;
     }
-    if (actualSize > MAX_UPLOAD_BYTES) {
-      const err = new Error("Attachment too large. Max size is 25MB.");
+    if (actualSize > MAX_CHAT_ATTACHMENT_BYTES) {
+      const err = new Error(`Attachment too large. Max size is ${formatBytes(MAX_CHAT_ATTACHMENT_BYTES)}.`);
       err.status = 413;
       err.code = "attachment_too_large";
       throw err;
@@ -166,7 +165,7 @@ const normalizeAttachments = async (attachments = []) => {
     let next = file;
     if (isImageMime(mime)) {
       next = await optimizeImageAttachment(file, actualSize);
-      if (Number(next.size || 0) > MAX_UPLOAD_BYTES) {
+      if (Number(next.size || 0) > MAX_CHAT_ATTACHMENT_BYTES) {
         const err = new Error("Attachment too large after compression.");
         err.status = 413;
         err.code = "attachment_too_large";
@@ -674,6 +673,18 @@ const writeTerminalStreamError = async ({
 };
 
 const streamReplayLoop = async ({ req, res, streamId, initialSeq }) => {
+  // Replay needs the Redis checkpoint store. Without it the checkpoint read throws,
+  // so answer with an explicit, client-understandable code instead.
+  if (!env.streamUseCheckpointStore || !hasStreamStore()) {
+    await writeSseEvent(res, "error", {
+      code: "stream_not_resumable",
+      message: "Stream resume is unavailable on this deployment. Start a new request.",
+    });
+    await writeSseEvent(res, "done", { status: "error", errorCode: "stream_not_resumable" });
+    res.end();
+    return;
+  }
+
   const started = Date.now();
   let seq = initialSeq;
   let reconnectCounted = false;
@@ -1258,6 +1269,15 @@ router.post("/chat/stream", validateBody(chatStreamSchema), async (req, res) => 
     }
 
     if (reconnectOnly) {
+      if (!env.streamUseCheckpointStore || !hasStreamStore()) {
+        await writeSseEvent(res, "error", {
+          code: "stream_not_resumable",
+          message: "Stream resume is unavailable on this deployment. Start a new request.",
+        });
+        await writeSseEvent(res, "done", { status: "error", errorCode: "stream_not_resumable" });
+        res.end();
+        return;
+      }
       await writeSseEvent(
         res,
         "open",

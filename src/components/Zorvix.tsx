@@ -28,7 +28,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { safeArray } from "@/utils/safeData";
 import { generateLocalMentorResponse } from "@/lib/localMentorEngine";
-import { queryGroqDirect } from "@/lib/groqDirect";
 import { parseTelemetryFromResponse, stripTelemetryBlock, vectorTrackLabel, RuntimeTelemetry } from "@/lib/telemetryTypes";
 
 const ZORVIX_NAME = "ZORVIX";
@@ -1282,40 +1281,10 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
 
       let result = { assistantText: "", llmError: null as LlmErrorState | null };
 
-      // ── Step 0: Direct Groq API from frontend (no auth, no backend required) ──
-      if (!attachmentPayload && isQuickQuery(prompt, null)) {
-        setStatusHint(`${ZORVIX_NAME} routing through direct Groq channel...`);
-        try {
-          const groqDirect = await queryGroqDirect(prompt, {
-            topic: topic?.title,
-          });
-          if (groqDirect.source === "live") {
-            result = {
-              assistantText: groqDirect.reply,
-              llmError: null,
-            };
-            replaceAssistantMessage(assistantId, groqDirect.reply);
-            setStatusHint("Fast reply ready (Groq direct).");
-          } else {
-            // Fallback response from direct path — still use it
-            result = {
-              assistantText: groqDirect.reply,
-              llmError: { code: "local_fallback", title: "Local guidance active", detail: groqDirect.error || "" },
-            };
-            replaceAssistantMessage(assistantId, groqDirect.reply);
-            setStatusHint("Zorvix Core: Uplink interrupted. Local guidance active.");
-          }
-        } catch {
-          // Direct Groq failed — fall through to backend paths
-          replaceAssistantMessage(assistantId, "");
-          queuedDeltaRef.current = "";
-        }
-      }
-
       // ── Step 1: If no result yet, try the existing backend paths ──
       if (!result.assistantText.trim()) {
         if (!canUseSyncedSession) {
-          // No auth available and direct Groq failed — use local mentor immediately
+          // No auth available — use the local mentor immediately
           const localResp = generateLocalMentorResponse(prompt, {
             topic: topic?.title || undefined,
             missionTitle: topic?.title || undefined,
@@ -1383,7 +1352,6 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
       input,
       isPreparingAttachment,
       isStreaming,
-      queryGroqDirect,
       queryZorvixDirect,
       recoverWithSync,
       replaceAssistantMessage,

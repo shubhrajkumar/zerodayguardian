@@ -56,6 +56,17 @@ const CookieConsent = () => {
     }
   }, []);
 
+  // Expose banner state so fixed floating widgets (ZORVIX launcher) never cover the banner's buttons.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    if (!visible) {
+      document.body.removeAttribute("data-consent-banner");
+      return undefined;
+    }
+    document.body.setAttribute("data-consent-banner", "open");
+    return () => document.body.removeAttribute("data-consent-banner");
+  }, [visible]);
+
   const handleAcceptAll = useCallback(() => {
     const prefs: ConsentPreferences = {
       version: CONSENT_VERSION,
@@ -98,8 +109,8 @@ const CookieConsent = () => {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[9999] border-t border-[var(--theme-border)] bg-[var(--theme-bg)]/95 backdrop-blur-xl shadow-2xl"
-      role="dialog"
+      className="relative z-10 w-full border-t border-[var(--theme-border)] bg-[var(--theme-bg)] shadow-2xl"
+      role="region"
       aria-label="Cookie consent"
       aria-describedby="cookie-consent-description"
     >

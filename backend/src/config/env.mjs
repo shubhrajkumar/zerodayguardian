@@ -433,7 +433,7 @@ export const env = {
   oauthSuccessRedirect: process.env.OAUTH_SUCCESS_REDIRECT || "/",
   oauthFailureRedirect: process.env.OAUTH_FAILURE_REDIRECT || "/auth?error=oauth_failed",
   newsRefreshIntervalMs: Math.max(60_000, Math.min(3_600_000, toNum(process.env.NEWS_REFRESH_INTERVAL_MS, 900_000))),
-  labDockerEnabled: (process.env.LAB_DOCKER_ENABLED || "true") === "true",
+  labDockerEnabled: (process.env.LAB_DOCKER_ENABLED || "false") === "true",
   osintWhoisApiKey: process.env.OSINT_WHOIS_API_KEY || "",
   osintWhoisBaseUrl: process.env.OSINT_WHOIS_BASE_URL || "",
   osintWhoisProvider: process.env.OSINT_WHOIS_PROVIDER || "",

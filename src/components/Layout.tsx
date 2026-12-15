@@ -10,7 +10,7 @@ import CookieConsent from "@/components/CookieConsent";
 function ZorvixLauncher() {
   const navigate = useNavigate();
   return (
-    <div className="fixed bottom-6 right-6 z-[1400]">
+    <div className="zorvix-launcher fixed bottom-6 right-6 z-[1400]">
       <button
         type="button"
         onClick={() => navigate("/assistant")}
@@ -76,7 +76,7 @@ const Layout = ({ children }: LayoutProps) => {
       {/* Ambient background layers */}
       <div className="pointer-events-none absolute inset-0 bg-tactical-radial" />
       {showAmbientVisuals ? (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="cyber-ambient pointer-events-none absolute inset-0 overflow-hidden">
           <Suspense fallback={null}>
             <AnimatedCyberBackground />
             <InteractiveScene />
@@ -102,9 +102,11 @@ const Layout = ({ children }: LayoutProps) => {
         <Footer />
       </div>
 
+      {/* Cookie consent sits in normal document flow at the page bottom, so it can never cover content at any scroll position. */}
+      <CookieConsent />
+
       <AssistantCommandPalette />
       <ZorvixLauncher />
-      <CookieConsent />
     </div>
   );
 };

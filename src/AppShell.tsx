@@ -62,18 +62,16 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFound"));
 const ToolsPage = lazy(() => import("./pages/ToolsPage"));
 const ToolDetail = lazy(() => import("./pages/ToolDetail"));
-// v0.1 — static-content pages (Learn/Program/Blogs/Missions/Roadmap/Resources/Community)
-// are hidden from the UI. They remain in the codebase for later re-enablement.
-// const LearnPage = lazy(() => import("./pages/LearnPage"));
-// const ProgramPage = lazy(() => import("./pages/ProgramPage"));
-// const ProgramLabPage = lazy(() => import("./pages/ProgramLabPage"));
-// const ProgramDay1Page = lazy(() => import("./pages/ProgramDay1Page"));
-// const BlogPage = lazy(() => import("./pages/BlogPage"));
-// const BlogDetail = lazy(() => import("./pages/BlogDetail"));
-// const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
-// const CommunityPage = lazy(() => import("./pages/CommunityPage"));
-// const MissionsPage = lazy(() => import("./pages/MissionsPage"));
-// const RoadmapPage = lazy(() => import("./pages/RoadmapPage"));
+const LearnPage = lazy(() => import("./pages/LearnPage"));
+const ProgramPage = lazy(() => import("./pages/ProgramPage"));
+const ProgramLabPage = lazy(() => import("./pages/ProgramLabPage"));
+const ProgramDay1Page = lazy(() => import("./pages/ProgramDay1Page"));
+const BlogPage = lazy(() => import("./pages/BlogPage"));
+const BlogDetail = lazy(() => import("./pages/BlogDetail"));
+const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
+const CommunityPage = lazy(() => import("./pages/CommunityPage"));
+const MissionsPage = lazy(() => import("./pages/MissionsPage"));
+const RoadmapPage = lazy(() => import("./pages/RoadmapPage"));
 const LabPage = lazy(() => import("./pages/LabPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -410,17 +408,16 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/", component: IndexPage },
   { path: "/tools", component: ToolsPage, requiresAuth: true },
   { path: "/tools/:id", component: ToolDetail, requiresAuth: true },
-  // v0.1 — static-content pages hidden from the UI
-  // { path: "/learn", component: LearnPage, requiresAuth: true },
-  // { path: "/program", component: ProgramPage, requiresAuth: true },
-  // { path: "/program/day/1", component: ProgramDay1Page, requiresAuth: true },
-  // { path: "/program/day/:day", component: ProgramLabPage, requiresAuth: true },
-  // { path: "/roadmap", component: RoadmapPage },
-  // { path: "/blog", component: BlogPage, requiresAuth: true },
-  // { path: "/blog/:slug", component: BlogDetail, requiresAuth: true },
-  // { path: "/resources", component: ResourcesPage, requiresAuth: true },
-  // { path: "/community", component: CommunityPage, requiresAuth: true },
-  // { path: "/missions", component: MissionsPage, requiresAuth: true },
+  { path: "/learn", component: LearnPage },
+  { path: "/program", component: ProgramPage },
+  { path: "/program/day/1", component: ProgramDay1Page, requiresAuth: true },
+  { path: "/program/day/:day", component: ProgramLabPage, requiresAuth: true },
+  { path: "/roadmap", component: RoadmapPage },
+  { path: "/blog", component: BlogPage },
+  { path: "/blog/:slug", component: BlogDetail },
+  { path: "/resources", component: ResourcesPage },
+  { path: "/community", component: CommunityPage, requiresAuth: true },
+  { path: "/missions", component: MissionsPage, requiresAuth: true },
   { path: "/assistant", component: AssistantPage, requiresAuth: true },
   { path: "/scan", component: ScanPage, requiresAuth: true },
   { path: "/lab", component: LabPage, requiresAuth: true },
@@ -430,10 +427,10 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/demo/roadmap", component: DemoRoadmapPage },
   { path: "/osint", component: OsintPage, requiresAuth: true },
   { path: "/osint/share/:shareId", component: OsintSharePage, requiresAuth: true },
-  { path: "/about", component: AboutPage, requiresAuth: true },
-  { path: "/privacy", component: PrivacyPage, requiresAuth: true },
-  { path: "/terms", component: TermsPage, requiresAuth: true },
-  { path: "/contact", component: ContactPage, requiresAuth: true },
+  { path: "/about", component: AboutPage },
+  { path: "/privacy", component: PrivacyPage },
+  { path: "/terms", component: TermsPage },
+  { path: "/contact", component: ContactPage },
   { path: "/auth", component: AuthPage },
   { path: "/verify-email", component: VerifyEmailPage, requiresAuth: true },
   { path: "/u/:handle", component: PublicProfilePage, requiresAuth: true },
