@@ -14,9 +14,40 @@ import {
   setAuthCookies,
   verifyUserOtp,
 } from "../services/authService.mjs";
+import crypto from "node:crypto";
 import { env } from "../config/env.mjs";
 import { assertAuthAttemptAllowed, recordAuthFailure, recordAuthSuccess } from "../services/authThreatService.mjs";
 import { logError, logInfo, logWarn, redact } from "../utils/logger.mjs";
+
+const OAUTH_STATE_COOKIE = "zdg_oauth_state";
+const OAUTH_NEXT_COOKIE = "zdg_oauth_next";
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+/** Cookie options for the short-lived OAuth handshake cookies. */
+const oauthCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: env.nodeEnv === "production",
+  path: "/",
+});
+
+/** Keep only a same-origin relative path. Reject schemes, "//" and backslashes. */
+const sanitizeRelativePath = (target, fallbackPath = "/") => {
+  const raw = String(target || "").trim();
+  if (!raw) return fallbackPath;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return fallbackPath;
+  if (raw.startsWith("//")) return fallbackPath;
+  if (raw.includes("\\")) return fallbackPath;
+  if (!raw.startsWith("/")) return fallbackPath;
+  return raw;
+};
+
+const safeEqual = (left, right) => {
+  const a = Buffer.from(String(left || ""), "utf8");
+  const b = Buffer.from(String(right || ""), "utf8");
+  if (!a.length || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
 
 const resolveBackendBaseUrl = (req) => {
   if (env.backendPublicUrl) return env.backendPublicUrl;
@@ -48,12 +79,22 @@ const resolvePublicAuthPath = (req, suffix = "") => {
 };
 
 const resolveAppRedirect = (target, fallbackPath = "/") => {
-  const raw = String(target || "").trim() || fallbackPath;
-  try {
-    return new URL(raw, `${env.appBaseUrl.replace(/\/+$/, "")}/`).toString();
-  } catch {
-    return `${env.appBaseUrl.replace(/\/+$/, "")}${fallbackPath.startsWith("/") ? fallbackPath : `/${fallbackPath}`}`;
+  const base = env.appBaseUrl.replace(/\/+$/, "");
+  const raw = String(target || "").trim();
+  let path = sanitizeRelativePath(raw, fallbackPath);
+  if (raw && path === fallbackPath) {
+    // Allow an absolute URL only when it points at the app origin.
+    try {
+      const parsed = new URL(raw);
+      if (parsed.origin === new URL(base).origin) {
+        path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    } catch {
+      // keep the fallback
+    }
   }
+  const safePath = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${safePath}`;
 };
 
 const appendQueryParam = (target, key, value) => {
@@ -294,7 +335,7 @@ export const googleLogin = async (req, res) => {
 export const startGoogleOauth = async (req, res) => {
   try {
     logInfo("Auth Google OAuth start", { requestId: req.requestId || "" });
-    const next = String(req.query?.next || "").trim();
+    const next = sanitizeRelativePath(req.query?.next, "/");
     const googleAuth = getGoogleAuthConfigStatus();
     if (!googleAuth.enabled) {
       const err = Object.assign(new Error("Google OAuth is not configured. Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET."), {
@@ -314,7 +355,13 @@ export const startGoogleOauth = async (req, res) => {
       sendAuthError(req, res, err);
       return;
     }
-    const redirectUrl = buildGoogleOauthRedirectUrl({ state: next || "" });
+    // Login CSRF / open-redirect defence: a random state is stored in an
+    // httpOnly cookie and echoed back by Google. `next` travels in its own
+    // short-lived cookie so it never becomes attacker-controlled state.
+    const state = crypto.randomBytes(32).toString("base64url");
+    res.cookie(OAUTH_STATE_COOKIE, state, { ...oauthCookieOptions(), maxAge: OAUTH_STATE_TTL_MS });
+    res.cookie(OAUTH_NEXT_COOKIE, next, { ...oauthCookieOptions(), maxAge: OAUTH_STATE_TTL_MS });
+    const redirectUrl = buildGoogleOauthRedirectUrl({ state });
     logInfo("Auth Google OAuth redirecting", {
       requestId: req.requestId || "",
       redirectUrl: String(redirectUrl || "").substring(0, 120),
@@ -345,6 +392,23 @@ export const googleOauthCallback = async (req, res) => {
       codeLength: code.length,
     });
 
+    const expectedState = String(req.cookies?.[OAUTH_STATE_COOKIE] || "").trim();
+    const nextPath = sanitizeRelativePath(req.cookies?.[OAUTH_NEXT_COOKIE], "/");
+    res.clearCookie(OAUTH_STATE_COOKIE, oauthCookieOptions());
+    res.clearCookie(OAUTH_NEXT_COOKIE, oauthCookieOptions());
+
+    if (!expectedState || !safeEqual(state, expectedState)) {
+      logWarn("Google OAuth callback state mismatch", {
+        requestId: req.requestId || "",
+        hasState: Boolean(state),
+        hasStateCookie: Boolean(expectedState),
+      });
+      const failureBase = resolveAppRedirect(env.oauthFailureRedirect || "/auth?error=oauth_failed", "/auth?error=oauth_failed");
+      const failedTarget = `${failureBase}${String(failureBase).includes("?") ? "&" : "?"}error=oauth_state_mismatch`;
+      res.redirect(failedTarget);
+      return;
+    }
+
     if (hasError) {
       const errDescription = String(req.query?.error_description || hasError).substring(0, 300);
       logWarn("Google OAuth callback received error from Google", {
@@ -372,8 +436,8 @@ export const googleOauthCallback = async (req, res) => {
     const user = await authenticateGoogleCode({ code });
     await setAuthCookies(res, user, { rememberMe: true });
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
-    const successBase = state
-      ? resolveAppRedirect(state, "/dashboard")
+    const successBase = nextPath !== "/"
+      ? resolveAppRedirect(nextPath, "/dashboard")
       : resolveAppRedirect(env.oauthSuccessRedirect || "/dashboard", "/dashboard");
     const target = appendQueryParam(successBase, "oauth", "google");
     logInfo("Google OAuth callback success, redirecting", {
