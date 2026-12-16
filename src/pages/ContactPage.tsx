@@ -45,7 +45,7 @@ const ContactPage = () => {
           <div className="cyber-card rounded-[24px] p-5 md:p-6">
             <h2 className="text-[var(--theme-text)]">Best Way To Reach Us</h2>
             <p className="mt-3 text-base leading-7 text-[var(--theme-text-muted)]">
-              Include your account email, affected page, exact error, and screenshots if available. That helps us breach
+              Include your account email, affected page, exact error, and screenshots if available. That helps us reach
               the issue faster and avoid back-and-forth delays.
             </p>
             <div className="mt-5">

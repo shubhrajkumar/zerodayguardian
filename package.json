@@ -19,7 +19,7 @@
     "start": "node backend/server.js",
     "health:stack": "node scripts/health-check.mjs",
     "ops:weekly-digest": "node scripts/send-weekly-digests.mjs",
-    "build": "vite build && node scripts/generate-sitemap.mjs || true",
+    "build": "vite build && node scripts/generate-sitemap.mjs",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "build:dev": "vite build --mode development",
     "lint": "eslint . --quiet",

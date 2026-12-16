@@ -24,6 +24,35 @@ const createLimiter = ({ windowMs, max, message, code = "rate_limited" }) =>
     handler: defaultRateResponse(message, code),
   });
 
+// Per-user limiter: keyed on the authenticated user id only, so switching IP does
+// not reset the budget. Used for endpoints that send mail or push to the user.
+const byUser = (req) => `user:${req.user?.sub || "anon"}`;
+const createUserLimiter = ({ windowMs, max, message, code = "rate_limited" }) =>
+  rateLimit({
+    windowMs,
+    max,
+    keyGenerator: byUser,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: defaultRateResponse(message, code),
+  });
+
+/** /digest/send-now — sends an email digest to the signed-in user. */
+export const digestSendRateLimit = createUserLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  message: "Digest limit reached. You can send up to 3 digests per hour.",
+  code: "digest_rate_limited",
+});
+
+/** /push/test — sends a test push notification to the signed-in user. */
+export const pushTestRateLimit = createUserLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: "Push test limit reached. You can send up to 5 test pushes per hour.",
+  code: "push_rate_limited",
+});
+
 export const neurobotRateLimit = createLimiter({
   windowMs: 60 * 1000,
   max: 30,

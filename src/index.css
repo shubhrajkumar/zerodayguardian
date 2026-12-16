@@ -102,6 +102,10 @@
   --theme-bg: #050508;
   --theme-surface: #08080f;
   --theme-card: rgba(15, 15, 26, 0.7);
+  --locked-surface: rgba(5, 9, 20, 0.95);
+  --locked-accent-rgb: 34, 197, 94;
+  --locked-label: rgba(34, 197, 94, 0.7);
+  --locked-label-strong: rgba(34, 197, 94, 0.9);
   --theme-border: rgba(30, 41, 59, 0.6);
   --theme-text: #e2e8f0;
   --theme-text-muted: #64748b;
@@ -198,12 +202,16 @@
   --theme-bg: #f8fafc;
   --theme-surface: #ffffff;
   --theme-card: rgba(255, 255, 255, 0.8);
+  --locked-surface: rgba(255, 255, 255, 0.96);
+  --locked-accent-rgb: 4, 120, 87;
+  --locked-label: #047857;
+  --locked-label-strong: #065f46;
   --theme-border: rgba(0, 100, 200, 0.15);
   --theme-text: #0f172a;
   --theme-text-muted: #475569;
   --theme-text-dim: #64748b;
-  --theme-accent-cyan: #0891b2;
-  --theme-accent-emerald: #059669;
+  --theme-accent-cyan: #0e7490;
+  --theme-accent-emerald: #047857;
   --theme-accent-purple: #7c3aed;
   --theme-accent-red: #dc2626;
   --theme-accent-amber: #d97706;
@@ -824,7 +832,7 @@ body {
 
 /* ── Tactical Radial Background ── */
 .bg-tactical-radial {
-  background: radial-gradient(ellipse at top, rgba(30, 41, 59, 0.12) 0%, #050508 60%, #050508 100%);
+  background: radial-gradient(ellipse at top, rgba(30, 41, 59, 0.12) 0%, var(--theme-bg) 60%, var(--theme-bg) 100%);
 }
 
 /* ── CLS Prevention ── */
@@ -855,4 +863,67 @@ img:not([width]):not([height]) {
   border-top-color: #22d3ee;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
+}
+
+/* ── Light theme compatibility ──
+   Several components still carry dark-only utilities. In light mode those
+   classes are remapped to the theme tokens so text stays readable instead of
+   turning white-on-white. Dark mode is untouched (everything below is scoped
+   to [data-theme="light"]). */
+[data-theme="light"] .cyber-ambient,
+[data-theme="light"] .cyber-scanline-overlay,
+[data-theme="light"] .cyber-scanline-overlay::after {
+  display: none !important;
+}
+
+[data-theme="light"] [class*="text-white"],
+[data-theme="light"] [class*="text-slate-1"],
+[data-theme="light"] [class*="text-slate-2"] {
+  color: var(--theme-text) !important;
+}
+
+[data-theme="light"] [class*="text-slate-3"],
+[data-theme="light"] [class*="text-slate-4"] {
+  color: var(--theme-text-muted) !important;
+}
+
+[data-theme="light"] [class*="text-slate-5"],
+[data-theme="light"] [class*="text-slate-6"] {
+  color: var(--theme-text-dim) !important;
+}
+
+[data-theme="light"] [class*="bg-slate-9"],
+[data-theme="light"] [class*="bg-[#050508]"],
+[data-theme="light"] [class*="bg-[#0a0a0f]"],
+[data-theme="light"] [class*="bg-black"] {
+  background-color: var(--theme-surface) !important;
+}
+
+/* slate-800 is mostly hover/active tints — keep them translucent in light mode */
+[data-theme="light"] [class*="bg-slate-8"] {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="light"] [class*="border-slate-8"],
+[data-theme="light"] [class*="border-slate-7"] {
+  border-color: var(--theme-border) !important;
+}
+[data-theme="light"] [class*="text-emerald-1"],
+[data-theme="light"] [class*="text-emerald-2"],
+[data-theme="light"] [class*="text-emerald-3"] {
+  color: var(--theme-accent-emerald) !important;
+}
+
+[data-theme="light"] [class*="text-cyan-1"],
+[data-theme="light"] [class*="text-cyan-2"],
+[data-theme="light"] [class*="text-cyan-3"],
+[data-theme="light"] [class*="text-sky-2"],
+[data-theme="light"] [class*="text-sky-3"] {
+  color: var(--theme-accent-cyan) !important;
+}
+
+/* Cookie consent bar sits in normal flow at the page bottom; keep the floating
+   ZORVIX launcher from covering its buttons while it is open. */
+body[data-consent-banner="open"] .zorvix-launcher {
+  display: none;
 }

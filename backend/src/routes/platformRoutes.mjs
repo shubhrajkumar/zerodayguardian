@@ -21,6 +21,7 @@ import {
   updateCertificationMilestone,
   updateDigestPreference,
 } from "../services/platformGrowthService.mjs";
+import { digestSendRateLimit, pushTestRateLimit } from "../middleware/rateLimit.mjs";
 
 const router = express.Router();
 
@@ -155,7 +156,7 @@ router.post("/push/subscribe", validateBody(pushSubscriptionSchema), async (req,
   }
 });
 
-router.post("/push/test", validateBody(pushTestSchema), async (req, res, next) => {
+router.post("/push/test", pushTestRateLimit, validateBody(pushTestSchema), async (req, res, next) => {
   try {
     const result = await sendPushToUser({ userId: req.user.sub, ...req.validatedBody });
     res.json({ status: "ok", result });
@@ -173,7 +174,7 @@ router.post("/digest/preferences", validateBody(digestPreferenceSchema), async (
   }
 });
 
-router.post("/digest/send-now", async (req, res, next) => {
+router.post("/digest/send-now", digestSendRateLimit, async (req, res, next) => {
   try {
     const result = await sendWeeklyDigestToUser({ userId: req.user.sub });
     res.json({ status: "ok", result });

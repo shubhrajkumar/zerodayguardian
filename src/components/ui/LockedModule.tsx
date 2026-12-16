@@ -35,6 +35,11 @@ interface LockedModuleProps {
   className?: string;
 }
 
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const DEFAULT_MESSAGES: Record<LockVariant, string> = {
   decrypting: "Sector Locked: Intelligence briefing under construction. Standby, Operator.",
   deploying: "Access Restricted: Content deployment in progress. ETA unknown.",
@@ -57,6 +62,12 @@ export default function LockedModule({
 
   // Mount entrance: brief delay then glitch reveal, then stagger in
   useEffect(() => {
+    // Reduced motion: reveal immediately, no glitch, no opacity gate
+    if (prefersReducedMotion()) {
+      setMounted(true);
+      return;
+    }
+
     const mountTimer = setTimeout(() => {
       setMountGlitch(true);
       // Brief glitch burst on mount
@@ -108,10 +119,14 @@ export default function LockedModule({
 
   const variantMessage = message || DEFAULT_MESSAGES[variant];
 
-  const stagger = (index: number): React.CSSProperties =>
-    mounted
-      ? { animation: `entrance-fade-up 0.45s ease-out ${index * 0.09}s both` }
-      : { opacity: 0 };
+  const stagger = (index: number): React.CSSProperties => {
+    if (!mounted) return { opacity: 0 };
+    // Reduced motion: no stagger delay, content paints immediately
+    if (prefersReducedMotion()) {
+      return { animation: "entrance-fade-up 0.01ms linear both" };
+    }
+    return { animation: `entrance-fade-up 0.45s ease-out ${index * 0.09}s both` };
+  };
 
   return (
     <>
@@ -119,12 +134,12 @@ export default function LockedModule({
       className={`relative flex min-h-[280px] w-full flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border px-6 py-10 text-center transition-all duration-[400ms] ${className}`}
       style={{
         borderColor: mountGlitch
-          ? "rgba(34, 197, 94, 0.6)"
-          : "rgba(34, 197, 94, 0.25)",
-        backgroundColor: "rgba(5, 9, 20, 0.95)",
+          ? "rgba(var(--locked-accent-rgb), 0.6)"
+          : "rgba(var(--locked-accent-rgb), 0.25)",
+        backgroundColor: "var(--locked-surface)",
         boxShadow: mountGlitch
-          ? "0 0 30px rgba(34, 197, 94, 0.4), 0 0 60px rgba(34, 197, 94, 0.15)"
-          : "0 0 15px rgba(34, 197, 94, 0.2), inset 0 0 60px rgba(34, 197, 94, 0.03)",
+          ? "0 0 30px rgba(var(--locked-accent-rgb), 0.4), 0 0 60px rgba(var(--locked-accent-rgb), 0.15)"
+          : "0 0 15px rgba(var(--locked-accent-rgb), 0.2), inset 0 0 60px rgba(var(--locked-accent-rgb), 0.03)",
         opacity: mountGlitch ? 0.7 : 1,
         transform: mountGlitch
           ? "translateX(3px) skewX(-1deg) scale(0.98)"
@@ -139,8 +154,8 @@ export default function LockedModule({
         className="pointer-events-none absolute inset-0 opacity-[0.04]"
         style={{
           backgroundImage: `
-            linear-gradient(rgba(34, 197, 94, 0.3) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(34, 197, 94, 0.3) 1px, transparent 1px)
+            linear-gradient(rgba(var(--locked-accent-rgb), 0.3) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(var(--locked-accent-rgb), 0.3) 1px, transparent 1px)
           `,
           backgroundSize: "24px 24px",
           animation: mountGlitch
@@ -171,7 +186,7 @@ export default function LockedModule({
         className="pointer-events-none absolute inset-0 opacity-[0.02]"
         style={{
           background:
-            "linear-gradient(135deg, transparent 45%, rgba(34, 197, 94, 0.5) 48%, transparent 52%)",
+            "linear-gradient(135deg, transparent 45%, rgba(var(--locked-accent-rgb), 0.5) 48%, transparent 52%)",
         }}
       />
 
@@ -180,7 +195,7 @@ export default function LockedModule({
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
           background:
-            "linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.4), transparent)",
+            "linear-gradient(90deg, transparent, rgba(var(--locked-accent-rgb), 0.4), transparent)",
           animation: "scanner-beam 3s ease-in-out infinite",
         }}
       />
@@ -190,13 +205,13 @@ export default function LockedModule({
         <div
           className={`relative mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border transition-all duration-200 ${
             glitchActive
-              ? "border-emerald-400/60 shadow-[0_0_20px_rgba(34,197,94,0.35)]"
+              ? "border-emerald-400/60 shadow-[0_0_20px_rgba(var(--locked-accent-rgb),0.35)]"
               : "border-emerald-500/20"
           }`}
           style={{
             backgroundColor: glitchActive
-              ? "rgba(34, 197, 94, 0.12)"
-              : "rgba(34, 197, 94, 0.06)",
+              ? "rgba(var(--locked-accent-rgb), 0.12)"
+              : "rgba(var(--locked-accent-rgb), 0.06)",
           }}
         >
           {/* Outer ring pulse */}
@@ -211,7 +226,7 @@ export default function LockedModule({
           <Lock
             className={`relative h-9 w-9 transition-all duration-100 ${
               glitchActive
-                ? "text-emerald-300 drop-shadow-[0_0_8px_rgba(34,197,94,0.7)]"
+                ? "text-emerald-300 drop-shadow-[0_0_8px_rgba(var(--locked-accent-rgb),0.7)]"
                 : "text-emerald-400/80"
             }`}
             style={{
@@ -226,7 +241,7 @@ export default function LockedModule({
               className="pointer-events-none absolute inset-0 rounded-2xl opacity-40"
               style={{
                 background:
-                  "linear-gradient(180deg, transparent 30%, rgba(34,197,94,0.15) 32%, transparent 34%)",
+                  "linear-gradient(180deg, transparent 30%, rgba(var(--locked-accent-rgb),0.15) 32%, transparent 34%)",
                 animation: "glitch-slice 0.08s linear infinite",
               }}
             />
@@ -245,7 +260,7 @@ export default function LockedModule({
       {/* ── Label (e.g. "COMBAT LABS") ── */}
       <span
         className="relative z-10 mb-2 inline-block font-mono text-[11px] font-semibold uppercase tracking-[0.28em]"
-        style={{ color: "rgba(34, 197, 94, 0.7)", ...stagger(1) }}
+        style={{ color: "var(--locked-label)", ...stagger(1) }}
       >
         {label}
       </span>
@@ -254,17 +269,17 @@ export default function LockedModule({
       <div
         className="relative z-10 mb-3 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em]"
         style={{
-          borderColor: "rgba(34, 197, 94, 0.3)",
-          backgroundColor: "rgba(34, 197, 94, 0.08)",
-          color: "rgba(34, 197, 94, 0.9)",
+          borderColor: "rgba(var(--locked-accent-rgb), 0.3)",
+          backgroundColor: "rgba(var(--locked-accent-rgb), 0.08)",
+          color: "var(--locked-label-strong)",
           ...stagger(2),
         }}
       >
         <span
           className="inline-block h-1.5 w-1.5 rounded-full"
           style={{
-            backgroundColor: "rgba(34, 197, 94, 0.8)",
-            boxShadow: "0 0 6px rgba(34, 197, 94, 0.5)",
+            backgroundColor: "rgba(var(--locked-accent-rgb), 0.8)",
+            boxShadow: "0 0 6px rgba(var(--locked-accent-rgb), 0.5)",
             animation: "lock-dot-pulse 1.4s ease-in-out infinite",
           }}
         />
@@ -274,10 +289,10 @@ export default function LockedModule({
       {/* ── Progress / Status Bar ── */}
       <div className="relative z-10 mb-4 w-full max-w-xs" style={stagger(3)}>
         <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em]">
-          <span style={{ color: "rgba(34, 197, 94, 0.6)" }}>
+          <span style={{ color: "var(--locked-label)" }}>
             {variant === "decrypting" ? "DECRYPTING" : "DEPLOYING"}
           </span>
-          <span style={{ color: "rgba(34, 197, 94, 0.6)" }}>
+          <span style={{ color: "var(--locked-label)" }}>
             {variant === "decrypting" ? `${progress.toFixed(1)}%` : "CONTENT..."}
           </span>
         </div>
@@ -285,8 +300,8 @@ export default function LockedModule({
         <div
           className="mt-2 h-2 overflow-hidden rounded-full"
           style={{
-            backgroundColor: "rgba(34, 197, 94, 0.08)",
-            border: "1px solid rgba(34, 197, 94, 0.12)",
+            backgroundColor: "rgba(var(--locked-accent-rgb), 0.08)",
+            border: "1px solid rgba(var(--locked-accent-rgb), 0.12)",
           }}
         >
           <div
@@ -298,9 +313,9 @@ export default function LockedModule({
                   : "42%",
               background:
                 variant === "decrypting"
-                  ? `linear-gradient(90deg, rgba(34, 197, 94, 0.4), rgba(34, 197, 94, 0.8))`
-                  : `linear-gradient(90deg, rgba(34, 197, 94, 0.3), rgba(34, 197, 94, 0.6), rgba(34, 197, 94, 0.3))`,
-              boxShadow: "0 0 8px rgba(34, 197, 94, 0.2)",
+                  ? `linear-gradient(90deg, rgba(var(--locked-accent-rgb), 0.4), rgba(var(--locked-accent-rgb), 0.8))`
+                  : `linear-gradient(90deg, rgba(var(--locked-accent-rgb), 0.3), rgba(var(--locked-accent-rgb), 0.6), rgba(var(--locked-accent-rgb), 0.3))`,
+              boxShadow: "0 0 8px rgba(var(--locked-accent-rgb), 0.2)",
               backgroundSize: variant === "deploying" ? "200% 100%" : undefined,
               animation:
                 variant === "deploying"
@@ -314,7 +329,7 @@ export default function LockedModule({
       {/* ── Micro-copy message ── */}
       <p
         className="relative z-10 max-w-xs font-mono text-xs leading-relaxed"
-        style={{ color: "rgba(148, 163, 184, 0.8)", ...stagger(4) }}
+        style={{ color: "var(--theme-text-muted)", ...stagger(4) }}
       >
         {variantMessage}
       </p>
@@ -324,11 +339,11 @@ export default function LockedModule({
         <button
           type="button"
           onClick={() => setWaitlistOpen(true)}
-          className="relative z-10 mt-5 inline-flex h-9 items-center gap-2 rounded-full border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-all duration-200 hover:bg-emerald-500/15 hover:shadow-[0_0_12px_rgba(34,197,94,0.2)]"
+          className="relative z-10 mt-5 inline-flex h-9 items-center gap-2 rounded-full border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-all duration-200 hover:bg-emerald-500/15 hover:shadow-[0_0_12px_rgba(var(--locked-accent-rgb),0.2)]"
           style={{
-            borderColor: "rgba(34, 197, 94, 0.25)",
-            backgroundColor: "rgba(34, 197, 94, 0.08)",
-            color: "rgba(34, 197, 94, 0.85)",
+            borderColor: "rgba(var(--locked-accent-rgb), 0.25)",
+            backgroundColor: "rgba(var(--locked-accent-rgb), 0.08)",
+            color: "var(--locked-label-strong)",
             ...stagger(5),
           }}
         >

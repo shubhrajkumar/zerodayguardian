@@ -8,7 +8,7 @@ export const isAppTheme = (value: string): value is AppTheme =>
 export const getStoredTheme = (): AppTheme => {
   const raw = localStorage.getItem(THEME_STORAGE_KEY) || "";
   if (isAppTheme(raw)) return raw;
-  return "light";
+  return "dark";
 };
 
 export const applyThemeToDocument = (theme: AppTheme) => {

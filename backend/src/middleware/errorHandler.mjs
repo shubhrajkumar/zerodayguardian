@@ -1,6 +1,7 @@
 import { env } from "../config/env.mjs";
 import { classifyAiError } from "../ai-engine/index.mjs";
 import { logError } from "../utils/logger.mjs";
+import { MAX_UPLOAD_BYTES, formatBytes } from "../config/limits.mjs";
 
 const isZodError = (err) => err?.name === "ZodError" && Array.isArray(err?.issues);
 
@@ -198,6 +199,15 @@ const redactBody = (body = {}) => {
 };
 
 export const errorHandler = (err, req, res, _next) => {
+  // Derived status is needed by the log line below, so it is computed before logging.
+  // (Referencing safeStatus before its declaration threw a TDZ ReferenceError and masked
+  // every unhandled error behind Express's default handler.)
+  const malformedJson = err?.type === "entity.parse.failed" || /json/i.test(String(err?.message || ""));
+  const fileTooLarge = String(err?.code || "").toUpperCase() === "LIMIT_FILE_SIZE";
+  const payloadTooLarge =
+    fileTooLarge || err?.type === "entity.too.large" || Number(err?.status || err?.statusCode || 0) === 413;
+  const safeStatus = payloadTooLarge ? 413 : malformedJson ? 400 : sanitizeStatus(err?.status || err?.statusCode || 500);
+
   // Always log the full stack trace to console for debugging
   console.error("\n[ERROR HANDLER] Unhandled error caught by global middleware:");
   console.error("  Path:", req.method, req.originalUrl || req.path);
@@ -240,11 +250,6 @@ export const errorHandler = (err, req, res, _next) => {
     return;
   }
 
-  const malformedJson = err?.type === "entity.parse.failed" || /json/i.test(String(err?.message || ""));
-  const fileTooLarge = String(err?.code || "").toUpperCase() === "LIMIT_FILE_SIZE";
-  const payloadTooLarge =
-    fileTooLarge || err?.type === "entity.too.large" || Number(err?.status || err?.statusCode || 0) === 413;
-  const safeStatus = payloadTooLarge ? 413 : malformedJson ? 400 : sanitizeStatus(err?.status || err?.statusCode || 500);
   const code = payloadTooLarge ? "payload_too_large" : malformedJson ? "invalid_json" : errorCode(err, safeStatus);
   const corsBlocked = String(err?.code || "").toLowerCase() === "cors_blocked";
   const requestId = req.requestId || "";
@@ -275,7 +280,9 @@ export const errorHandler = (err, req, res, _next) => {
     res.status(413).json({
       status: "error",
       error: "Payload too large",
-      message: "Attachment too large. Max size is 25MB.",
+      message: fileTooLarge
+        ? `Attachment too large. Max size is ${formatBytes(MAX_UPLOAD_BYTES)}.`
+        : "Request body too large for this endpoint.",
       code: "payload_too_large",
       requestId,
       traceId,

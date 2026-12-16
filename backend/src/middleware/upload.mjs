@@ -1,4 +1,5 @@
 import multer from "multer";
+import { MAX_UPLOAD_BYTES } from "../config/limits.mjs";
 
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_FILE_MIME = new Set([
@@ -42,6 +43,6 @@ const fileFilter = (_req, file, cb) => {
 
 export const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 40 * 1024 * 1024 },
+  limits: { fileSize: MAX_UPLOAD_BYTES },
   fileFilter,
 });

@@ -41,6 +41,7 @@ const BlogPage = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const debouncedSearch = useMemo(() => debounce((value: string) => setSearchTerm(value), 280), []);
 
@@ -62,6 +63,10 @@ await (await api.get(`/api/intelligence/news?category=${categoryToApi(selectedCa
 
       setPosts(nextPosts);
       setLastUpdated(payload.updatedAt || Date.now());
+      setLoadError(false);
+    } catch {
+      setPosts([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -114,7 +119,7 @@ await (await api.get(`/api/intelligence/news?category=${categoryToApi(selectedCa
             <span className="text-xs text-muted-foreground">
               Updated: {lastUpdated ? new Date(lastUpdated).toLocaleString() : "unknown"}
             </span>
-            <span className="text-[11px] text-cyan-100/85">Auto refresh: 60s</span>
+            <span className="text-[11px] text-[var(--theme-text-muted)]">Auto refresh: 60s</span>
             <button onClick={refreshNow} className="text-xs border border-cyan-300/30 rounded px-2 py-1 hover:bg-cyan-500/10 inline-flex items-center gap-1" disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
             </button>
@@ -129,6 +134,18 @@ await (await api.get(`/api/intelligence/news?category=${categoryToApi(selectedCa
         </div>
 
         {loading && !posts.length ? <p className="text-sm text-muted-foreground">Loading live intelligence feed...</p> : null}
+        {!loading && !safeArray(posts).length ? (
+          <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-6 text-center">
+            <p className="font-semibold text-slate-100">
+              {loadError ? "Live feed is unavailable right now." : "No reports match this filter yet."}
+            </p>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+              {loadError
+                ? "The news service did not respond. Try Refresh in a moment."
+                : "Try another category, or clear the search to see everything in the feed."}
+            </p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {safeArray(posts).map((post) => (
             <BlogCard

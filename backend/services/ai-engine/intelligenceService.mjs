@@ -9,6 +9,7 @@ import net from "node:net";
 import tls from "node:tls";
 import { URL } from "node:url";
 import { promises as dns } from "node:dns";
+import { isBlockedHostname, resolvePublicAddress } from "../../src/utils/ssrfGuard.mjs";
 
 const MEMORY = {
   profiles: new Map(),
@@ -1178,25 +1179,8 @@ export const analyzeHeaders = async (actor, headersRaw) => {
   return result;
 };
 
-const isPrivateHost = (hostname) => {
-  const host = String(hostname || "").toLowerCase();
-  if (!host) return true;
-  if (["localhost", "127.0.0.1", "::1"].includes(host)) return true;
-  if (host.endsWith(".local")) return true;
-  const kind = net.isIP(host);
-  if (kind === 4) {
-    if (/^(10|127)\./.test(host)) return true;
-    if (/^169\.254\./.test(host)) return true;
-    if (/^192\.168\./.test(host)) return true;
-    const parts = host.split(".").map((p) => Number(p));
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-  }
-  if (kind === 6) {
-    if (host === "::1") return true;
-    if (host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) return true;
-  }
-  return false;
-};
+// Shared guard: hostname check only (no DNS). See src/utils/ssrfGuard.mjs.
+const isPrivateHost = (hostname) => isBlockedHostname(hostname);
 
 export const analyzeHeadersFromUrl = async (actor, targetUrl) => {
   let parsed;
@@ -1633,41 +1617,13 @@ const normalizeScanTarget = (input = "") => {
   }
 };
 
-const isPrivateIp = (value = "") => {
-  const ip = String(value || "");
-  const kind = net.isIP(ip);
-  if (kind === 4) {
-    if (/^(10|127)\./.test(ip)) return true;
-    if (/^169\.254\./.test(ip)) return true;
-    if (/^192\.168\./.test(ip)) return true;
-    const parts = ip.split(".").map((p) => Number(p));
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
-    return false;
-  }
-  if (kind === 6) {
-    if (ip === "::1") return true;
-    if (ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("fe80")) return true;
-  }
-  return false;
-};
-
+// Shared guard: resolves the host and checks every address. Fails closed.
 const isPrivateHostTarget = async (hostname) => {
-  const host = String(hostname || "").toLowerCase();
-  if (!host) return true;
-  if (["localhost", "127.0.0.1", "::1"].includes(host)) return true;
-  if (host.endsWith(".local")) return true;
-  if (net.isIP(host)) return isPrivateIp(host);
   try {
-    const [aRecords, aaaaRecords] = await Promise.allSettled([dns.resolve4(host), dns.resolve6(host)]);
-    const ips = [
-      ...(aRecords.status === "fulfilled" ? aRecords.value : []),
-      ...(aaaaRecords.status === "fulfilled" ? aaaaRecords.value : []),
-    ];
-    if (!ips.length) return false;
-    return ips.every((ip) => isPrivateIp(ip));
-  } catch {
+    await resolvePublicAddress(hostname);
     return false;
+  } catch {
+    return true;
   }
 };
 
