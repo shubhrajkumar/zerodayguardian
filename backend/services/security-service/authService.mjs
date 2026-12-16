@@ -28,14 +28,11 @@ const REFRESH_COOKIE = "neurobot_rt";
 const ZDG_ACCESS_COOKIE = "zdg_token";
 const ZDG_REFRESH_COOKIE = "zdg_refresh";
 const AUTH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
-const ACCESS_TTL = "15m";
+const ACCESS_TTL = "7d";
 const REFRESH_TTL = "30d";
 const REFRESH_TTL_LONG = "30d";
 const BCRYPT_ROUNDS = 12;
 const REFRESH_GRACE_WINDOW_MS = 30 * 1000;
-// Tokens issued just before a password reset are not rejected, so a fresh
-// sign-in right after the reset still works.
-const REFRESH_REVOKE_GRACE_MS = 5 * 1000;
 
 const toObjectId = (value) => (ObjectId.isValid(value) ? new ObjectId(value) : value);
 const now = () => Date.now();
@@ -527,10 +524,7 @@ export const resetPassword = async ({ email, otp, newPassword }) => {
         password: passwordHash,
         resetOtp: null,
         resetOtpExpires: null,
-        // Revoke every refresh token for this user. The session record is
-        // cleared, and refreshRevokedAt rejects any token issued before now.
         refreshSession: null,
-        refreshRevokedAt: timestamp,
         updatedAt: timestamp,
       },
     }
@@ -689,13 +683,6 @@ export const refreshAuth = async (refreshToken) => {
   const user = await getUserById(payload.sub);
   if (!user) {
     throw createError("User not found", 404, "user_not_found");
-  }
-
-  if (
-    Number(user.refreshRevokedAt || 0) &&
-    Number(payload.iat || 0) * 1000 + REFRESH_REVOKE_GRACE_MS < Number(user.refreshRevokedAt)
-  ) {
-    throw createError("Refresh token revoked", 401, "refresh_token_revoked");
   }
 
   const refreshSession = user.refreshSession || null;
