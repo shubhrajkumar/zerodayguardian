@@ -88,6 +88,9 @@ type TrackCardModel = {
 
 const FILTERS: FilterKey[] = ["All", "Beginner", "Intermediate", "Advanced", "Defense"];
 
+// Upper bound on how long the page waits for the backend before showing what it has.
+const LOAD_DEADLINE_MS = 5000;
+
 const getTrackDifficulty = (title: string, tags: string[]): FilterKey => {
   const normalized = `${title} ${tags.join(" ")}`.toLowerCase();
   if (
@@ -168,56 +171,36 @@ const LearnPage = () => {
     let active = true;
 
     const load = async () => {
-      const [dashboardResult, adaptiveResult, coursesResult, pathsResult, missionsResult] = await Promise.allSettled([
-        api.get<DashboardLite>("/api/intelligence/dashboard").then(r => r.data),
-        apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations").catch(() => ({ generated_at: new Date().toISOString(), recommendations: [] })),
-        apiGetJson<CoursesResponse>("/api/courses"),
-        apiGetJson<{ paths: LearningPathItem[] }>('/api/learning/paths').then(r => r.paths || []),
-        apiGetJson<{ missions: MissionItem[] }>('/api/missions').then(r => r.missions || []),
-      ]);
+      const deadline = new Promise<void>((resolve) => setTimeout(resolve, LOAD_DEADLINE_MS));
 
-      if (!active) return;
+      // Each request updates its own section as soon as it settles. The deadline
+      // stops a cold or hanging backend from leaving the page on skeletons forever;
+      // if a slow request lands after the deadline its data still appears.
+      const requests = [
+        api
+          .get<DashboardLite>("/api/intelligence/dashboard")
+          .then((response) => { if (active) setStats(response.data.intelligence || null); })
+          .catch(() => { if (active) setStats(null); }),
+        apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations")
+          .then((value) => { if (active) setAdaptive(value); })
+          .catch(() => { if (active) setAdaptive(null); }),
+        apiGetJson<CoursesResponse>("/api/courses")
+          .then((value) => { if (active) setLiveCourses(Array.isArray(value.courses) ? value.courses : []); })
+          .catch(() => { if (active) setLiveCourses([]); }),
+        apiGetJson<{ paths: LearningPathItem[] }>("/api/learning/paths")
+          .then((value) => { if (active) setLivePaths(Array.isArray(value.paths) ? value.paths : []); })
+          .catch(() => { if (active) setLivePaths([]); }),
+        apiGetJson<{ missions: MissionItem[] }>("/api/missions")
+          .then((value) => { if (active) setLiveMissions(Array.isArray(value.missions) ? value.missions : []); })
+          .catch(() => { if (active) setLiveMissions([]); }),
+      ];
 
-      if (dashboardResult.status === "fulfilled") {
-        setStats(dashboardResult.value.intelligence || null);
-      } else {
-        setStats(null);
-      }
-
-      if (adaptiveResult.status === "fulfilled") {
-        setAdaptive(adaptiveResult.value);
-      } else {
-        setAdaptive(null);
-      }
-
-      if (coursesResult.status === "fulfilled") {
-        setLiveCourses(Array.isArray(coursesResult.value.courses) ? coursesResult.value.courses : []);
-      } else {
-        setLiveCourses([]);
-      }
-
-      if (pathsResult.status === "fulfilled") {
-        setLivePaths(Array.isArray(pathsResult.value) ? pathsResult.value : []);
-      } else {
-        setLivePaths([]);
-      }
-
-      if (missionsResult.status === "fulfilled") {
-        setLiveMissions(Array.isArray(missionsResult.value) ? missionsResult.value : []);
-      } else {
-        setLiveMissions([]);
-      }
-
-      setLearningReady(true);
+      await Promise.race([Promise.allSettled(requests), deadline]);
+      if (active) setLearningReady(true);
     };
 
     load().catch(() => {
       if (!active) return;
-      setStats(null);
-      setAdaptive(null);
-      setLiveCourses([]);
-      setLivePaths([]);
-      setLiveMissions([]);
       setLearningReady(true);
     });
 
@@ -229,6 +212,10 @@ const LearnPage = () => {
   }, [authState, isAuthenticated, recordAction]);
 
   const highlightedRecommendation = adaptive?.recommendations?.[0] || null;
+
+  // Tracks only exist once the backend has paths. Until then the section is hidden
+  // so the page never shows empty skeleton cards that look broken.
+  const showTracksSection = livePaths.length > 0;
 
   const trackCards = useMemo<TrackCardModel[]>(
     () =>
@@ -416,6 +403,7 @@ const LearnPage = () => {
           </div>
         </section>
 
+        {showTracksSection && (
         <section data-reveal className="space-y-4">
           <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
@@ -509,6 +497,7 @@ const LearnPage = () => {
             )}
           </div>
         </section>
+        )}
 
         <section data-reveal className="space-y-4">
           <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">

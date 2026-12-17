@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import { useZdg } from "@/context/ZdgContext";
 import { useGamificationSystem, getLevelLabel, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
 import AnimatedCyberBackground from "@/components/AnimatedCyberBackground";
@@ -39,6 +40,62 @@ const sidebarItems: SidebarItem[] = [
   { label: "Operator Profile", icon: "👤", path: "/profile" },
 ];
 
+type BackendState = "checking" | "online" | "offline";
+
+// A cold free-tier backend can take ~30s to wake. The probe is bounded so the
+// page always reaches a final state instead of sitting on "Checking..." forever.
+const BACKEND_PROBE_TIMEOUT_MS = 6000;
+const BACKEND_RETRY_MS = 20000;
+
+const useBackendStatus = (): BackendState => {
+  const [state, setState] = useState<BackendState>("checking");
+
+  useEffect(() => {
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const probe = async () => {
+      try {
+        await api.get("/api/ping", { timeout: BACKEND_PROBE_TIMEOUT_MS });
+        if (!active) return;
+        setState("online");
+      } catch {
+        if (!active) return;
+        setState("offline");
+        // Keep trying quietly so a backend that wakes later still shows up.
+        retryTimer = setTimeout(probe, BACKEND_RETRY_MS);
+      }
+    };
+
+    probe();
+
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, []);
+
+  return state;
+};
+
+const buildSystemStatus = (state: BackendState) => {
+  const status = state === "online" ? "No data yet" : state === "offline" ? "Offline" : "Checking...";
+  const color = state === "online" ? "bg-slate-400" : state === "offline" ? "bg-rose-400" : "bg-slate-500";
+
+  return [
+    { label: "Command Core", status, color, glow: "" },
+    { label: "AI Uplink", status, color, glow: "" },
+    { label: "Network", status, color, glow: "" },
+    { label: "Threat Feed", status, color, glow: "" },
+  ];
+};
+
+const backendBadge = (state: BackendState) => {
+  if (state === "online") return { dot: "bg-emerald-400", text: "text-emerald-300", label: "BACKEND ONLINE" };
+  if (state === "offline") return { dot: "bg-rose-400", text: "text-rose-300", label: "BACKEND OFFLINE" };
+  return { dot: "bg-amber-400", text: "text-amber-300", label: "CONNECTING TO BACKEND..." };
+};
+
 export default function DashboardPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -72,12 +129,8 @@ export default function DashboardPage() {
     { label: "Briefings", icon: Target, desc: "Continue ops", path: "/learn", accent: "amber" },
   ];
 
-  const systemStatus = [
-    { label: "Command Core", status: "Checking...", color: "bg-slate-500", glow: "" },
-    { label: "AI Uplink", status: "Checking...", color: "bg-slate-500", glow: "" },
-    { label: "Network", status: "Checking...", color: "bg-slate-500", glow: "" },
-    { label: "Threat Feed", status: "Checking...", color: "bg-slate-500", glow: "" },
-  ] as const;
+  const backendState = useBackendStatus();
+  const systemStatus = buildSystemStatus(backendState);
 
   const colorMap: Record<string, string> = {
     cyan: "from-cyan-500/20 to-blue-600/10 border-cyan-500/30 group-hover:border-cyan-400/50",
@@ -181,7 +234,7 @@ export default function DashboardPage() {
         <main className="page-container py-6 md:py-8 space-y-6">
           {/* ── Welcome — Command Center Header ── */}
           <motion.div
-            className="hologram-card rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-6 md:p-8 shadow-[0_0_30px_rgba(52,211,153,0.03)]"
+            className="hologram-card theme-keep-dark rounded-xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-6 md:p-8 shadow-[0_0_30px_rgba(52,211,153,0.03)]"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -207,9 +260,9 @@ export default function DashboardPage() {
               </div>
               <div className="hidden sm:flex flex-col items-end gap-2">
                 <LiveClock />
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-500/10 border border-slate-500/20">
-                  <span className="h-2 w-2 rounded-full bg-slate-500" />
-                  <span className="text-xs font-medium font-mono text-slate-400">CONNECTING TO BACKEND...</span>
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-500/10 border border-slate-500/20`}>
+                  <span className={`h-2 w-2 rounded-full ${backendBadge(backendState).dot}`} />
+                  <span className={`text-xs font-medium font-mono ${backendBadge(backendState).text}`}>{backendBadge(backendState).label}</span>
                 </div>
               </div>
             </div>

@@ -922,6 +922,31 @@ img:not([width]):not([height]) {
   color: var(--theme-accent-cyan) !important;
 }
 
+/* The matrix-rain canvas paints dark frames over a now-white base layer, which
+   washed every page grey in light mode. It is a dark-only effect. */
+[data-theme="light"] .cyber-matrix-canvas {
+  display: none !important;
+}
+
+/* Some surfaces stay dark in both themes (the dashboard hero card). Text inside
+   them must stay light, otherwise the light-mode remap above turns it dark on a
+   dark card and it disappears. */
+[data-theme="light"] .theme-keep-dark [class*="text-white"],
+[data-theme="light"] .theme-keep-dark [class*="text-slate-1"],
+[data-theme="light"] .theme-keep-dark [class*="text-slate-2"] {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="light"] .theme-keep-dark [class*="text-slate-3"],
+[data-theme="light"] .theme-keep-dark [class*="text-slate-4"] {
+  color: #a3b1c6 !important;
+}
+
+[data-theme="light"] .theme-keep-dark [class*="text-slate-5"],
+[data-theme="light"] .theme-keep-dark [class*="text-slate-6"] {
+  color: #7c8ba1 !important;
+}
+
 /* Cookie consent bar sits in normal flow at the page bottom; keep the floating
    ZORVIX launcher from covering its buttons while it is open. */
 body[data-consent-banner="open"] .zorvix-launcher {

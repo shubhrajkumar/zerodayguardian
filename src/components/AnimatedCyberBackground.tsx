@@ -124,7 +124,7 @@ export default function AnimatedCyberBackground({
       {canAnimate && !reduced && intensity >= 2 && (
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 opacity-[0.25]"
+          className="cyber-matrix-canvas absolute inset-0 opacity-[0.25]"
           style={{ filter: "blur(0.5px)" }}
         />
       )}
