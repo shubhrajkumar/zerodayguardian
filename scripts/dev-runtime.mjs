@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import process from "node:process";
@@ -9,7 +9,43 @@ const mongoRoot = path.resolve(".local", "mongo");
 const mongoDataDir = path.join(mongoRoot, "data");
 const mongoLogDir = path.join(mongoRoot, "log");
 const mongoLogPath = path.join(mongoLogDir, "mongod.log");
-const windowsMongoBinary = "C:\\Program Files\\MongoDB\\Server\\8.2\\bin\\mongod.exe";
+const isWindows = process.platform === "win32";
+const mongoBinaryName = isWindows ? "mongod.exe" : "mongod";
+
+/** Find mongod without a hardcoded install path. Returns null when missing. */
+const findMongoBinary = () => {
+  const explicit = process.env.MONGOD_BIN || process.env.MONGOD_PATH;
+  if (explicit && existsSync(explicit)) return explicit;
+
+  // Look on PATH first.
+  for (const dir of String(process.env.PATH || "").split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, mongoBinaryName);
+    if (existsSync(candidate)) return candidate;
+  }
+
+  if (!isWindows) return null;
+
+  // Check installed MongoDB versions under the standard Windows folder.
+  for (const root of ["C:\\Program Files\\MongoDB\\Server", "C:\\Program Files (x86)\\MongoDB\\Server"]) {
+    if (!existsSync(root)) continue;
+    let versions = [];
+    try {
+      versions = readdirSync(root, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    } catch {
+      continue;
+    }
+    for (const version of versions) {
+      const candidate = path.join(root, version, "bin", mongoBinaryName);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+
+  return null;
+};
 
 export const isPortListening = (port, host = "127.0.0.1", timeoutMs = 800) =>
   new Promise((resolve) => {
@@ -32,13 +68,21 @@ export const isPortListening = (port, host = "127.0.0.1", timeoutMs = 800) =>
 
 export const ensureMongo = async () => {
   if (await isPortListening(MONGO_PORT)) return null;
-  if (process.platform !== "win32") return null;
+
+  const mongoBinary = findMongoBinary();
+  if (!mongoBinary) {
+    console.warn(
+      `[dev] MongoDB is not installed or not on PATH. Starting without a local MongoDB on 127.0.0.1:${MONGO_PORT}. ` +
+        "Install MongoDB, start it on port 27017, or set MONGOD_BIN to the mongod binary. The app can still start, but database features will be unavailable."
+    );
+    return null;
+  }
 
   mkdirSync(mongoDataDir, { recursive: true });
   mkdirSync(mongoLogDir, { recursive: true });
 
   const mongo = spawn(
-    windowsMongoBinary,
+    mongoBinary,
     [
       "--dbpath",
       mongoDataDir,
@@ -57,15 +101,27 @@ export const ensureMongo = async () => {
     }
   );
 
+  let startError = null;
+  mongo.once("error", (error) => {
+    startError = error;
+  });
+  mongo.once("exit", (code) => {
+    if (code !== 0 && !startError) startError = new Error(`mongod exited with code ${code}`);
+  });
+
   for (let attempt = 0; attempt < 10; attempt += 1) {
-     
     if (await isPortListening(MONGO_PORT)) return mongo;
-     
+    if (startError) break;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
-  mongo.kill();
-  throw new Error(`MongoDB did not start on 127.0.0.1:${MONGO_PORT}`);
+  if (mongo.exitCode === null) mongo.kill();
+  console.warn(
+    `[dev] Could not start MongoDB on 127.0.0.1:${MONGO_PORT}${
+      startError ? ` (${startError.message})` : ""
+    }. Starting without a local MongoDB. Check the log at ${mongoLogPath}.`
+  );
+  return null;
 };
 
 export const spawnCommand = (command, args, options = {}) =>
