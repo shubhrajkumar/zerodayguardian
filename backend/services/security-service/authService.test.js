@@ -348,18 +348,15 @@ describe("loginUser", () => {
     });
   });
 
-  it("throws 403 if email is not verified", async () => {
+  it("returns verificationRequired instead of a dead-end error when email is not verified", async () => {
     mockCollection.findOne.mockResolvedValue(
       buildStoredUser({ emailVerified: false, isVerified: false })
     );
     mockCompare.mockResolvedValue(true);
+    mockCollection.updateOne.mockResolvedValue({});
 
-    await expect(
-      loginUser({ email: TEST_EMAIL, password: TEST_PASSWORD })
-    ).rejects.toMatchObject({
-      status: 403,
-      code: "email_not_verified",
-    });
+    const result = await loginUser({ email: TEST_EMAIL, password: TEST_PASSWORD });
+    expect(result.verificationRequired).toBe(true);
   });
 
   it("allows login when isVerified is true even if emailVerified is false", async () => {

@@ -2,8 +2,8 @@ import { Router } from "express";
 import { validateBody } from "../middleware/validate.mjs";
 import { authProvidersRateLimit, authRateLimit, authSessionRateLimit, csrfRateLimit } from "../middleware/rateLimit.mjs";
 import { requireCsrf } from "../middleware/csrf.mjs";
-import { forgotPasswordSchema, googleLoginSchema, loginSchema, refreshSchema, resetPasswordSchema, signupSchema, verifyOtpSchema } from "../validators/authSchemas.mjs";
-import { forgotPassword, getAuthProviders, getAuthStatus, getCsrf, googleLogin, googleOauthCallback, login, logout, refreshSession, resetPasswordHandler, signup, startGoogleOauth, verifyAuth, verifyOtp } from "../controllers/authController.js";
+import { forgotPasswordSchema, googleLoginSchema, loginSchema, refreshSchema, resendOtpSchema, resetPasswordSchema, signupSchema, verifyOtpSchema } from "../validators/authSchemas.mjs";
+import { forgotPassword, getAuthProviders, getAuthStatus, getCsrf, googleLogin, googleOauthCallback, login, logout, refreshSession, resendOtp, resetPasswordHandler, signup, startGoogleOauth, verifyAuth, verifyOtp } from "../controllers/authController.js";
 import { requireAuth } from "../middleware/auth.mjs";
 
 const router = Router();
@@ -21,6 +21,7 @@ router.get("/oauth/google/callback", authProvidersRateLimit, googleOauthCallback
 router.post("/signup", authRateLimit, validateBody(signupSchema), signup);
 router.post("/login", authRateLimit, validateBody(loginSchema), login);
 router.post("/verify-otp", authRateLimit, validateBody(verifyOtpSchema), verifyOtp);
+router.post("/resend-otp", authRateLimit, validateBody(resendOtpSchema), resendOtp);
 router.post("/forgot-password", authRateLimit, validateBody(forgotPasswordSchema), forgotPassword);
 router.post("/reset-password", authRateLimit, validateBody(resetPasswordSchema), resetPasswordHandler);
 router.post("/google", authRateLimit, validateBody(googleLoginSchema), googleLogin);

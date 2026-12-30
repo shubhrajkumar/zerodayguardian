@@ -10,6 +10,8 @@ export type AuthUser = {
   name: string;
   email: string;
   role: string;
+  emailVerified?: boolean;
+  isVerified?: boolean;
 };
 
 type AuthContextValue = {
@@ -53,6 +55,7 @@ const fetchSession = async (): Promise<AuthUser | null> => {
         name: String(u.name || "Guardian"),
         email: String(u.email || ""),
         role: String(u.role || "user"),
+        emailVerified: Boolean(u.emailVerified || u.isVerified),
       };
     }
     return null;
@@ -193,7 +196,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       loading: authState === "loading",
       isLoading: authState === "loading",
       isAuthenticated: authState === "authenticated",
-      isVerified: Boolean(user),
+      isVerified: Boolean(user && (user.emailVerified === true || user.isVerified === true)),
       user,
       login,
       refreshAuth,

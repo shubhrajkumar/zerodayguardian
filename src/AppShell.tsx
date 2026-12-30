@@ -85,7 +85,6 @@ const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const ComingSoonLabsPage = lazy(() => import("./components/ComingSoonLabs"));
 const DemoNmapLab = lazy(() => import("./pages/Labs/DemoNmapLab"));
 const DemoAssessmentPage = lazy(() => import("./pages/Labs/DemoAssessmentPage"));
 const DemoRoadmapPage = lazy(() => import("./pages/Labs/DemoRoadmapPage"));
@@ -421,7 +420,6 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/assistant", component: AssistantPage, requiresAuth: true },
   { path: "/scan", component: ScanPage, requiresAuth: true },
   { path: "/lab", component: LabPage, requiresAuth: true },
-  { path: "/labs", component: ComingSoonLabsPage },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
   { path: "/demo/assessment", component: DemoAssessmentPage },
   { path: "/demo/roadmap", component: DemoRoadmapPage },
@@ -432,7 +430,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/terms", component: TermsPage },
   { path: "/contact", component: ContactPage },
   { path: "/auth", component: AuthPage },
-  { path: "/verify-email", component: VerifyEmailPage, requiresAuth: true },
+  { path: "/verify-email", component: VerifyEmailPage },
   { path: "/u/:handle", component: PublicProfilePage, requiresAuth: true },
   { path: "/security", component: SecuritySettingsPage, requiresAuth: true },
   { path: "/dashboard", component: DashboardPage, requiresAuth: true },

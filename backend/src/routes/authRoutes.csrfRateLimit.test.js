@@ -16,6 +16,7 @@ vi.mock("../controllers/authController.js", () => ({
   login: vi.fn(),
   logout: vi.fn(),
   refreshSession: vi.fn(),
+  resendOtp: vi.fn(),
   resetPasswordHandler: vi.fn(),
   signup: vi.fn(),
   startGoogleOauth: vi.fn(),

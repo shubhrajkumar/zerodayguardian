@@ -23,10 +23,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { sanitize } from "@/lib/utils";
+import { resolveApiUrl } from "@/lib/apiConfig";
 
 // ── Constants ──
 
-const API_PATH = "/api/tools/portscan";
+const API_PATH = "/api/tools/portscan/demo";
 
 /** 30-second ceiling for the backend scan request */
 const SCAN_TIMEOUT_MS = 30_000;
@@ -185,10 +186,10 @@ export default function DemoNmapLab() {
       lines.push("  Connecting to backend scan service...");
       setTerminalLines([...lines]);
 
-      const res = await fetch(API_PATH, {
+      const res = await fetch(resolveApiUrl(API_PATH), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, group: "all" }),
+        body: JSON.stringify({ target }),
         signal: controller.signal,
       });
 
@@ -203,7 +204,20 @@ export default function DemoNmapLab() {
           body?.error ||
           (res.status === 429
             ? "Rate limited — too many scans. Please wait and retry."
-            : `Backend returned status ${res.status}`);
+            : res.status === 401
+              ? "This demo scan needs a free account. Please sign in and try again."
+              : `Backend returned status ${res.status}`);
+        if (res.status === 429 || res.status === 401) {
+          // Expected demo limits: show a plain message, not a scary CRITICAL error.
+          const friendly =
+            res.status === 429
+              ? backendMsg
+              : "The demo scan is unavailable right now. Please create a free account and try again.";
+          setError(friendly);
+          lines.push(`[!] NOTICE: ${friendly}`);
+          setTerminalLines([...lines]);
+          return;
+        }
         lines.push(`[!] CRITICAL: ${backendMsg}`);
         setTerminalLines([...lines]);
         return;
@@ -365,11 +379,13 @@ export default function DemoNmapLab() {
                 className={
                   line.startsWith("[!] CRITICAL")
                     ? "text-red-400 font-semibold"
-                    : line.startsWith("[!] ERROR")
-                      ? "text-red-400"
-                      : line.startsWith("$")
-                        ? "text-emerald-400"
-                        : "text-cyan-300/85"
+                    : line.startsWith("[!] NOTICE")
+                      ? "text-amber-400"
+                      : line.startsWith("[!] ERROR")
+                        ? "text-red-400"
+                        : line.startsWith("$")
+                          ? "text-emerald-400"
+                          : "text-cyan-300/85"
                 }
               >
                 {sanitize(line)}

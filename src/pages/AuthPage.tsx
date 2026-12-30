@@ -12,6 +12,8 @@ type BackendAuthResponse = {
   user?: AuthUser;
   accessToken: string;
   refreshToken: string;
+  verificationRequired?: boolean;
+  email?: string;
   otp?: string;
   message?: string;
 };
@@ -19,7 +21,7 @@ type BackendAuthResponse = {
 export default function AuthPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, loading: authLoading, login } = useAuth();
+  const { user, loading: authLoading, login, isVerified } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [error, setError] = useState<string | null>(null);
@@ -48,10 +50,14 @@ export default function AuthPage() {
   // Redirect if already logged in
   useEffect(() => {
     if (user && !authLoading) {
+      if (!isVerified) {
+        navigate("/verify-email", { replace: true, state: { email: user.email } });
+        return;
+      }
       const redirect = searchParams.get("redirect") || "/dashboard";
       navigate(redirect, { replace: true });
     }
-  }, [user, authLoading, navigate, searchParams]);
+  }, [user, authLoading, isVerified, navigate, searchParams]);
 
   // Check for OAuth error redirect from backend
   useEffect(() => {
@@ -150,28 +156,46 @@ export default function AuthPage() {
       setError(null);
       setSuccess(null);
 
+      const normalizedEmail = email.trim().toLowerCase();
       if (mode === "signup") {
         await api.post<BackendAuthResponse>("/api/auth/signup", {
           name: name.trim(),
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
         });
-        // Store credentials but don't call login() yet — wait for OTP verification
-        setPendingVerificationEmail(email.trim().toLowerCase());
+        // No session exists until the email code is verified. Continue on
+        // the dedicated verification page, which can also resend the code.
+        setPendingVerificationEmail(normalizedEmail);
         setPendingVerificationPassword(password);
-        setShowOtpForm(true);
-        showToast("Account created! Please enter the verification code.", "success");
+        showToast("Account created! Enter the verification code from your email.", "success");
+        navigate("/verify-email", { replace: true, state: { email: normalizedEmail } });
       } else {
         const payload = await api.post<BackendAuthResponse>("/api/auth/login", {
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
         });
+        if (payload.data.verificationRequired) {
+          showToast(payload.data.message || "Please verify your email to continue.", "info");
+          navigate("/verify-email", {
+            replace: true,
+            state: { email: normalizedEmail, codeSent: true },
+          });
+          return;
+        }
         login({ accessToken: payload.data.accessToken, refreshToken: payload.data.refreshToken, user: payload.data.user! });
         showToast("Signed in successfully!", "success");
         navigate("/dashboard", { replace: true });
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
+      if (mode === "login" && axiosErr?.response?.data?.code === "email_not_verified") {
+        // Backward-compatible path for older backends: continue on /verify-email.
+        navigate("/verify-email", {
+          replace: true,
+          state: { email: email.trim().toLowerCase() },
+        });
+        return;
+      }
       const message = axiosErr?.response?.data?.message || "Authentication failed. Please try again.";
       setError(message);
     } finally {

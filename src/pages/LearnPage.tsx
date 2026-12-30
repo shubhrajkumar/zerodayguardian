@@ -155,6 +155,7 @@ const LearnPage = () => {
   const [activeFilter, setActiveFilter] = useState<FilterKey>("All");
   const [enrolledTrackProgress, setEnrolledTrackProgress] = useState<Record<string, number>>({});
   const [learningReady, setLearningReady] = useState(false);
+  const [selectedCourse, setSelectedCourse] = useState<CourseItem | null>(null);
   useScrollReveal([searchTerm, activeFilter, Boolean(adaptive)]);
 
   useEffect(() => {
@@ -213,9 +214,9 @@ const LearnPage = () => {
 
   const highlightedRecommendation = adaptive?.recommendations?.[0] || null;
 
-  // Tracks only exist once the backend has paths. Until then the section is hidden
-  // so the page never shows empty skeleton cards that look broken.
-  const showTracksSection = livePaths.length > 0;
+  // Show the tracks section once loading is done. If the backend has no paths yet,
+  // render an honest empty state that points to the courses that do exist.
+  const showTracksSection = learningReady;
 
   const trackCards = useMemo<TrackCardModel[]>(
     () =>
@@ -314,10 +315,53 @@ const LearnPage = () => {
     navigate("/program");
   };
 
-  const handleCourseAction = (courseTitle: string) => {
-    recordAction("learn_track_started", { target: courseTitle }).catch(() => undefined);
-    navigate("/program");
+  const handleCourseAction = (course: CourseItem) => {
+    recordAction("learn_track_started", { target: course.title }).catch(() => undefined);
+    // Open the course's own detail view instead of the generic /program page.
+    setSelectedCourse(course);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (selectedCourse) {
+    return (
+      <div className="container grid-bg mx-auto px-4 py-10 page-shell md:py-12">
+        <div className="mx-auto max-w-4xl space-y-5">
+          <button
+            type="button"
+            onClick={() => setSelectedCourse(null)}
+            className="cyber-btn terminal-font rounded-2xl text-sm"
+          >
+            Back to courses
+          </button>
+          <article className="cyber-card rounded-[28px] p-6 md:p-8">
+            <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">Course</p>
+            <h1 className="glow-text mt-2 text-3xl font-bold text-white">{selectedCourse.title}</h1>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+              <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{selectedCourse.difficulty}</span>
+              <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">Progress {Math.round(selectedCourse.progress || 0)}%</span>
+            </div>
+            <p className="mt-5 text-base leading-7 text-slate-200">{selectedCourse.description}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate("/program")}
+                className="cyber-btn terminal-font rounded-2xl text-sm"
+              >
+                Start guided practice
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedCourse(null)}
+                className="cyber-btn terminal-font rounded-2xl text-sm"
+              >
+                Browse more courses
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container grid-bg mx-auto px-4 py-10 page-shell md:py-12">
@@ -382,8 +426,12 @@ const LearnPage = () => {
             <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-2">
               <div className="cyber-card rounded-[24px] p-4">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Learning Tracks</p>
-                <p className="mt-3 text-2xl font-semibold text-white">{livePaths.length}</p>
-                <p className="mt-2 text-sm text-slate-300/85">Structured routes you can search and start quickly.</p>
+                <p className="mt-3 text-2xl font-semibold text-white">{livePaths.length > 0 ? livePaths.length : "Soon"}</p>
+                <p className="mt-2 text-sm text-slate-300/85">
+                  {livePaths.length > 0
+                    ? "Structured routes you can search and start quickly."
+                    : "Tracks are not published yet. Start with one of the courses below."}
+                </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Completed Labs</p>
@@ -486,7 +534,22 @@ const LearnPage = () => {
                   </button>
                 </article>
               );
-            }) : (
+            }) : livePaths.length === 0 ? (
+              <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
+                <p className="text-base font-semibold text-white">Learning tracks are coming soon</p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
+                  The backend catalog does not have tracks published yet. The {liveCourses.length || 3} featured courses below are live and ready to open now.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
+                  className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                >
+                  Browse the {liveCourses.length || 3} courses
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
               <div className="col-span-full">
                 <LockedModule
                   label="Learning Tracks"
@@ -499,7 +562,7 @@ const LearnPage = () => {
         </section>
         )}
 
-        <section data-reveal className="space-y-4">
+        <section id="featured-courses" data-reveal className="space-y-4">
           <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="terminal-font text-[11px] uppercase tracking-[0.24em] text-slate-400">Featured Courses</p>
@@ -554,7 +617,7 @@ const LearnPage = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleCourseAction(course.title)}
+                    onClick={() => handleCourseAction(course)}
                     className="cyber-btn terminal-font mt-6 w-full rounded-2xl text-sm"
                   >
                     {course.progress > 0 ? "Continue" : "Enroll"}

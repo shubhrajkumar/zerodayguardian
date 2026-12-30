@@ -9,6 +9,7 @@
  *  - OTP route handlers (mounted in app.mjs)
  */
 import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { env } from "../config/env.mjs";
 import { logInfo, logWarn } from "../utils/logger.mjs";
 
@@ -45,8 +46,20 @@ const maskEmail = (value = "") => {
   return `${visibleLocal}@${domain}`;
 };
 
-const mailConfigured = () =>
+// Brevo is preferred when its API key and sender are set.
+const brevoConfigured = () =>
+  Boolean(env.brevoApiKey && env.brevoSenderEmail);
+
+// Resend is used only when it is fully configured.
+const resendConfigured = () =>
   Boolean(env.authEmailEnabled && env.resendApiKey && env.authEmailFrom);
+
+// Gmail SMTP fallback. env.authEmailUser and env.authEmailAppPassword already
+// fall back to GMAIL_USER / GMAIL_PASS in config/env.mjs.
+const smtpConfigured = () =>
+  Boolean(env.authEmailUser && env.authEmailAppPassword);
+
+const mailConfigured = () => brevoConfigured() || resendConfigured() || smtpConfigured();
 
 // ── Public API ──
 
@@ -149,10 +162,146 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
     );
   }
 
-  const resend = new Resend(env.resendApiKey);
   const safeOtp = String(otp || "").trim();
   const fromName = env.authEmailFromName || "ZeroDay Guardian Security";
-  const fromAddress = env.resendFromEmail || "onboarding@resend.dev";
+  const subject = "ZeroDay Guardian | Your verification code";
+  const text = [
+    "ZeroDay Guardian Security",
+    "",
+    `Your verification code is: ${safeOtp}`,
+    `This code expires in ${expiresInMinutes} minutes.`,
+    "",
+    "Enter this code in the app to continue.",
+    "If you did not request this code, you can safely ignore this email.",
+    "",
+    `${env.appBaseUrl}`,
+  ].join("\n");
+  const html = `
+      <div style="margin:0;padding:24px;background:#f3f6fb;font-family:Arial,sans-serif;color:#0f172a">
+        <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:16px;overflow:hidden">
+          <div style="padding:20px 24px;background:linear-gradient(135deg,#0f172a,#0f766e);color:#ffffff">
+            <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:.82">ZeroDay Guardian Security</div>
+            <h2 style="margin:8px 0 0;font-size:22px;line-height:1.3">Your Verification Code</h2>
+          </div>
+          <div style="padding:24px">
+            <p style="margin:0 0 14px;font-size:14px;line-height:1.6">Use the verification code below to continue.</p>
+            <div style="margin:18px 0;padding:18px;border:1px dashed #94a3b8;border-radius:14px;background:#f8fafc;text-align:center">
+              <div style="font-size:30px;font-weight:700;letter-spacing:8px;color:#0f172a">${safeOtp}</div>
+            </div>
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">This code expires in <strong>${expiresInMinutes} minutes</strong>.</p>
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">If you did not request this code, you can safely ignore this email.</p>
+            <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#475569">Requested from ZeroDay Guardian Security</p>
+          </div>
+        </div>
+      </div>`.trim();
+
+  // ── Brevo transactional API (preferred when configured) ──
+  if (brevoConfigured()) {
+    const brevoSenderName = "ZeroDayGuardian";
+    const brevoSenderEmail = env.brevoSenderEmail;
+
+    logInfo("[OTP] Sending OTP email via Brevo", {
+      provider: "brevo",
+      email: maskEmail(safeEmail),
+      expiresInMinutes,
+    });
+
+    let brevoStatus = null;
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": env.brevoApiKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: brevoSenderName, email: brevoSenderEmail },
+          to: [{ email: safeEmail }],
+          subject,
+          textContent: text,
+          htmlContent: html,
+        }),
+      });
+      brevoStatus = response.status;
+
+      if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        throw new Error(`Brevo API error ${response.status}: ${String(errorBody).slice(0, 300)}`);
+      }
+
+      const data = await response.json().catch(() => ({}));
+      logInfo("[OTP] Email sent successfully via Brevo", {
+        provider: "brevo",
+        status: brevoStatus,
+        email: maskEmail(safeEmail),
+        messageId: data?.messageId,
+      });
+    } catch (sendError) {
+      logWarn("[OTP] Brevo email delivery failed", {
+        provider: "brevo",
+        status: brevoStatus,
+        email: maskEmail(safeEmail),
+        message: String(sendError?.message || "unknown_error"),
+      });
+      console.error("[OTP] Brevo delivery error:", JSON.stringify({
+        provider: "brevo",
+        status: brevoStatus,
+        message: String(sendError?.message || "unknown_error"),
+      }));
+      throw sendError;
+    }
+    return;
+  }
+
+  // ── Gmail SMTP fallback (used when Brevo and Resend are not configured) ──
+  if (!resendConfigured()) {
+    const smtpUser = env.authEmailUser;
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: {
+        user: smtpUser,
+        pass: env.authEmailAppPassword,
+      },
+    });
+
+    logInfo("[OTP] Sending OTP email via Gmail SMTP", {
+      email: maskEmail(safeEmail),
+      expiresInMinutes,
+    });
+
+    try {
+      const info = await transporter.sendMail({
+        from: `${fromName} <${smtpUser}>`,
+        to: safeEmail,
+        subject,
+        text,
+        html,
+      });
+
+      logInfo("[OTP] Email sent successfully via Gmail SMTP", {
+        email: maskEmail(safeEmail),
+        messageId: info?.messageId,
+      });
+    } catch (sendError) {
+      logWarn("[OTP] Gmail SMTP email delivery failed", {
+        email: maskEmail(safeEmail),
+        message: String(sendError?.message || "unknown_error"),
+        code: String(sendError?.code || ""),
+      });
+      console.error("[OTP] Gmail SMTP delivery error:", JSON.stringify({
+        message: String(sendError?.message || "unknown_error"),
+        code: String(sendError?.code || ""),
+      }));
+      throw sendError;
+    }
+    return;
+  }
+
+  const resend = new Resend(env.resendApiKey);
+  const fromAddress = env.resendFromEmail || env.authEmailFrom || "onboarding@resend.dev";
 
   logInfo("[OTP] Sending OTP email via Resend", {
     email: maskEmail(safeEmail),
@@ -163,36 +312,9 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromAddress}>`,
       to: [safeEmail],
-      subject: "ZeroDay Guardian Security | Password Reset Verification Code",
-      text: [
-        "ZeroDay Guardian Security",
-        "",
-        `Your password reset verification code is: ${safeOtp}`,
-        `This code expires in ${expiresInMinutes} minutes.`,
-        "",
-        "If you requested this reset, enter the code in the app to continue.",
-        "If you did not request a password reset, you can safely ignore this email.",
-        "",
-        `${env.appBaseUrl}`,
-      ].join("\n"),
-      html: `
-      <div style="margin:0;padding:24px;background:#f3f6fb;font-family:Arial,sans-serif;color:#0f172a">
-        <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:16px;overflow:hidden">
-          <div style="padding:20px 24px;background:linear-gradient(135deg,#0f172a,#0f766e);color:#ffffff">
-            <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:.82">ZeroDay Guardian Security</div>
-            <h2 style="margin:8px 0 0;font-size:22px;line-height:1.3">Password Reset Verification</h2>
-          </div>
-          <div style="padding:24px">
-            <p style="margin:0 0 14px;font-size:14px;line-height:1.6">Use the verification code below to continue your password reset request.</p>
-            <div style="margin:18px 0;padding:18px;border:1px dashed #94a3b8;border-radius:14px;background:#f8fafc;text-align:center">
-              <div style="font-size:30px;font-weight:700;letter-spacing:8px;color:#0f172a">${safeOtp}</div>
-            </div>
-            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">This code expires in <strong>${expiresInMinutes} minutes</strong>.</p>
-            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">If you did not request a password reset, you can safely ignore this email and your account will remain unchanged.</p>
-            <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#475569">Requested from ZeroDay Guardian Security</p>
-          </div>
-        </div>
-      </div>`.trim(),
+      subject,
+      text,
+      html,
     });
 
     if (error) {
@@ -237,12 +359,8 @@ export const sendOtpHandler = async (req, res) => {
   }
 
   // ── Crash-safe env var guard ──
-  if (!env.authEmailUser || !env.resendApiKey || !env.authEmailFrom) {
-    const missing = [
-      !env.authEmailUser ? "AUTH_EMAIL_USER" : null,
-      !env.resendApiKey ? "RESEND_API_KEY" : null,
-      !env.authEmailFrom ? "AUTH_EMAIL_FROM" : null,
-    ].filter(Boolean).join(", ");
+  if (!mailConfigured()) {
+    const missing = "SMTP (AUTH_EMAIL_USER + AUTH_EMAIL_APP_PASSWORD) or Resend (RESEND_API_KEY + AUTH_EMAIL_FROM)";
     console.error("[OTP] ❌ [CRITICAL] Missing Email Environment Variables: " + missing);
     if (env.authOtpPreviewEnabled) {
       const { otp, expiresInMinutes } = createOtp(email);

@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Loader2, Search, Terminal, Copy, Check } from "lucide-react";
 import { apiFetch } from "@/lib/apiClient";
+import { resolveApiUrl } from "@/lib/apiConfig";
 
 type PortState = "open" | "closed" | "filtered";
 
@@ -33,7 +34,7 @@ const PORT_GROUPS: { id: PortGroup; label: string; color: string }[] = [
   { id: "custom", label: "Custom", color: "bg-slate-400" },
 ];
 
-const API_PATH = "/api/tools/portscan";
+const API_PATH = resolveApiUrl("/api/tools/portscan");
 
 // Port counts per group for progress estimation
 // NOTE: `all` must match backend DEFAULT_PORTS count (23 ports)
