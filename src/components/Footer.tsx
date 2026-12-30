@@ -9,7 +9,7 @@ const footerColumns = [
     links: [
       { label: "Command Center", to: "/dashboard" },
       { label: "Briefings", to: "/learn" },
-      { label: "Combat Labs", to: "/lab" },
+      { label: "Combat Labs", to: "/labs" },
       { label: "Program", to: "/program" },
     ],
   },

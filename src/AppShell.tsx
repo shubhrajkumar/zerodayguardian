@@ -160,12 +160,6 @@ const routeSeoConfig: RouteSeoConfig[] = [
     buildJsonLd: (canonical) => [buildCourseJsonLd(canonical)],
   },
   {
-    patterns: ["/lab"],
-    title: "Labs | ZeroDay Guardian",
-    description: "Deploy hands-on cybersecurity labs, progress loops, and mission-driven practice with resilient training telemetry.",
-    keywords: "cyber labs, security sandbox, penetration testing labs, blue team labs",
-  },
-  {
     patterns: ["/labs", "/labs/demo-nmap"],
     title: "Interactive Cyber Labs | ZeroDay Guardian",
     description: "Explore hands-on cybersecurity labs including the free Nmap port scanner demo. Experience ZeroDay Guardian's interactive learning environment.",
