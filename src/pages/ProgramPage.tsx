@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import GlassCard from "@/components/ui/GlassCard";
 import UnlockAnimation from "@/components/gamification/UnlockAnimation";
 import { apiGetJson } from "@/lib/apiClient";
-import { pyPostJson } from "@/lib/pyApiClient";
 import { useAuth } from "@/context/AuthContext";
 import { safeArray } from "@/utils/safeData";
 import {
@@ -94,12 +93,6 @@ const ProgramPage = () => {
   // ── Data Loading ──
   useEffect(() => {
     let active = true;
-    let pyUserWarned = false;
-    const ensurePyUser = async () => {
-      if (!user?.email) return;
-      try { await pyPostJson("/users", { email: user.email, name: user.name || user.email, external_id: user.id }); }
-      catch (err) { if (!pyUserWarned) { pyUserWarned = true; console.warn("[ProgramPage] Python backend user registration failed:", err); } }
-    };
     const load = async () => {
       if (authState === "loading") { setLoading(true); return; }
       if (!isAuthenticated || !user) {
@@ -133,7 +126,9 @@ const ProgramPage = () => {
         setError("Backend unavailable. Showing default program data.");
       } finally { if (active) setLoading(false); }
     };
-    ensurePyUser();
+    // Python user bridge registration is not needed by this page: the 60-day
+    // overview comes from the Express backend, and the old /pyapi/users call
+    // only produced a 404 warning on every load.
     load().catch(() => undefined);
     return () => { active = false; };
   }, [authState, isAuthenticated, user]);

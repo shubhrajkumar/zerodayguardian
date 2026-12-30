@@ -32,6 +32,25 @@ export const isPrivateIp = (ip) => {
   return !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip);
 };
 
+// Strict per-IP rate limit for the anonymous demo: max 5 scans per 10 minutes
+const demoPortScanRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  keyGenerator: (req) => req.ip || req.connection?.remoteAddress || "unknown",
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      status: "error",
+      code: "portscan_demo_rate_limited",
+      error: "Too many demo scans from this IP. Please wait 10 minutes and try again.",
+    });
+  },
+});
+
+// Hard ceiling for the anonymous demo scan
+const DEMO_SCAN_DEADLINE_MS = 30_000;
+
 // Per-IP rate limit: max 5 port scans per IP per minute
 const portScanRateLimit = rateLimit({
   windowMs: 60 * 1000,
@@ -107,7 +126,7 @@ const scanPort = (target, port, timeoutMs = 1500) =>
     socket.connect(port, target);
   });
 
-export const scanWithConcurrency = async (target, ports, concurrency = 5) => {
+export const scanWithConcurrency = async (target, ports, concurrency = 5, deadlineMs = null) => {
   const results = [];
   const queue = [...ports];
 
@@ -115,7 +134,13 @@ export const scanWithConcurrency = async (target, ports, concurrency = 5) => {
     while (queue.length > 0) {
       const port = queue.shift();
       if (port === undefined) break;
-      const result = await scanPort(target, port);
+      let timeoutMs = 1500;
+      if (deadlineMs) {
+        const remaining = deadlineMs - Date.now();
+        if (remaining <= 0) break;
+        timeoutMs = Math.min(timeoutMs, remaining);
+      }
+      const result = await scanPort(target, port, timeoutMs);
       results.push(result);
     }
   };
@@ -145,6 +170,108 @@ export const resolveHost = (hostname) =>
       }
     });
   });
+
+const buildScanResponse = (cleanTarget, scanResults, scanDurationMs) => {
+  const serviceMap = new Map(DEFAULT_PORTS.map((p) => [p.port, p.service]));
+  const enrichedResults = scanResults.map((r) => ({
+    ...r,
+    service: serviceMap.get(r.port) || `PORT${r.port}`,
+  }));
+
+  return {
+    status: "ok",
+    target: cleanTarget,
+    scanned: enrichedResults.length,
+    open: enrichedResults.filter((r) => r.state === "open").length,
+    filtered: enrichedResults.filter((r) => r.state === "filtered").length,
+    closed: enrichedResults.filter((r) => r.state === "closed").length,
+    results: enrichedResults,
+    scanDurationMs,
+  };
+};
+
+// Anonymous demo route: accepts only a target string, scans the fixed common-port
+// set, uses the strict demo rate limit and a 30 second hard deadline.
+export const demoRouter = Router();
+
+demoRouter.post("/", demoPortScanRateLimit, async (req, res) => {
+  try {
+    // Accept only the target field from the request body.
+    const target = req.body?.target;
+
+    if (!target || typeof target !== "string") {
+      return res.status(400).json({
+        status: "error",
+        code: "missing_target",
+        error: "Target is required.",
+      });
+    }
+
+    const cleanTarget = target
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/\/.*$/, "")
+      .replace(/\s/g, "");
+
+    if (!cleanTarget || cleanTarget.length > 253) {
+      return res.status(400).json({
+        status: "error",
+        code: "invalid_target",
+        error: "Target must be a valid hostname or IP address.",
+      });
+    }
+
+    // SSRF protection: block private/internal hosts
+    if (isBlockedHost(cleanTarget)) {
+      return res.status(400).json({
+        status: "error",
+        code: "blocked_host",
+        error: "Internal and private hosts are not allowed.",
+      });
+    }
+
+    // Verify hostname resolves before scanning
+    let resolvedIp;
+    try {
+      resolvedIp = await resolveHost(cleanTarget);
+    } catch {
+      return res.status(400).json({
+        status: "error",
+        code: "dns_resolution_failed",
+        error: "Hostname could not be resolved. Check the target and try again.",
+      });
+    }
+
+    // SSRF protection: verify resolved IP is not in a private range
+    if (resolvedIp && isPrivateIp(resolvedIp)) {
+      return res.status(400).json({
+        status: "error",
+        code: "blocked_resolved_ip",
+        error: "Target resolved to an internal/private IP address.",
+      });
+    }
+
+    const portList = PORT_GROUPS.all;
+    const scanStart = Date.now();
+    const scanResults = await scanWithConcurrency(
+      cleanTarget,
+      portList,
+      5,
+      scanStart + DEMO_SCAN_DEADLINE_MS
+    );
+    const scanDurationMs = Date.now() - scanStart;
+
+    res.json(buildScanResponse(cleanTarget, scanResults, scanDurationMs));
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      code: "scan_failed",
+      error: "Port scan failed. Check the target and try again.",
+    });
+  }
+});
 
 router.post("/", portScanRateLimit, async (req, res) => {
   try {
@@ -224,22 +351,7 @@ router.post("/", portScanRateLimit, async (req, res) => {
     const scanResults = await scanWithConcurrency(cleanTarget, portList, 5);
     const scanDurationMs = Date.now() - scanStart;
 
-    const serviceMap = new Map(DEFAULT_PORTS.map((p) => [p.port, p.service]));
-    const enrichedResults = scanResults.map((r) => ({
-      ...r,
-      service: serviceMap.get(r.port) || `PORT${r.port}`,
-    }));
-
-    res.json({
-      status: "ok",
-      target: cleanTarget,
-      scanned: enrichedResults.length,
-      open: enrichedResults.filter((r) => r.state === "open").length,
-      filtered: enrichedResults.filter((r) => r.state === "filtered").length,
-      closed: enrichedResults.filter((r) => r.state === "closed").length,
-      results: enrichedResults,
-      scanDurationMs,
-    });
+    res.json(buildScanResponse(cleanTarget, scanResults, scanDurationMs));
   } catch (error) {
     res.status(500).json({
       status: "error",

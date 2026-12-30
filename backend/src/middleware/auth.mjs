@@ -123,6 +123,10 @@ export const requireAuth = (req, res, next) => {
     sendAuthError(req, res, 401, "auth_required", "Authentication required");
     return;
   }
+  if (req.user.emailVerified === false) {
+    sendAuthError(req, res, 403, "email_not_verified", "Please verify your email to continue");
+    return;
+  }
   next();
 };
 

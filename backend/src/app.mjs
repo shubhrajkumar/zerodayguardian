@@ -42,7 +42,7 @@ import platformRoutes from "./routes/platformRoutes.mjs";
 import pyApiCompatRoutes from "./routes/pyApiCompatRoutes.mjs";
 import zorvixAiRoutes from "./routes/zorvix.routes.js";
 import complianceRoutes from "./routes/complianceRoutes.js";
-import portScanRoutes from "./routes/portScanRoutes.js";
+import portScanRoutes, { demoRouter as portScanDemoRoutes } from "./routes/portScanRoutes.js";
 import subdomainRoutes from "./routes/subdomainRoutes.js";
 import httpHeaderRoutes from "./routes/httpHeaderRoutes.js";
 import tlsCertRoutes from "./routes/tlsCertRoutes.js";
@@ -706,6 +706,8 @@ export const createApp = () => {
   // Port scan with persisted history — requires cookie auth
   app.use("/api/scan", requireCsrf, requireAuth, intelligenceRateLimit, scanHistoryRoutes);
   // Tool routes — require authentication to prevent abuse
+  // Anonymous demo port scan: strict rate limit + SSRF guard inside the route.
+  app.use("/api/tools/portscan/demo", portScanDemoRoutes);
   app.use("/api/tools/portscan", requireAuth, portScanRoutes);
   app.use("/api/tools/subdomains", requireAuth, subdomainRoutes);
   app.use("/api/tools/headers", requireAuth, httpHeaderRoutes);

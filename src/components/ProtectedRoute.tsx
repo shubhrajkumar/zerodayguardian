@@ -8,7 +8,7 @@ type ProtectedRouteProps = {
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const location = useLocation();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isVerified, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -20,6 +20,18 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace state={{ from: location }} />;
+  }
+
+  // A signed-in but unverified account must finish email verification before
+  // any protected page can render.
+  if (!isVerified) {
+    return (
+      <Navigate
+        to="/verify-email"
+        replace
+        state={{ email: user?.email || "", from: location.pathname }}
+      />
+    );
   }
 
   return <>{children}</>;

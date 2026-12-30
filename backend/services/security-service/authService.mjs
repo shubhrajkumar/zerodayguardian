@@ -201,6 +201,7 @@ const signAccessToken = (user) => {
       email: user.email,
       name: user.name,
       role: normalizeRole(user.role),
+      emailVerified: user.emailVerified === true || user.isVerified === true,
     },
     env.jwtSecret,
     {
@@ -389,6 +390,45 @@ export const registerUser = async ({ name, email, password }) => {
   };
 };
 
+const issueVerificationOtp = async (users, user) => {
+  const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  const otpExpiresDate = new Date(now() + 15 * 60_000);
+  await users.updateOne(
+    { _id: toObjectId(user._id) },
+    {
+      $set: {
+        otp: otpCode,
+        otpExpires: otpExpiresDate,
+        updatedAt: now(),
+      },
+    }
+  );
+  try {
+    await sendOtpEmail(normalizeEmail(user.email), otpCode, 15);
+  } catch (emailError) {
+    logWarn("Failed to send verification email", {
+      email: normalizeEmail(user.email),
+      error: String(emailError?.message || "unknown"),
+    });
+  }
+  return { otp: otpCode, expiresAt: otpExpiresDate };
+};
+
+export const resendVerificationOtp = async ({ email }) => {
+  const users = getCollection(USERS);
+  const safeEmail = normalizeEmail(email);
+  const user = await findUserByEmailRecord(users, safeEmail);
+  if (!user) {
+    throw createError("No pending verification found for this email.", 404, "user_not_found");
+  }
+  if (user.emailVerified || user.isVerified) {
+    return { alreadyVerified: true, message: "This email is already verified. Please sign in." };
+  }
+  await issueVerificationOtp(users, user);
+  logInfo("Verification OTP resent", { email: safeEmail, userId: user._id?.toString?.() || "" });
+  return { sent: true, message: "A new verification code was sent to your email." };
+};
+
 export const verifyUserOtp = async ({ email, otp }) => {
   const users = getCollection(USERS);
   const safeEmail = normalizeEmail(email);
@@ -562,7 +602,10 @@ export const loginUser = async ({ email, password }) => {
   }
 
   if (!user.emailVerified && !user.isVerified) {
-    throw createError("Please verify your account first", 403, "email_not_verified");
+    // Do not dead-end sign-in: send a fresh code and tell the client to
+    // continue on /verify-email. No session cookie is issued yet.
+    await issueVerificationOtp(users, user);
+    return { ...sanitizeUser(user), verificationRequired: true };
   }
 
   const timestamp = now();
@@ -683,6 +726,9 @@ export const refreshAuth = async (refreshToken) => {
   const user = await getUserById(payload.sub);
   if (!user) {
     throw createError("User not found", 404, "user_not_found");
+  }
+  if (!user.emailVerified && !user.isVerified) {
+    throw createError("Email is not verified", 401, "email_not_verified");
   }
 
   const refreshSession = user.refreshSession || null;

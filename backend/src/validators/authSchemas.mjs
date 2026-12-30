@@ -28,6 +28,10 @@ export const verifyOtpSchema = z.object({
   otp: z.string().min(6).max(6),
 }).strict();
 
+export const resendOtpSchema = z.object({
+  email: z.string().email(),
+}).strict();
+
 export const forgotPasswordSchema = z.object({
   email: z.string().email(),
 }).strict();

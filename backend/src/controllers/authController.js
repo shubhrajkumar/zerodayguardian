@@ -9,6 +9,7 @@ import {
   refreshAuth,
   registerUser,
   requestPasswordReset,
+  resendVerificationOtp,
   resetPassword,
   revokeRefreshSession,
   setAuthCookies,
@@ -188,14 +189,15 @@ export const signup = async (req, res) => {
     await assertAuthAttemptAllowed({ req, identifier: req.validatedBody?.email || "signup" });
     logInfo("Auth signup request", { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
     const { user } = await registerUser(req.validatedBody);
-    const { accessToken, refreshToken } = await setAuthCookies(res, user, { rememberMe: true });
+    // No session until the email code is verified: never set auth cookies here.
+    clearAuthCookies(res);
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
     res.json({
       status: "ok",
       message: "Account created. Please verify your email.",
+      verificationRequired: true,
+      email: toPublicUser(user)?.email || "",
       user: toPublicUser(user),
-      accessToken,
-      refreshToken,
     });
   } catch (error) {
     await safeRecordAuthFailure({ req, identifier: req.validatedBody?.email || "signup", reason: error?.code || "signup_failed" });
@@ -209,6 +211,16 @@ export const login = async (req, res) => {
     await assertAuthAttemptAllowed({ req, identifier: req.validatedBody?.email || "login" });
     logInfo("Auth login request", { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
     const user = await loginUser(req.validatedBody);
+    if (user?.verificationRequired) {
+      clearAuthCookies(res);
+      res.json({
+        status: "ok",
+        verificationRequired: true,
+        email: toPublicUser(user)?.email || "",
+        message: "Please verify your email. A new code was sent to your inbox.",
+      });
+      return;
+    }
     const { accessToken, refreshToken } = await setAuthCookies(res, user, { rememberMe: true });
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
     res.json({ status: "ok", user: toPublicUser(user), accessToken, refreshToken });
@@ -223,9 +235,29 @@ export const verifyOtp = async (req, res) => {
   try {
     logInfo("Auth verify OTP request", { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
     const { verified, user } = await verifyUserOtp(req.validatedBody);
-    res.json({ status: "ok", verified, user: toPublicUser(user) });
+    // Verification is complete: issue the real session cookies now.
+    const { accessToken, refreshToken } = await setAuthCookies(res, user, { rememberMe: true });
+    await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
+    res.json({
+      status: "ok",
+      verified,
+      user: toPublicUser(user),
+      accessToken,
+      refreshToken,
+    });
   } catch (error) {
     logError("Auth verify OTP failed", error, { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
+    sendAuthError(req, res, error);
+  }
+};
+
+export const resendOtp = async (req, res) => {
+  try {
+    const { email } = req.validatedBody || {};
+    const result = await resendVerificationOtp({ email });
+    res.json({ status: "ok", ...result });
+  } catch (error) {
+    logError("Auth resend OTP failed", error, { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
     sendAuthError(req, res, error);
   }
 };
@@ -538,6 +570,21 @@ export const getAuthStatus = async (req, res) => {
     }
 
     const dbUser = await getUserById(req.user.sub).catch(() => null);
+    const effectiveUser = dbUser || req.user;
+    const verified = Boolean(effectiveUser?.emailVerified || effectiveUser?.isVerified);
+    if (!verified) {
+      // Unverified accounts never get a usable session.
+      clearAuthCookies(res);
+      res.json({
+        status: "ok",
+        authenticated: false,
+        verificationRequired: true,
+        email: String(effectiveUser?.email || ""),
+        user: null,
+        requestId: req.requestId || "",
+      });
+      return;
+    }
     res.json({
       status: "ok",
       authenticated: true,
@@ -568,6 +615,19 @@ export const verifyAuth = async (req, res) => {
     }
 
     const dbUser = await getUserById(req.user.sub).catch(() => null);
+    const effectiveUser = dbUser || req.user;
+    if (!(effectiveUser?.emailVerified || effectiveUser?.isVerified)) {
+      clearAuthCookies(res);
+      res.status(403).json({
+        success: false,
+        status: "error",
+        authenticated: false,
+        code: "email_not_verified",
+        error: "Please verify your email to continue",
+        requestId: req.requestId || "",
+      });
+      return;
+    }
     res.json({
       success: true,
       status: "ok",
