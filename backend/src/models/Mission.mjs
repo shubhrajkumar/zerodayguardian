@@ -45,6 +45,23 @@ const MissionSchema = new mongoose.Schema(
     completionCount: { type: Number, default: 0, min: 0 },
     badgeIcon: { type: String, default: "" },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    // Release 1 mission shape. Every field is optional, so missions created
+    // before this block keep working and GET /api/missions keeps returning the
+    // same keys it returned before, with these added.
+    missionId: { type: String, default: "", trim: true },
+    linkedCourse: { type: String, default: "", trim: true },
+    environment: { type: String, default: "" },
+    evidenceRequired: [{ type: String, trim: true }],
+    evaluationWeights: { type: mongoose.Schema.Types.Mixed, default: {} },
+    skillRecord: [{ type: String, trim: true }],
+    contentStatus: {
+      type: String,
+      enum: ["draft", "in-review", "published"],
+      default: "published",
+      index: true,
+    },
+    lastReviewed: { type: Date, default: null },
+    nextReview: { type: Date, default: null },
   },
   {
     timestamps: { createdAt: "createdAt", updatedAt: "updatedAt" },

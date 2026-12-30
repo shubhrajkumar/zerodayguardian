@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+
+/**
+ * seed-learning.mjs
+ *
+ * Writes the built-in Learn catalog (courses + learning tracks) into MongoDB.
+ *
+ * Usage:
+ *   npm run seed:learning                 # add courses/paths whose slug is missing
+ *   npm run seed:learning -- --overwrite  # DESTRUCTIVE: replace existing documents
+ *
+ * The server also runs the same seed at boot, but only when the collections are
+ * empty. This script is for adding content later, or for a local database.
+ */
+
+import path from "path";
+import { fileURLToPath } from "url";
+import dotenv from "dotenv";
+import { connectMongoose, disconnectMongoose } from "../src/config/mongoose.mjs";
+import { seedLearningContent } from "../src/seed/seedLearningContent.mjs";
+
+const __scriptDir = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__scriptDir, "..", ".env") });
+dotenv.config({ path: path.resolve(__scriptDir, "..", "..", ".env") });
+
+const main = async () => {
+  const args = process.argv.slice(2);
+  const overwrite = args.includes("--overwrite");
+
+  if (!process.env.MONGODB_URI) {
+    console.error("[seed-learning] FATAL: MONGODB_URI is not set. Point it at the database you want to seed.");
+    process.exit(1);
+  }
+  if (overwrite) {
+    console.warn("[seed-learning] --overwrite is on: existing course and track documents will be replaced.");
+  }
+
+  try {
+    await connectMongoose({ maxRetries: 1, exitOnFailure: false });
+  } catch (error) {
+    console.error(`[seed-learning] FATAL: could not connect to MongoDB. ${error?.message || error}`);
+    process.exit(1);
+  }
+
+  const result = await seedLearningContent({ mode: "upsert-missing", overwrite });
+  await disconnectMongoose();
+
+  const failed = Number(result?.courses?.failed || 0) + Number(result?.paths?.failed || 0);
+  console.log(`[seed-learning] done ${JSON.stringify(result)}`);
+  process.exit(failed > 0 || result?.validationFailed ? 1 : 0);
+};
+
+main().catch((error) => {
+  console.error("[seed-learning] FATAL", error);
+  process.exit(1);
+});

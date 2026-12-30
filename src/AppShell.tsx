@@ -63,6 +63,7 @@ const NotFoundPage = lazy(() => import("./pages/NotFound"));
 const ToolsPage = lazy(() => import("./pages/ToolsPage"));
 const ToolDetail = lazy(() => import("./pages/ToolDetail"));
 const LearnPage = lazy(() => import("./pages/LearnPage"));
+const CoursePage = lazy(() => import("./pages/CoursePage"));
 const ProgramPage = lazy(() => import("./pages/ProgramPage"));
 const ProgramLabPage = lazy(() => import("./pages/ProgramLabPage"));
 const ProgramDay1Page = lazy(() => import("./pages/ProgramDay1Page"));
@@ -402,6 +403,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/tools", component: ToolsPage, requiresAuth: true },
   { path: "/tools/:id", component: ToolDetail, requiresAuth: true },
   { path: "/learn", component: LearnPage },
+  { path: "/learn/:courseSlug", component: CoursePage },
   { path: "/program", component: ProgramPage },
   { path: "/program/day/1", component: ProgramDay1Page, requiresAuth: true },
   { path: "/program/day/:day", component: ProgramLabPage, requiresAuth: true },

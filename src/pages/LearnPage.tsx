@@ -38,12 +38,24 @@ type AdaptiveRecommendationPayload = {
   recommendations?: Array<{ title: string; reason: string; action: string }>;
 };
 
+type CourseModuleOutline = {
+  slug: string;
+  title: string;
+  description?: string;
+  type?: string;
+  duration?: number;
+};
+
 type CourseItem = {
   id: string;
+  slug?: string;
   title: string;
   difficulty: string;
   description: string;
   progress: number;
+  moduleCount?: number;
+  totalDuration?: number;
+  modules?: CourseModuleOutline[];
 };
 
 type CoursesResponse = {
@@ -59,6 +71,8 @@ type LearningPathItem = {
   track: string;
   version: number;
   is_active: boolean;
+  estimated_hours?: number;
+  course_slugs?: string[];
 };
 
 type MissionItem = {
@@ -82,7 +96,6 @@ type TrackCardModel = {
   totalHours: number;
   lessons: number;
   icon: LucideIcon;
-  enrolledProgress: number;
   tags: string[];
 };
 
@@ -132,14 +145,23 @@ const getCourseFilter = (course: CourseItem): FilterKey => {
   if (normalized.includes("government") || normalized.includes("defense") || normalized.includes("soc")) {
     return "Defense";
   }
-  if (course.difficulty === "Beginner" || normalized.includes("intro")) return "Beginner";
-  if (course.difficulty === "Advanced") return "Advanced";
+  const level = String(course.difficulty || "").toLowerCase();
+  if (level === "beginner" || normalized.includes("intro")) return "Beginner";
+  if (level === "advanced" || level === "expert") return "Advanced";
   return "Intermediate";
 };
 
 const trimDescription = (description: string) => {
   if (description.length <= 110) return description;
   return `${description.slice(0, 107).trim()}...`;
+};
+
+// The catalog stores lowercase levels ("beginner"); the interface shows them
+// capitalised, the same way the filter chips spell them.
+const levelLabel = (value: string) => {
+  const normalized = String(value || "").trim();
+  if (!normalized) return "";
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
 };
 
 const LearnPage = () => {
@@ -153,7 +175,6 @@ const LearnPage = () => {
   const [liveMissions, setLiveMissions] = useState<MissionItem[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("All");
-  const [enrolledTrackProgress, setEnrolledTrackProgress] = useState<Record<string, number>>({});
   const [learningReady, setLearningReady] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<CourseItem | null>(null);
   useScrollReveal([searchTerm, activeFilter, Boolean(adaptive)]);
@@ -161,42 +182,41 @@ const LearnPage = () => {
   useEffect(() => {
     if (authState === "loading") return;
 
-    if (!isAuthenticated) {
-      setLiveCourses([]);
-      setLivePaths([]);
-      setLiveMissions([]);
-      setLearningReady(true);
-      return;
-    }
-
     let active = true;
 
     const load = async () => {
       const deadline = new Promise<void>((resolve) => setTimeout(resolve, LOAD_DEADLINE_MS));
 
-      // Each request updates its own section as soon as it settles. The deadline
-      // stops a cold or hanging backend from leaving the page on skeletons forever;
-      // if a slow request lands after the deadline its data still appears.
-      const requests = [
-        api
-          .get<DashboardLite>("/api/intelligence/dashboard")
-          .then((response) => { if (active) setStats(response.data.intelligence || null); })
-          .catch(() => { if (active) setStats(null); }),
-        apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations")
-          .then((value) => { if (active) setAdaptive(value); })
-          .catch(() => { if (active) setAdaptive(null); }),
+      // The course catalog and the learning tracks are public, so they load for
+      // signed-out visitors too. Everything below them needs a session.
+      const catalogRequests = [
         apiGetJson<CoursesResponse>("/api/courses")
           .then((value) => { if (active) setLiveCourses(Array.isArray(value.courses) ? value.courses : []); })
           .catch(() => { if (active) setLiveCourses([]); }),
         apiGetJson<{ paths: LearningPathItem[] }>("/api/learning/paths")
           .then((value) => { if (active) setLivePaths(Array.isArray(value.paths) ? value.paths : []); })
           .catch(() => { if (active) setLivePaths([]); }),
-        apiGetJson<{ missions: MissionItem[] }>("/api/missions")
-          .then((value) => { if (active) setLiveMissions(Array.isArray(value.missions) ? value.missions : []); })
-          .catch(() => { if (active) setLiveMissions([]); }),
       ];
 
-      await Promise.race([Promise.allSettled(requests), deadline]);
+      const memberRequests = isAuthenticated
+        ? [
+            api
+              .get<DashboardLite>("/api/intelligence/dashboard")
+              .then((response) => { if (active) setStats(response.data.intelligence || null); })
+              .catch(() => { if (active) setStats(null); }),
+            apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations")
+              .then((value) => { if (active) setAdaptive(value); })
+              .catch(() => { if (active) setAdaptive(null); }),
+            apiGetJson<{ missions: MissionItem[] }>("/api/missions")
+              .then((value) => { if (active) setLiveMissions(Array.isArray(value.missions) ? value.missions : []); })
+              .catch(() => { if (active) setLiveMissions([]); }),
+          ]
+        : [];
+
+      // Each request updates its own section as soon as it settles. The deadline
+      // stops a cold or hanging backend from leaving the page on skeletons forever;
+      // if a slow request lands after the deadline its data still appears.
+      await Promise.race([Promise.allSettled([...catalogRequests, ...memberRequests]), deadline]);
       if (active) setLearningReady(true);
     };
 
@@ -205,7 +225,9 @@ const LearnPage = () => {
       setLearningReady(true);
     });
 
-    recordAction("recommendation_reviewed", { target: "learn_page" }).catch(() => undefined);
+    if (isAuthenticated) {
+      recordAction("recommendation_reviewed", { target: "learn_page" }).catch(() => undefined);
+    }
 
     return () => {
       active = false;
@@ -218,43 +240,56 @@ const LearnPage = () => {
   // render an honest empty state that points to the courses that do exist.
   const showTracksSection = learningReady;
 
+  const courseModulesBySlug = useMemo(() => {
+    const map: Record<string, number> = {};
+    liveCourses.forEach((course) => {
+      if (!course.slug) return;
+      map[course.slug] = course.moduleCount || course.modules?.length || 0;
+    });
+    return map;
+  }, [liveCourses]);
+
   const trackCards = useMemo<TrackCardModel[]>(
     () =>
-      livePaths.map((track, index) => {
+      livePaths.map((track) => {
         const tags = [track.track, track.difficulty, `v${track.version}`].filter(Boolean);
         const trackMissionCount = liveMissions.filter((mission) => mission.path_id === track.id).length;
         const difficulty = getTrackDifficulty(track.title, tags);
-        const suggestedProgress = adaptive?.learning?.suggested_paths?.some((path) =>
-          path.title.toLowerCase().includes(track.title.toLowerCase()) || track.title.toLowerCase().includes(path.title.toLowerCase())
-        )
-          ? 42
-          : 0;
-        const enrolledProgress =
-          enrolledTrackProgress[track.id] ??
-          (index === 0 && (stats?.completedLabs || 0) > 0 ? 28 : suggestedProgress);
+
+        const trackModuleCount = (track.course_slugs || []).reduce(
+          (sum, slug) => sum + (courseModulesBySlug[slug] || 0),
+          0
+        );
 
         return {
           id: track.id,
           title: track.title,
           description: track.description || "Live learning path synced from the backend catalog.",
           difficulty,
-          totalHours: getTrackHours(difficulty, trackMissionCount, tags.length),
-          lessons: Math.max(4, trackMissionCount || 4),
+          totalHours: track.estimated_hours
+            ? Math.max(1, Math.round(track.estimated_hours))
+            : getTrackHours(difficulty, trackMissionCount, tags.length),
+          lessons: trackModuleCount || Math.max(4, trackMissionCount || 4),
           icon: getTrackIcon(track.title, tags),
-          enrolledProgress,
           tags,
         };
       }),
-    [adaptive?.learning?.suggested_paths, enrolledTrackProgress, liveMissions, livePaths, stats?.completedLabs]
+    [courseModulesBySlug, liveMissions, livePaths]
   );
 
   const featuredCourses = useMemo(() => {
-    return liveCourses.map((course, index) => ({
-      ...course,
-      filterDifficulty: getCourseFilter(course),
-      duration: `${Math.max(2, 4 + index * 2)}h`,
-      lessons: Math.max(6, 8 + index * 3),
-    }));
+    return liveCourses.map((course, index) => {
+      const realMinutes = Number(course.totalDuration || 0);
+      const realLessons = Number(course.moduleCount || course.modules?.length || 0);
+      return {
+        ...course,
+        filterDifficulty: getCourseFilter(course),
+        // Show the catalog's own numbers when the backend sends them, and only
+        // fall back to an estimate when a course has no modules yet.
+        duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : `${Math.max(2, 4 + index * 2)}h`,
+        lessons: realLessons > 0 ? realLessons : Math.max(6, 8 + index * 3),
+      };
+    });
   }, [liveCourses]);
 
   const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -305,13 +340,11 @@ const LearnPage = () => {
     return Math.max(1, Math.round(totalMinutes / 60));
   }, [liveMissions]);
 
-  const handleTrackAction = (trackId: string, progress: number) => {
-    if (!progress) {
-      setEnrolledTrackProgress((current) => ({ ...current, [trackId]: 12 }));
-      recordAction("learn_track_started", { target: trackId }).catch(() => undefined);
-    } else {
-      recordAction("learn_track_completed", { target: trackId }).catch(() => undefined);
-    }
+  const handleTrackAction = (trackId: string) => {
+    // No track-level progress is stored anywhere yet, so this records the start
+    // and hands the visitor to the program page. It deliberately shows no
+    // percentage: a number here would be invented.
+    recordAction("learn_track_started", { target: trackId }).catch(() => undefined);
     navigate("/program");
   };
 
@@ -337,11 +370,43 @@ const LearnPage = () => {
             <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">Course</p>
             <h1 className="glow-text mt-2 text-3xl font-bold text-white">{selectedCourse.title}</h1>
             <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-              <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{selectedCourse.difficulty}</span>
-              <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">Progress {Math.round(selectedCourse.progress || 0)}%</span>
+              <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{levelLabel(selectedCourse.difficulty)}</span>
             </div>
             <p className="mt-5 text-base leading-7 text-slate-200">{selectedCourse.description}</p>
+
+            {selectedCourse.modules && selectedCourse.modules.length > 0 ? (
+              <div className="mt-6 space-y-2">
+                <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                  {selectedCourse.modules.length} lessons
+                </p>
+                {selectedCourse.modules.map((module, index) => (
+                  <div key={module.slug} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-white">
+                        {index + 1}. {module.title}
+                      </p>
+                      {module.duration ? (
+                        <span className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                          {module.duration} min
+                        </span>
+                      ) : null}
+                    </div>
+                    {module.description ? (
+                      <p className="mt-1 text-sm text-slate-300/85">{module.description}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate(`/learn/${selectedCourse.slug || selectedCourse.id}`)}
+                className="cyber-btn terminal-font rounded-2xl text-sm"
+              >
+                Open course
+                <ArrowRight className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/program")}
@@ -435,17 +500,36 @@ const LearnPage = () => {
               </div>
               <div className="cyber-card rounded-[24px] p-4">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Completed Labs</p>
-                <p className="mt-3 text-2xl font-semibold text-white">{stats?.completedLabs || 0} labs</p>
-                <p className="mt-2 text-sm text-slate-300/85">Validated learning signals feed your momentum.</p>
+                <p className="mt-3 text-2xl font-semibold text-white">
+                  {!isAuthenticated ? "Sign in" : stats ? `${stats.completedLabs || 0} labs` : "--"}
+                </p>
+                <p className="mt-2 text-sm text-slate-300/85">
+                  {!isAuthenticated
+                    ? "Sign in to track the labs you have completed."
+                    : stats
+                      ? "Validated learning signals feed your momentum."
+                      : "Your progress is not available right now."}
+                </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4 sm:col-span-3 xl:col-span-2">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">AI Recommendation</p>
-                <p className="mt-3 text-base font-semibold text-white">
-                  {highlightedRecommendation?.title || (learningReady ? "The platform will adapt as you complete more labs." : "Syncing your live learning feed...")}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-300/85">
-                  {highlightedRecommendation?.reason || (learningReady ? "Search a track, enroll, and move straight into guided practice with less friction." : "We are pulling your active learning paths, mission map, and course catalog from the backend.")}
-                </p>
+                {!isAuthenticated ? (
+                  <>
+                    <p className="mt-3 text-base font-semibold text-white">Sign in for recommendations</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300/85">
+                      Recommendations are built from your own progress, so they appear here once you sign in.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-3 text-base font-semibold text-white">
+                      {highlightedRecommendation?.title || (learningReady ? "The platform will adapt as you complete more labs." : "Loading your recommendations...")}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300/85">
+                      {highlightedRecommendation?.reason || (learningReady ? "Search a track, enroll, and move straight into guided practice with less friction." : "We are reading your progress from the backend.")}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -478,7 +562,6 @@ const LearnPage = () => {
               <div key={`track-skeleton-${index}`} className="skeleton-block min-h-[280px] rounded-[28px]" />
             )) : filteredTracks.length > 0 ? filteredTracks.map((track) => {
               const Icon = track.icon;
-              const isEnrolled = track.enrolledProgress > 0;
 
               return (
                 <article
@@ -509,27 +592,12 @@ const LearnPage = () => {
                     </div>
                   </div>
 
-                  {isEnrolled ? (
-                    <div className="mt-5">
-                      <div className="flex items-center justify-between text-xs uppercase tracking-[0.16em] text-slate-400">
-                        <span>Progress</span>
-                        <span>{track.enrolledProgress}%</span>
-                      </div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/8">
-                        <div
-                          className="h-full rounded-full bg-[linear-gradient(90deg,#34d399,#22d3ee)] transition-all duration-500"
-                          style={{ width: `${track.enrolledProgress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-
                   <button
                     type="button"
-                    onClick={() => handleTrackAction(track.id, track.enrolledProgress)}
+                    onClick={() => handleTrackAction(track.id)}
                     className="cyber-btn terminal-font mt-6 w-full rounded-2xl text-sm"
                   >
-                    {isEnrolled ? "Continue" : "Start Track"}
+                    Start Track
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </article>
@@ -538,16 +606,20 @@ const LearnPage = () => {
               <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
                 <p className="text-base font-semibold text-white">Learning tracks are coming soon</p>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
-                  The backend catalog does not have tracks published yet. The {liveCourses.length || 3} featured courses below are live and ready to open now.
+                  {liveCourses.length > 0
+                    ? `The catalog does not have tracks published yet. The ${liveCourses.length} featured ${liveCourses.length === 1 ? "course" : "courses"} below ${liveCourses.length === 1 ? "is" : "are"} live and ready to open now.`
+                    : "The catalog does not have tracks published yet. Courses will appear here as soon as they go live."}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
-                  className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
-                >
-                  Browse the {liveCourses.length || 3} courses
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                {liveCourses.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
+                    className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                  >
+                    Browse the {liveCourses.length} {liveCourses.length === 1 ? "course" : "courses"}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="col-span-full">
@@ -584,9 +656,11 @@ const LearnPage = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {!learningReady ? Array.from({ length: 3 }).map((_, index) => (
-              <div key={`course-skeleton-${index}`} className="skeleton-block min-h-[360px] rounded-[28px]" />
-            )) : filteredCourses.length > 0 ? filteredCourses.map((course) => (
+            {!learningReady ? (
+              <p className="col-span-full rounded-[28px] border border-white/8 bg-white/[0.03] px-6 py-8 text-center text-sm text-slate-300/85">
+                Loading the course catalog...
+              </p>
+            ) : filteredCourses.length > 0 ? filteredCourses.map((course) => (
               <article
                 key={course.id}
                 data-reveal
@@ -612,7 +686,7 @@ const LearnPage = () => {
                       {course.duration}
                     </span>
                     <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{course.lessons} lessons</span>
-                    <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{course.difficulty}</span>
+                    <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{levelLabel(course.difficulty)}</span>
                   </div>
 
                   <button
@@ -620,18 +694,30 @@ const LearnPage = () => {
                     onClick={() => handleCourseAction(course)}
                     className="cyber-btn terminal-font mt-6 w-full rounded-2xl text-sm"
                   >
-                    {course.progress > 0 ? "Continue" : "Enroll"}
+                    View details
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               </article>
             )) : (
-              <div className="col-span-full">
-                <LockedModule
-                  label="Featured Courses"
-                  variant="deploying"
-                  message="No courses match your current search or filter. Try adjusting your query or clearing the filter to browse available courses."
-                />
+              <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
+                <p className="text-base font-semibold text-white">
+                  {liveCourses.length === 0 ? "No courses are published yet" : "No courses match your search"}
+                </p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
+                  {liveCourses.length === 0
+                    ? "New courses appear here as soon as they go live. In the meantime the 60-day program below is open to everyone."
+                    : "Try a different search or level filter, or clear the filter to see every course."}
+                </p>
+                {liveCourses.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => { setSearchTerm(""); setActiveFilter("All"); }}
+                    className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                  >
+                    Clear search and filters
+                  </button>
+                ) : null}
               </div>
             )}
           </div>

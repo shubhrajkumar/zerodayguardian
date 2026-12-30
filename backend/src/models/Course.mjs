@@ -1,5 +1,21 @@
 import mongoose from "mongoose";
 
+const LessonSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, trim: true, lowercase: true },
+  order: { type: Number, default: 0 },
+  objective: { type: String, default: "" },
+  body: { type: String, default: "" },
+  practice: { type: String, default: "" },
+  knowledgeCheck: {
+    question: { type: String, default: "" },
+    options: [{ type: String }],
+    answer: { type: String, default: "" },
+    explanation: { type: String, default: "" },
+  },
+  estimatedMinutes: { type: Number, default: 10, min: 1 },
+});
+
 const CourseModuleSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
   slug: { type: String, required: true, trim: true, lowercase: true },
@@ -28,6 +44,9 @@ const CourseModuleSchema = new mongoose.Schema({
     },
   ],
   labReference: { type: String, default: "" }, // slug of related lab
+  // Lessons are the reading unit a learner opens inside a module. Optional:
+  // modules that predate this field keep working with content only.
+  lessons: [LessonSchema],
 });
 
 const CourseSchema = new mongoose.Schema(

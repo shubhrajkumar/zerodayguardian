@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth } from "../middleware/auth.mjs";
+import { optionalAuth } from "../middleware/auth.mjs";
 import { validateQuery } from "../middleware/validate.mjs";
 import { Course } from "../models/Course.mjs";
 
@@ -17,7 +17,7 @@ const coursesQuerySchema = z.object({
 
 // GET /courses — Course catalog with filtering and pagination
 router.get("/",
-  requireAuth,
+  optionalAuth,
   validateQuery(coursesQuerySchema),
   async (req, res) => {
     try {
@@ -78,7 +78,7 @@ router.get("/",
 
 // GET /courses/:slug — Single course detail
 router.get("/:slug",
-  requireAuth,
+  optionalAuth,
   async (req, res) => {
     try {
       const course = await Course.findOne({

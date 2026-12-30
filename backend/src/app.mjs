@@ -694,8 +694,11 @@ export const createApp = () => {
   app.use("/labs", labsRoutes);
   app.use("/api/labs", labsRoutes);
   app.use("/api/missions", requireCsrf, requireAuth, intelligenceRateLimit, missionsRoutes);
-  app.use("/api/courses", requireCsrf, requireAuth, intelligenceRateLimit, coursesRoutes);
-  app.use("/api/learning", requireCsrf, requireAuth, intelligenceRateLimit, learningRoutes);
+  // Course catalog and learning tracks are public, read-only content: no user
+  // data is returned, and the Learn page has to work for signed-out visitors.
+  // The route files apply optionalAuth so a session is still read when present.
+  app.use("/api/courses", requireCsrf, intelligenceRateLimit, coursesRoutes);
+  app.use("/api/learning", requireCsrf, intelligenceRateLimit, learningRoutes);
   app.use("/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/adaptive", requireCsrf, requireAuth, intelligenceRateLimit, adaptiveRoutes);

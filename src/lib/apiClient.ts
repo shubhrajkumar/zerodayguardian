@@ -220,6 +220,9 @@ const triggerAuthRedirect = () => {
     "/contact",
     "/labs",
     "/labs/demo-nmap",
+    // The Learn catalog and the course reader are public: a 401 there must never
+    // throw a signed-out visitor at the sign-in screen.
+    "/learn",
     "/demo/assessment",
     "/demo/roadmap",
   ];
