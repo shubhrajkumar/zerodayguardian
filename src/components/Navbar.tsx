@@ -18,7 +18,7 @@ import { hoverScale, tapScale, navbarReveal } from "@/lib/animations";
 
 const primaryNav = [
   { label: "Learn", to: "/learn" },
-  { label: "Labs", to: "/lab" },
+  { label: "Labs", to: "/labs" },
   { label: "Program", to: "/program" },
 ];
 

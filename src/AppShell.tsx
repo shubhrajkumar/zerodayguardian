@@ -6,7 +6,7 @@
  * Loaded via React.lazy() after the initial paint.
  */
 import { ComponentType, lazy, LazyExoticComponent, ReactNode, Suspense, useEffect, useRef, useState } from "react";
-import { BrowserRouter, matchPath, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import PageTransition from "./components/PageTransition";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SEOManager, { type JsonLdEntry } from "./components/SEOManager";
@@ -419,7 +419,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/missions", component: MissionsPage, requiresAuth: true },
   { path: "/assistant", component: AssistantPage, requiresAuth: true },
   { path: "/scan", component: ScanPage, requiresAuth: true },
-  { path: "/lab", component: LabPage, requiresAuth: true },
+  { path: "/labs", component: LabPage, requiresAuth: true },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
   { path: "/demo/assessment", component: DemoAssessmentPage },
   { path: "/demo/roadmap", component: DemoRoadmapPage },
@@ -436,6 +436,11 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/dashboard", component: DashboardPage, requiresAuth: true },
   { path: "/profile", component: ProfilePage, requiresAuth: true },
 ];
+
+const LabRedirect = () => {
+  const location = useLocation();
+  return <Navigate to={{ pathname: "/labs", search: location.search, hash: location.hash }} replace />;
+};
 
 const renderRouteElement = (PageComponent: AppPageComponent, requiresAuth = false) => {
   const page = (
@@ -494,6 +499,7 @@ export default function AppShell() {
                         }
                       />
                     ))}
+                    <Route path="/lab" element={<LabRedirect />} />
                     <Route path="*" element={
                       <PageTransition>
                         {renderRouteElement(NotFoundPage)}
