@@ -46,6 +46,10 @@ const maskEmail = (value = "") => {
   return `${visibleLocal}@${domain}`;
 };
 
+// Brevo is preferred when its API key and sender are set.
+const brevoConfigured = () =>
+  Boolean(env.brevoApiKey && env.brevoSenderEmail);
+
 // Resend is used only when it is fully configured.
 const resendConfigured = () =>
   Boolean(env.authEmailEnabled && env.resendApiKey && env.authEmailFrom);
@@ -55,7 +59,7 @@ const resendConfigured = () =>
 const smtpConfigured = () =>
   Boolean(env.authEmailUser && env.authEmailAppPassword);
 
-const mailConfigured = () => resendConfigured() || smtpConfigured();
+const mailConfigured = () => brevoConfigured() || resendConfigured() || smtpConfigured();
 
 // ── Public API ──
 
@@ -191,7 +195,66 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
         </div>
       </div>`.trim();
 
-  // ── Gmail SMTP fallback (used when Resend is not configured) ──
+  // ── Brevo transactional API (preferred when configured) ──
+  if (brevoConfigured()) {
+    const brevoSenderName = "ZeroDayGuardian";
+    const brevoSenderEmail = env.brevoSenderEmail;
+
+    logInfo("[OTP] Sending OTP email via Brevo", {
+      provider: "brevo",
+      email: maskEmail(safeEmail),
+      expiresInMinutes,
+    });
+
+    let brevoStatus = null;
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": env.brevoApiKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: brevoSenderName, email: brevoSenderEmail },
+          to: [{ email: safeEmail }],
+          subject,
+          textContent: text,
+          htmlContent: html,
+        }),
+      });
+      brevoStatus = response.status;
+
+      if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        throw new Error(`Brevo API error ${response.status}: ${String(errorBody).slice(0, 300)}`);
+      }
+
+      const data = await response.json().catch(() => ({}));
+      logInfo("[OTP] Email sent successfully via Brevo", {
+        provider: "brevo",
+        status: brevoStatus,
+        email: maskEmail(safeEmail),
+        messageId: data?.messageId,
+      });
+    } catch (sendError) {
+      logWarn("[OTP] Brevo email delivery failed", {
+        provider: "brevo",
+        status: brevoStatus,
+        email: maskEmail(safeEmail),
+        message: String(sendError?.message || "unknown_error"),
+      });
+      console.error("[OTP] Brevo delivery error:", JSON.stringify({
+        provider: "brevo",
+        status: brevoStatus,
+        message: String(sendError?.message || "unknown_error"),
+      }));
+      throw sendError;
+    }
+    return;
+  }
+
+  // ── Gmail SMTP fallback (used when Brevo and Resend are not configured) ──
   if (!resendConfigured()) {
     const smtpUser = env.authEmailUser;
     const transporter = nodemailer.createTransport({

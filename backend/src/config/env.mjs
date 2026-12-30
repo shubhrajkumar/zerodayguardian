@@ -470,6 +470,8 @@ export const env = {
   // Fall back to the AUTH_EMAIL_* keys (which include GMAIL_USER) so the sender
   // address works when only Render's AUTH_EMAIL_USER / GMAIL_USER are set.
   resendFromEmail: firstSet("RESEND_FROM_EMAIL") || firstSet(...AUTH_EMAIL_FROM_KEYS),
+  brevoApiKey: firstSet("BREVO_API_KEY"),
+  brevoSenderEmail: firstSet("BREVO_SENDER_EMAIL") || "Ksubhraj27@gmail.com",
   digestEmailEnabled: (process.env.DIGEST_EMAIL_ENABLED || process.env.AUTH_EMAIL_ENABLED || "false") === "true",
   digestEmailFromName: process.env.DIGEST_EMAIL_FROM_NAME || "ZeroDay Guardian Digest",
   digestEmailFrom: firstSet("DIGEST_EMAIL_FROM", "AUTH_EMAIL_FROM", "GMAIL_USER"),
@@ -802,4 +804,4 @@ if (ollamaBackupEnabled || env.hasOllamaBackup) {
   }
 }
 
-// Email delivery uses Resend API when configured, else Gmail SMTP (see otpService.mjs).
+// Email delivery uses Brevo API when configured, else Resend API when configured, else Gmail SMTP (see otpService.mjs).
