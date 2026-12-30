@@ -500,17 +500,36 @@ const LearnPage = () => {
               </div>
               <div className="cyber-card rounded-[24px] p-4">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Completed Labs</p>
-                <p className="mt-3 text-2xl font-semibold text-white">{stats?.completedLabs || 0} labs</p>
-                <p className="mt-2 text-sm text-slate-300/85">Validated learning signals feed your momentum.</p>
+                <p className="mt-3 text-2xl font-semibold text-white">
+                  {!isAuthenticated ? "Sign in" : stats ? `${stats.completedLabs || 0} labs` : "--"}
+                </p>
+                <p className="mt-2 text-sm text-slate-300/85">
+                  {!isAuthenticated
+                    ? "Sign in to track the labs you have completed."
+                    : stats
+                      ? "Validated learning signals feed your momentum."
+                      : "Your progress is not available right now."}
+                </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4 sm:col-span-3 xl:col-span-2">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">AI Recommendation</p>
-                <p className="mt-3 text-base font-semibold text-white">
-                  {highlightedRecommendation?.title || (learningReady ? "The platform will adapt as you complete more labs." : "Syncing your live learning feed...")}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-300/85">
-                  {highlightedRecommendation?.reason || (learningReady ? "Search a track, enroll, and move straight into guided practice with less friction." : "We are pulling your active learning paths, mission map, and course catalog from the backend.")}
-                </p>
+                {!isAuthenticated ? (
+                  <>
+                    <p className="mt-3 text-base font-semibold text-white">Sign in for recommendations</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300/85">
+                      Recommendations are built from your own progress, so they appear here once you sign in.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-3 text-base font-semibold text-white">
+                      {highlightedRecommendation?.title || (learningReady ? "The platform will adapt as you complete more labs." : "Loading your recommendations...")}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300/85">
+                      {highlightedRecommendation?.reason || (learningReady ? "Search a track, enroll, and move straight into guided practice with less friction." : "We are reading your progress from the backend.")}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -587,16 +606,20 @@ const LearnPage = () => {
               <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
                 <p className="text-base font-semibold text-white">Learning tracks are coming soon</p>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
-                  The backend catalog does not have tracks published yet. The {liveCourses.length || 3} featured courses below are live and ready to open now.
+                  {liveCourses.length > 0
+                    ? `The catalog does not have tracks published yet. The ${liveCourses.length} featured ${liveCourses.length === 1 ? "course" : "courses"} below ${liveCourses.length === 1 ? "is" : "are"} live and ready to open now.`
+                    : "The catalog does not have tracks published yet. Courses will appear here as soon as they go live."}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
-                  className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
-                >
-                  Browse the {liveCourses.length || 3} courses
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                {liveCourses.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
+                    className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                  >
+                    Browse the {liveCourses.length} {liveCourses.length === 1 ? "course" : "courses"}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="col-span-full">
@@ -633,9 +656,11 @@ const LearnPage = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {!learningReady ? Array.from({ length: 3 }).map((_, index) => (
-              <div key={`course-skeleton-${index}`} className="skeleton-block min-h-[360px] rounded-[28px]" />
-            )) : filteredCourses.length > 0 ? filteredCourses.map((course) => (
+            {!learningReady ? (
+              <p className="col-span-full rounded-[28px] border border-white/8 bg-white/[0.03] px-6 py-8 text-center text-sm text-slate-300/85">
+                Loading the course catalog...
+              </p>
+            ) : filteredCourses.length > 0 ? filteredCourses.map((course) => (
               <article
                 key={course.id}
                 data-reveal
@@ -675,12 +700,24 @@ const LearnPage = () => {
                 </div>
               </article>
             )) : (
-              <div className="col-span-full">
-                <LockedModule
-                  label="Featured Courses"
-                  variant="deploying"
-                  message="No courses match your current search or filter. Try adjusting your query or clearing the filter to browse available courses."
-                />
+              <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
+                <p className="text-base font-semibold text-white">
+                  {liveCourses.length === 0 ? "No courses are published yet" : "No courses match your search"}
+                </p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
+                  {liveCourses.length === 0
+                    ? "New courses appear here as soon as they go live. In the meantime the 60-day program below is open to everyone."
+                    : "Try a different search or level filter, or clear the filter to see every course."}
+                </p>
+                {liveCourses.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => { setSearchTerm(""); setActiveFilter("All"); }}
+                    className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                  >
+                    Clear search and filters
+                  </button>
+                ) : null}
               </div>
             )}
           </div>
