@@ -164,11 +164,11 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
   const text = [
     "ZeroDay Guardian Security",
     "",
-    `Your password reset verification code is: ${safeOtp}`,
+    `Your verification code is: ${safeOtp}`,
     `This code expires in ${expiresInMinutes} minutes.`,
     "",
-    "If you requested this reset, enter the code in the app to continue.",
-    "If you did not request a password reset, you can safely ignore this email.",
+    "Enter this code in the app to continue.",
+    "If you did not request this code, you can safely ignore this email.",
     "",
     `${env.appBaseUrl}`,
   ].join("\n");
@@ -177,15 +177,15 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
         <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:16px;overflow:hidden">
           <div style="padding:20px 24px;background:linear-gradient(135deg,#0f172a,#0f766e);color:#ffffff">
             <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;opacity:.82">ZeroDay Guardian Security</div>
-            <h2 style="margin:8px 0 0;font-size:22px;line-height:1.3">Password Reset Verification</h2>
+            <h2 style="margin:8px 0 0;font-size:22px;line-height:1.3">Your Verification Code</h2>
           </div>
           <div style="padding:24px">
-            <p style="margin:0 0 14px;font-size:14px;line-height:1.6">Use the verification code below to continue your password reset request.</p>
+            <p style="margin:0 0 14px;font-size:14px;line-height:1.6">Use the verification code below to continue.</p>
             <div style="margin:18px 0;padding:18px;border:1px dashed #94a3b8;border-radius:14px;background:#f8fafc;text-align:center">
               <div style="font-size:30px;font-weight:700;letter-spacing:8px;color:#0f172a">${safeOtp}</div>
             </div>
             <p style="margin:0 0 10px;font-size:14px;line-height:1.6">This code expires in <strong>${expiresInMinutes} minutes</strong>.</p>
-            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">If you did not request a password reset, you can safely ignore this email and your account will remain unchanged.</p>
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.6">If you did not request this code, you can safely ignore this email.</p>
             <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#475569">Requested from ZeroDay Guardian Security</p>
           </div>
         </div>
