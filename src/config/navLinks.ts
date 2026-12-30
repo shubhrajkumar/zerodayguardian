@@ -9,7 +9,7 @@ export interface NavLink {
 export const navLinks: NavLink[] = [
   { label: "Home", to: "/" },
   { label: "Scan", to: "/scan" },
-  { label: "Labs", to: "/lab" },
+  { label: "Labs", to: "/labs" },
   { label: "ZORVIX", to: "/assistant" },
   { label: "Dashboard", to: "/dashboard" },
 ];

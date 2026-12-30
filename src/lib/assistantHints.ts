@@ -86,7 +86,7 @@ export const buildAssistantHints = ({
     });
   }
 
-  if (route === "/lab") {
+  if (route === "/labs") {
     hints.push({
       id: "lab-focus",
       title: strongest ? `Use ${strongest.label} as leverage` : "Run one focused mission",

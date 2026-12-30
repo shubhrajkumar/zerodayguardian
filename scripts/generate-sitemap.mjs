@@ -56,8 +56,7 @@ const routes = [
   // ── Core platform features (high priority) ──
   { path: "/learn", priority: "0.9", changefreq: "weekly", lastmod: TODAY },
   { path: "/program", priority: "0.9", changefreq: "daily", lastmod: TODAY },
-  { path: "/lab", priority: "0.9", changefreq: "daily", lastmod: TODAY },
-  { path: "/labs", priority: "0.7", changefreq: "daily", lastmod: TODAY },
+  { path: "/labs", priority: "0.9", changefreq: "daily", lastmod: TODAY },
   { path: "/tools", priority: "0.8", changefreq: "daily", lastmod: TODAY },
   { path: "/osint", priority: "0.8", changefreq: "daily", lastmod: TODAY },
   { path: "/assistant", priority: "0.8", changefreq: "daily", lastmod: TODAY },
@@ -126,7 +125,7 @@ Allow: /
 Allow: /learn
 Allow: /program
 Allow: /program/day/
-Allow: /lab
+Allow: /labs
 Allow: /tools
 Allow: /osint
 Allow: /assistant
