@@ -11,6 +11,7 @@ import { validateLlmStartupConfig, verifyLlmConnection } from "./services/llmSer
 import { startNewsIngestionScheduler, stopNewsIngestionScheduler } from "./services/newsService.mjs";
 import { startKeepAliveScheduler, stopKeepAliveScheduler } from "./services/keepAlive.service.js";
 import { seedDefaults } from "./seed/seedDefaults.mjs";
+import { seedLearningContent } from "./seed/seedLearningContent.mjs";
 
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.NEUROBOT_PORT || env.port || 8787);
@@ -83,6 +84,19 @@ const bootstrap = async () => {
         await seedDefaults({ adminOnly }).catch((seedErr) => {
           logWarn("Auto-seed failed (non-blocking)", { error: String(seedErr?.message || seedErr) });
         });
+
+        // Seed the built-in Learn catalog (courses + learning tracks) the first
+        // time the database has none. Insert only, never overwrites existing
+        // documents, and deliberately not awaited: a slow or unavailable
+        // Mongoose connection must not delay the API coming up.
+        // Set SEED_LEARNING_SKIP=true to disable.
+        if (process.env.SEED_LEARNING_SKIP !== "true") {
+          seedLearningContent({ mode: "if-empty" }).catch((seedErr) => {
+            logWarn("Learning catalog seed failed (non-blocking)", {
+              error: String(seedErr?.message || seedErr),
+            });
+          });
+        }
       }
     } catch (error) {
       logError("Database startup failed; continuing with auth database unavailable", error, {

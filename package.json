@@ -15,6 +15,7 @@
     "env:render:format-key": "node scripts/render-key-format.mjs",
     "seed:users": "node backend/scripts/seed-users.mjs",
     "seed:users:force": "node backend/scripts/seed-users.mjs --force",
+    "seed:learning": "node backend/scripts/seed-learning.mjs",
     "env:render:sync": "node scripts/render-env-sync.mjs",
     "start": "node backend/server.js",
     "health:stack": "node scripts/health-check.mjs",
