@@ -4,6 +4,7 @@ import GlassCard from "@/components/ui/GlassCard";
 import { safeArray } from "@/utils/safeData";
 import { debounce } from "@/utils/debounce";
 import api from "@/lib/api";
+import { cleanFeedSummary, decodeHtmlEntities } from "@/lib/htmlEntities";
 
 import SearchBar from "@/components/SearchBar";
 import FilterBar from "@/components/FilterBar";
@@ -147,20 +148,25 @@ await (await api.get(`/api/intelligence/news?category=${categoryToApi(selectedCa
           </div>
         ) : null}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {safeArray(posts).map((post) => (
-            <BlogCard
-              key={post.id}
-              post={{
-                title: `${post.title}`,
-                slug: `external-${encodeURIComponent(post.id)}`,
-                category: post.category,
-                date: post.date,
-                excerpt: `${post.excerpt}\nWhy it matters: ${post.whyMatters || "Review impact and validate your controls."}\nSource: ${post.source} (${post.credibility})`,
-                readTime: post.readTime,
-                externalUrl: post.url,
-              }}
-            />
-          ))}
+          {safeArray(posts).map((post) => {
+            const cleanTitle = cleanFeedSummary(post.title);
+            const cleanExcerpt = cleanFeedSummary(post.excerpt);
+            const cleanWhyMatters = cleanFeedSummary(post.whyMatters || "Review impact and validate your controls.");
+            return (
+              <BlogCard
+                key={post.id}
+                post={{
+                  title: cleanTitle,
+                  slug: `external-${encodeURIComponent(post.id)}`,
+                  category: decodeHtmlEntities(post.category),
+                  date: decodeHtmlEntities(post.date),
+                  excerpt: `${cleanExcerpt}\nWhy it matters: ${cleanWhyMatters}\nSource: ${decodeHtmlEntities(post.source)} (${decodeHtmlEntities(post.credibility)})`,
+                  readTime: decodeHtmlEntities(post.readTime),
+                  externalUrl: post.url,
+                }}
+              />
+            );
+          })}
         </div>
       </div>
     </div>
