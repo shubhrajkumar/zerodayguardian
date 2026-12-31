@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, Menu, Swords } from "lucide-react";
+import { ChevronDown, Lock, Menu, Swords } from "lucide-react";
 import { motion } from "framer-motion";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -18,12 +18,12 @@ import { hoverScale, tapScale, navbarReveal } from "@/lib/animations";
 
 const primaryNav = [
   { label: "Learn", to: "/learn" },
-  { label: "Labs", to: "/labs" },
+  { label: "Labs", to: "/labs", requiresAuth: true },
   { label: "Program", to: "/program" },
 ];
 
 const toolsNav = [
-  { label: "OSINT", to: "/osint" },
+  { label: "OSINT", to: "/osint", requiresAuth: true },
   { label: "Resources", to: "/resources" },
   { label: "Blog", to: "/blog" },
 ];
@@ -59,6 +59,19 @@ const Navbar = () => {
   const startFreeRoute = isUserAuthenticated ? "/program" : "/auth";
   const isToolsActive = toolsNav.some((item) => location.pathname === item.to);
   const isActive = (path: string) => location.pathname === path;
+
+  // Labs and the OSINT tools sit behind sign-in. A visitor who clicks them is
+  // bounced to /auth with no explanation and, after signing in, lands on the
+  // dashboard instead of the page they asked for. Point those links at sign-in
+  // with the destination preserved, and mark them, so the nav never promises a
+  // page the visitor cannot open.
+  const navHref = (item: { to: string; requiresAuth?: boolean }) =>
+    item.requiresAuth && !isUserAuthenticated
+      ? `/auth?redirect=${encodeURIComponent(item.to)}`
+      : item.to;
+  const navGated = (item: { requiresAuth?: boolean }) =>
+    Boolean(item.requiresAuth) && !isUserAuthenticated;
+  const gatedHint = (label: string) => `${label} - sign in required`;
 
   return (
     <>
@@ -107,7 +120,8 @@ const Navbar = () => {
             {primaryNav.map((item) => (
               <Link
                 key={item.to}
-                to={item.to}
+                to={navHref(item)}
+                title={navGated(item) ? gatedHint(item.label) : undefined}
                 className={`inline-flex min-h-[38px] items-center rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
                   isActive(item.to)
                     ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.06)]"
@@ -116,6 +130,12 @@ const Navbar = () => {
                 aria-current={isActive(item.to) ? "page" : undefined}
               >
                 {item.label}
+                {navGated(item) ? (
+                  <>
+                    <Lock className="ml-1.5 h-3 w-3 opacity-60" aria-hidden="true" />
+                    <span className="sr-only"> (sign in required)</span>
+                  </>
+                ) : null}
               </Link>
             ))}
 
@@ -139,7 +159,15 @@ const Navbar = () => {
               >
                 {toolsNav.map((item) => (
                   <DropdownMenuItem key={item.to} asChild className="cursor-pointer rounded-md text-slate-300 focus:text-emerald-300 focus:bg-emerald-500/10">
-                    <Link to={item.to}>{item.label}</Link>
+                    <Link to={navHref(item)} title={navGated(item) ? gatedHint(item.label) : undefined}>
+                      {item.label}
+                      {navGated(item) ? (
+                        <>
+                          <Lock className="ml-1.5 inline h-3 w-3 opacity-60" aria-hidden="true" />
+                          <span className="sr-only"> (sign in required)</span>
+                        </>
+                      ) : null}
+                    </Link>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -219,8 +247,9 @@ const Navbar = () => {
                 {primaryNav.map((item) => (
                   <Link
                     key={item.to}
-                    to={item.to}
+                    to={navHref(item)}
                     onClick={() => setOpen(false)}
+                    title={navGated(item) ? gatedHint(item.label) : undefined}
                     className={`flex min-h-11 w-full items-center rounded-lg px-4 py-3 text-sm font-medium transition-all duration-200 ${
                       isActive(item.to)
                         ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
@@ -229,6 +258,12 @@ const Navbar = () => {
                     aria-current={isActive(item.to) ? "page" : undefined}
                   >
                     {item.label}
+                    {navGated(item) ? (
+                      <>
+                        <Lock className="ml-1.5 h-3 w-3 opacity-60" aria-hidden="true" />
+                        <span className="sr-only"> (sign in required)</span>
+                      </>
+                    ) : null}
                   </Link>
                 ))}
 
@@ -238,8 +273,9 @@ const Navbar = () => {
                     {toolsNav.map((item) => (
                       <Link
                         key={item.to}
-                        to={item.to}
+                        to={navHref(item)}
                         onClick={() => setOpen(false)}
+                        title={navGated(item) ? gatedHint(item.label) : undefined}
                         className={`flex min-h-11 w-full items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
                           isActive(item.to)
                             ? "bg-emerald-500/10 text-emerald-300"
@@ -247,6 +283,12 @@ const Navbar = () => {
                         }`}
                       >
                         {item.label}
+                        {navGated(item) ? (
+                          <>
+                            <Lock className="ml-1.5 h-3 w-3 opacity-60" aria-hidden="true" />
+                            <span className="sr-only"> (sign in required)</span>
+                          </>
+                        ) : null}
                       </Link>
                     ))}
                   </div>

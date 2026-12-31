@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase";
 import { AuthUser, useAuth } from "@/context/AuthContext";
@@ -21,6 +21,26 @@ type BackendAuthResponse = {
 export default function AuthPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  // A visitor bounced off a gated page should land back on it after signing in.
+  // ProtectedRoute hands us the page in router state; the nav hands us
+  // ?redirect=. Honour both, and only accept an internal path.
+  const requestedFrom = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectParam = searchParams.get("redirect") || "";
+  const rawRedirect =
+    redirectParam || (requestedFrom?.pathname ? `${requestedFrom.pathname}${requestedFrom.search ?? ""}` : "");
+  const redirectTo = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/dashboard";
+  const redirectLabels: Record<string, string> = {
+    "/labs": "the labs",
+    "/osint": "the OSINT tools",
+    "/tools": "the tools",
+    "/missions": "missions",
+    "/community": "the community",
+    "/profile": "your profile",
+    "/security": "your security settings",
+    "/dashboard": "your dashboard",
+  };
+  const redirectLabel = redirectLabels[redirectTo.split("?")[0]] ?? "that page";
   const { user, loading: authLoading, login, isVerified } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>("login");
@@ -54,10 +74,9 @@ export default function AuthPage() {
         navigate("/verify-email", { replace: true, state: { email: user.email } });
         return;
       }
-      const redirect = searchParams.get("redirect") || "/dashboard";
-      navigate(redirect, { replace: true });
+      navigate(redirectTo, { replace: true });
     }
-  }, [user, authLoading, isVerified, navigate, searchParams]);
+  }, [user, authLoading, isVerified, navigate, redirectTo]);
 
   // Check for OAuth error redirect from backend
   useEffect(() => {
@@ -184,7 +203,7 @@ export default function AuthPage() {
         }
         login({ accessToken: payload.data.accessToken, refreshToken: payload.data.refreshToken, user: payload.data.user! });
         showToast("Signed in successfully!", "success");
-        navigate("/dashboard", { replace: true });
+        navigate(redirectTo, { replace: true });
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
@@ -226,7 +245,7 @@ export default function AuthPage() {
         password: pendingVerificationPassword,
       });
       login({ accessToken: loginPayload.data.accessToken, refreshToken: loginPayload.data.refreshToken, user: loginPayload.data.user! });
-      navigate("/dashboard", { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
       setError(axiosErr?.response?.data?.message || "Verification failed. Please try again.");
@@ -253,7 +272,7 @@ export default function AuthPage() {
 
       login({ accessToken: payload.data.accessToken, refreshToken: payload.data.refreshToken, user: payload.data.user! });
       showToast("Signed in with Google successfully", "success");
-      navigate("/dashboard", { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (err: unknown) {
       // Check for backend error response first (503/401/etc from /api/auth/google)
       const axiosErr = err as { response?: { status?: number; data?: { code?: string; message?: string } } };
@@ -307,6 +326,11 @@ export default function AuthPage() {
           ZeroDay <span style={{ color: "var(--theme-accent-blue)" }}>Guardian</span>
         </span>
       </div>
+      {redirectTo !== "/dashboard" ? (
+        <p className="text-sm" style={{ color: "var(--theme-text-muted)" }}>
+          Sign in to open {redirectLabel}.
+        </p>
+      ) : null}
     </div>
   );
 
