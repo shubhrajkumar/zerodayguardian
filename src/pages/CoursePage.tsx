@@ -58,9 +58,26 @@ type LessonBlock =
 
 // Split an over-long paragraph at sentence boundaries so a lesson reads as short
 // paragraphs instead of one wall of text. Never cuts mid-sentence.
+// Split at sentence boundaries by slicing the string, never by collecting regex
+// matches: collecting matches drops any text the engine skips over, which is how
+// "On Ubuntu 24.04" once lost its opening words.
+const splitSentences = (text: string): string[] => {
+  const sentences: string[] = [];
+  const boundary = /[.!?](?=\s)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = boundary.exec(text)) !== null) {
+    const end = match.index + 1;
+    sentences.push(text.slice(lastIndex, end));
+    lastIndex = end;
+  }
+  if (lastIndex < text.length) sentences.push(text.slice(lastIndex));
+  return sentences.filter((sentence) => sentence.length > 0);
+};
+
 const splitParagraph = (text: string): string[] => {
   if (text.length <= PARAGRAPH_TARGET_CHARS) return [text];
-  const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [text];
+  const sentences = splitSentences(text);
   const chunks: string[] = [];
   let current = "";
   for (const sentence of sentences) {
