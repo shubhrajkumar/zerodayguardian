@@ -16,6 +16,7 @@ import {
   getMissionMinutes,
 } from "@/data/missionCatalog";
 import { DAY1_TASKS } from "@/pages/ProgramDay1Page";
+import { WRITTEN_DAYS, PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
 
 // ── Types ──
 type DayOverviewItem = {
@@ -81,13 +82,12 @@ const generateFallbackOverview = (): DayOverviewResponse => {
 // program as it actually stands - which days are written, which are outlines,
 // and Day 1 in full - without inventing content for the days that are not
 // written yet.
-const WRITTEN_DAYS = 15;
 const ProgramVisitorView = () => (
   <div className="container mx-auto max-w-5xl px-4 py-10">
     <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-500">The 60-day program</p>
     <h1 className="mt-3 text-3xl font-bold text-slate-100">A guided path from recruit to operator</h1>
     <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-400">
-      Sixty days across six sectors. {WRITTEN_DAYS} of the 60 are written in full today; every day below shows its
+      Sixty days across six sectors. {WRITTEN_DAYS} of the {PROGRAM_TOTAL_DAYS} are written in full today; every day below shows its
       real title and objective, and the rest are marked as outlines while they are being written, in order. Day 1 is
       open here in full, so you can judge the work before you sign up for anything.
     </p>

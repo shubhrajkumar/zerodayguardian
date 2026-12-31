@@ -2,16 +2,17 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowRight, Swords, Terminal, Shield, Zap, Radar, Cpu } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { PROGRAM_TOTAL_DAYS, WRITTEN_DAYS, PORT_CHECK_PORTS } from "@/data/programStatus";
 import { staggerContainer, staggerItem, tapScale } from "@/lib/animations";
 
-// ── Simulated terminal lines ──
+// What this terminal prints. Every line is a fact about the product, not a
+// simulated system state: the previous version announced an "AI core ONLINE",
+// a fake uplink progress bar and a synchronised threat feed that do not exist.
 const TERMINAL_LINES = [
-  { text: "Initializing ZeroDay Guardian command center...", delay: 500, type: "info" },
-  { text: "Loading neural AI core (ZORVIX v3.2.1)...", delay: 1200, type: "info" },
-  { text: "AI Core ONLINE — Synchronizing threat feeds...", delay: 2200, type: "success" },
-  { text: "Establishing secure uplink [████████░░] 84%", delay: 3200, type: "info" },
-  { text: "Uplink established — System ready", delay: 4200, type: "success" },
-  { text: "OPERATOR STATUS: Unidentified — Initiate training", delay: 5200, type: "prompt" },
+  { text: "ZeroDay Guardian - a training program you can read before you sign up.", delay: 500, type: "info" },
+  { text: "Courses, the blog, the resource list and Day 1 of the program are open without an account.", delay: 1400, type: "info" },
+  { text: "The free port check runs from our server against 23 common TCP ports.", delay: 2400, type: "info" },
+  { text: "Type help to see what this terminal can do.", delay: 3200, type: "prompt" },
 ];
 
 // ── Interactive command definitions ──
@@ -26,42 +27,32 @@ const scrollTerminalBottom = (ref: { current: HTMLDivElement | null }) => {
   });
 };
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 const COMMANDS: Record<string, { desc: string; handler: CommandHandler }> = {
   help: {
     desc: "Show available commands",
-    handler: async () => ["Available commands: clear, status, scan, deploy"],
+    handler: async () => ["Available commands: help, program, scan, courses, clear"],
   },
-  status: {
-    desc: "Show system health",
-    handler: async () => ["SYSTEM: ONLINE | AGENT: ACTIVE | RANK: RECRUIT"],
+  program: {
+    desc: "What the 60-day program actually contains",
+    handler: async () => [
+      `PROGRAM: ${PROGRAM_TOTAL_DAYS} days across six sectors.`,
+      `WRITTEN: ${WRITTEN_DAYS} of ${PROGRAM_TOTAL_DAYS} days are written in full; the rest are outlined.`,
+      "Day 1 is open to read at /program - no account needed.",
+    ],
   },
   scan: {
-    desc: "Scan target subnet",
-    handler: async (_args, pushLine) => {
-      if (!pushLine) return ["Scanning subnet..."];
-
-      pushLine("Scanning subnet...");
-      await delay(1000);
-
-      pushLine("Analyzing vulnerabilities...");
-      await delay(1000);
-
-      const criticalCount = Math.floor(Math.random() * 3);
-      pushLine(`Scan Complete: ${criticalCount} critical flaws found.`);
-      await delay(400);
-
-      return []; // All output was pushed via pushLine
-    },
-  },
-  deploy: {
-    desc: "Deploy mission module",
+    desc: "How the free port check works",
     handler: async () => [
-      "DEPLOY: Mission module loaded.",
-      "Target environment: sandbox.zerodayguardian.internal",
-      "Session token: zdg-••••-••••-••••",
-      "Status: Ready. Navigate to /lab to engage.",
+      `The free check opens a TCP connection to ${PORT_CHECK_PORTS} common ports from our server.`,
+      "It reports open, closed and filtered - it does not detect versions or grab banners.",
+      "Run it at /labs/demo-nmap. This terminal does not scan anything.",
+    ],
+  },
+  courses: {
+    desc: "Where the written courses are",
+    handler: async () => [
+      "The written courses are at /learn - open without an account.",
+      "The blog and the resource list are open too.",
     ],
   },
   clear: {
@@ -208,11 +199,14 @@ const LandingHero = () => {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // Real numbers, not decoration. The previous four tiles read SYSTEM ONLINE,
+  // AI CORE ACTIVE, THREAT LEVEL GUIDED, NETWORK SECURE - none of which is a
+  // state this product has or reports.
   const statusItems = [
-    { label: "SYSTEM", value: "ONLINE", color: "text-emerald-400", dot: "bg-emerald-400" },
-    { label: "AI CORE", value: "ACTIVE", color: "text-cyan-400", dot: "bg-cyan-400" },
-    { label: "THREAT LEVEL", value: "GUIDED", color: "text-amber-400", dot: "bg-amber-400" },
-    { label: "NETWORK", value: "SECURE", color: "text-emerald-400", dot: "bg-emerald-400" },
+    { label: "PROGRAM", value: `${PROGRAM_TOTAL_DAYS} DAYS`, color: "text-emerald-400", dot: "bg-emerald-400" },
+    { label: "WRITTEN", value: `${WRITTEN_DAYS} OF ${PROGRAM_TOTAL_DAYS}`, color: "text-cyan-400", dot: "bg-cyan-400" },
+    { label: "PORT CHECK", value: `${PORT_CHECK_PORTS} PORTS`, color: "text-amber-400", dot: "bg-amber-400" },
+    { label: "ACCOUNT", value: "NOT NEEDED", color: "text-emerald-400", dot: "bg-emerald-400" },
   ];
 
   return (
@@ -297,7 +291,7 @@ const LandingHero = () => {
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
                 </span>
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                  ZORVIX AI Operations Center — Online
+                  Free to read - no account needed
                 </span>
               </motion.div>
 
@@ -315,8 +309,9 @@ const LandingHero = () => {
               </motion.h1>
 
               <motion.p variants={staggerItem} className="text-base leading-relaxed text-slate-400 max-w-xl md:text-lg">
-                Not a website. A classified cyber training ecosystem. Real missions,
-                AI mentorship, live labs — and a path from Recruit to Elite Guardian.
+                Written courses, a 60-day program with {WRITTEN_DAYS} days finished and
+                every day listed, and a port check you can run right now. Read it all
+                before you sign up for anything.
               </motion.p>
 
               {/* CTA buttons */}
@@ -348,10 +343,10 @@ const LandingHero = () => {
               {/* Value props row */}
               <motion.div variants={staggerItem} className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
                 {[
-                  { icon: Swords, label: "60+ Missions", sub: "Structured progression" },
-                  { icon: Cpu, label: "AI Mentor", sub: "24/7 ZORVIX guidance" },
-                  { icon: Shield, label: "Live Labs", sub: "Real sandbox env" },
-                  { icon: Zap, label: "Rank System", sub: "Recruit → Elite" },
+                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: `${WRITTEN_DAYS} days written in full` },
+                  { icon: Cpu, label: "Written courses", sub: "Open to read, no account" },
+                  { icon: Shield, label: "Port check", sub: `Runs from our server, ${PORT_CHECK_PORTS} ports` },
+                  { icon: Zap, label: "No signup wall", sub: "Read the lot before you join" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-2.5">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/40 bg-slate-800/30 text-emerald-400">
@@ -378,7 +373,7 @@ const LandingHero = () => {
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
                   </div>
                   <span className="ml-2 font-mono text-[10px] text-slate-500 tracking-wider">
-                    zdg-terminal — zsh (ZORVIX v3.2.1)
+                    zdg-terminal — demo, type help
                   </span>
                 </div>
 
@@ -406,13 +401,11 @@ const LandingHero = () => {
                           : "text-slate-400"
                       }`}
                     >
-                      <span className="text-slate-600/60 mr-2">[{String(i + 1).padStart(2, "0")}:{String(Math.floor(Math.random() * 60)).padStart(2, "0")}:{String(Math.floor(Math.random() * 60)).padStart(2, "0")}]</span>
                       {line}
                     </div>
                   ))}
                   {currentLine && (
                     <div className="text-cyan-300">
-                      <span className="text-slate-600/60 mr-2">[{String(terminalOutput.length + 1).padStart(2, "0")}:{String(new Date().getMinutes()).padStart(2, "0")}:{String(new Date().getSeconds()).padStart(2, "0")}]</span>
                       <span className="text-emerald-400 mr-1">$</span> {currentLine}
                       {showCursor && <span className="text-emerald-400 animate-terminal-blink">▌</span>}
                     </div>
@@ -471,12 +464,12 @@ const LandingHero = () => {
               {/* Quick stat row */}
               <div className="flex gap-2">
                 <div className="flex-1 rounded-lg border border-slate-800/30 bg-slate-900/20 px-3 py-2">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Current Rank</p>
-                  <p className="text-sm font-bold text-cyan-300">🪖 Recruit</p>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Day 1</p>
+                  <p className="text-sm font-bold text-cyan-300">Open to read</p>
                 </div>
                 <div className="flex-1 rounded-lg border border-slate-800/30 bg-slate-900/20 px-3 py-2">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Next Mission</p>
-                  <p className="text-sm font-bold text-emerald-300">Recon Initiation</p>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">To start</p>
+                  <p className="text-sm font-bold text-emerald-300">No account</p>
                 </div>
               </div>
             </motion.div>
