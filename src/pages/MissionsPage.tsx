@@ -82,6 +82,7 @@ export default function MissionsPage() {
                 {activeTab === "daily" ? "Daily Reset" : "Weekly Reset"}:
               </span>
               <span className="text-xs font-mono font-bold" style={{ color: "var(--theme-text)" }}>{countdown}</span>
+              <span className="text-[10px]" style={{ color: "var(--theme-text-dim)" }}>(resets at midnight)</span>
             </div>
             <span className="text-xs font-medium" style={{ color: "var(--theme-text-muted)" }}>
               {completedCount}/{totalCount} completed
