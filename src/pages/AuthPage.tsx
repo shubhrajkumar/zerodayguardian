@@ -16,6 +16,8 @@ type BackendAuthResponse = {
   email?: string;
   otp?: string;
   message?: string;
+  emailSent?: boolean;
+  reason?: string;
 };
 
 export default function AuthPage() {
@@ -177,7 +179,7 @@ export default function AuthPage() {
 
       const normalizedEmail = email.trim().toLowerCase();
       if (mode === "signup") {
-        await api.post<BackendAuthResponse>("/api/auth/signup", {
+        const signupResponse = await api.post<BackendAuthResponse>("/api/auth/signup", {
           name: name.trim(),
           email: normalizedEmail,
           password,
@@ -186,8 +188,18 @@ export default function AuthPage() {
         // the dedicated verification page, which can also resend the code.
         setPendingVerificationEmail(normalizedEmail);
         setPendingVerificationPassword(password);
-        showToast("Account created! Enter the verification code from your email.", "success");
-        navigate("/verify-email", { replace: true, state: { email: normalizedEmail } });
+        if (signupResponse.data?.emailSent === false) {
+          showToast(
+            "Account created, but the verification code could not be sent. Use Resend on the next page.",
+            "error"
+          );
+        } else {
+          showToast("Account created! Enter the verification code from your email.", "success");
+        }
+        navigate("/verify-email", {
+          replace: true,
+          state: { email: normalizedEmail, codeSent: signupResponse.data?.emailSent !== false },
+        });
       } else {
         const payload = await api.post<BackendAuthResponse>("/api/auth/login", {
           email: normalizedEmail,
@@ -269,6 +281,15 @@ export default function AuthPage() {
       const payload = await api.post<BackendAuthResponse>("/api/auth/google", {
         credential: idToken,
       });
+
+      if (payload.data?.verificationRequired) {
+        showToast(payload.data.message || "Please verify your email to continue.", "info");
+        navigate("/verify-email", {
+          replace: true,
+          state: { email: payload.data.email || payload.data.user?.email || "", codeSent: false },
+        });
+        return;
+      }
 
       login({ accessToken: payload.data.accessToken, refreshToken: payload.data.refreshToken, user: payload.data.user! });
       showToast("Signed in with Google successfully", "success");
