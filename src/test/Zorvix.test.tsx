@@ -135,7 +135,7 @@ describe("Zorvix", () => {
       renderZorvix(true);
     });
     expect(screen.getAllByText("ZORVIX").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Ready")).toBeTruthy();
+    expect(screen.getByText("Online")).toBeTruthy();
   });
 
   it("renders the Bot icon in the header", async () => {
@@ -250,7 +250,7 @@ describe("Zorvix", () => {
     await act(async () => {
       renderZorvix(true);
     });
-    expect(screen.getByText("Ready")).toBeTruthy();
+    expect(screen.getByText("Online")).toBeTruthy();
   });
 
   it("shows Offline status when navigator.onLine is false", async () => {

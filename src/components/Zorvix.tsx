@@ -820,10 +820,11 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
   const statusTone = useMemo(() => {
     if (isStreaming) return "Streaming";
     if (!online) return "Offline";
-    if (backendHealth?.status === "down") return "Degraded";
-    if (backendHealth?.status === "degraded" && !backendHealth?.fallback_ready) return "Degraded";
-    return "Ready";
-  }, [backendHealth?.fallback_ready, backendHealth?.status, isStreaming, online]);
+    if (!backendHealth) return null;
+    if (backendHealth.status === "down") return "Degraded";
+    if (backendHealth.status === "degraded" && !backendHealth.fallback_ready) return "Degraded";
+    return "Online";
+  }, [backendHealth, isStreaming, online]);
 
   const refreshMemorySummary = useCallback(async () => {
     if (!canUseSyncedSession) {
@@ -958,22 +959,29 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
     try {
       const healthResponse = await api.get<ChatbotHealthResponse>("/api/health/chatbot");
       const payload = healthResponse.data as ChatbotHealthResponse | null;
-      if (payload) {
+      if (payload && (payload.status === "ok" || payload.status === "degraded" || payload.status === "down")) {
         setBackendHealth({
           ...payload,
           status: payload.status || "ok",
         });
-        return;
+        if (payload.status === "ok") {
+          setStatusHint("ZORVIX is ready.");
+        } else {
+          setStatusHint(payload.reason ? `Chat path unavailable: ${payload.reason}` : "Chat path unavailable.");
+        }
+        return payload.status === "ok";
       }
-      setBackendHealth({ status: "ok" });
+      setBackendHealth(null);
+      return false;
     } catch {
-      setBackendHealth({ status: "down" });
+      setBackendHealth(null);
+      return false;
     }
   }, []);
 
   const loadSession = useCallback(async () => {
     setIsLoadingSession(true);
-    await syncBackendHealth();
+    const chatReady = await syncBackendHealth();
     if (authStillLoading) {
       setStatusHint("ZORVIX session sync ho rahi hai...");
       setIsLoadingSession(false);
@@ -983,7 +991,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
       setMessages([]);
       setActiveTopic(null);
       setStatusHint("Sign in to sync your ZORVIX session.");
-      showFreshSessionBanner("ZORVIX is ready.");
+      showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
       setIsLoadingSession(false);
       window.setTimeout(() => scrollToBottom("auto"), 0);
       return;
@@ -997,10 +1005,10 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
       setActiveTopic(payload.activeTopic ?? null);
       setLastFailure(null);
       if (!nextMessages.some((message, index) => !(index === 0 && message.role === "assistant" && WELCOME_PATTERN.test(message.content)))) {
-        showFreshSessionBanner("ZORVIX is ready.");
+        showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
       } else {
         hideFreshSessionBanner(true);
-        setStatusHint("Workspace ready.");
+        setStatusHint(chatReady ? "Workspace ready." : "Chat path unavailable.");
       }
     } catch {
       setMessages([]);
@@ -1008,7 +1016,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
       setInput("");
       setLastFailure(null);
       resetAttachment();
-      showFreshSessionBanner("ZORVIX is ready.");
+      showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
       setStatusHint("Workspace ready. Your next prompt will initialize a fresh session.");
     } finally {
       setIsLoadingSession(false);
@@ -1647,10 +1655,12 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                 ) : null}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className={`h-2 w-2 rounded-full ${!online ? "bg-slate-500" : backendHealth?.status === "down" ? "bg-red-500" : "bg-emerald-500"}`} />
-              <span className="text-xs text-[var(--theme-text-muted)]">{statusTone}</span>
-            </div>
+            {statusTone ? (
+              <div className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${!online ? "bg-slate-500" : backendHealth?.status === "down" ? "bg-red-500" : "bg-emerald-500"}`} />
+                <span className="text-xs text-[var(--theme-text-muted)]">{statusTone}</span>
+              </div>
+            ) : null}
           </header>
 
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
@@ -1753,8 +1763,8 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                       {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     </button>
                   </div>
-                  <div className="flex items-center justify-end px-1 text-[11px] text-[var(--theme-text-dim)]">
-                    <span className="max-w-full truncate">{statusTone}{statusHint ? ` \u2022 ${statusHint}` : ""}</span>
+                  <div className="flex items-center justify-end px-1 text-[11px] text-[var(--theme-text-muted)]">
+                    <span className="max-w-full truncate text-[var(--theme-text-muted)]">{statusTone}{statusHint ? ` \u2022 ${statusHint}` : ""}</span>
                   </div>
                 </form>
               </div>
@@ -1880,8 +1890,8 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                   {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </button>
               </div>
-              <div className="flex items-center justify-end px-1 text-[10px] text-[var(--theme-text-dim)]">
-                <span className="max-w-full truncate">{statusTone}{statusHint ? ` \u2022 ${statusHint}` : ""}</span>
+              <div className="flex items-center justify-end px-1 text-[10px] text-[var(--theme-text-muted)]">
+                <span className="max-w-full truncate text-[var(--theme-text-muted)]">{statusTone}{statusHint ? ` \u2022 ${statusHint}` : ""}</span>
               </div>
             </form>
           </div>
