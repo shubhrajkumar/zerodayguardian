@@ -47,7 +47,12 @@ let refreshInFlight: Promise<boolean> | null = null;
  */
 const fetchSession = async (): Promise<AuthUser | null> => {
   try {
-    const response = await api.get<{ authenticated?: boolean; user?: AuthUser | null }>("/api/auth/status", {
+    const response = await api.get<{
+      authenticated?: boolean;
+      user?: AuthUser | null;
+      verificationRequired?: boolean;
+      email?: string;
+    }>("/api/auth/status", {
       timeout: 8000,
     });
     if (response.data?.verificationRequired) {
