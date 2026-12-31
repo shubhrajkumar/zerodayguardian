@@ -64,6 +64,7 @@ import { logWarn } from "./utils/logger.mjs";
 import { requireAuth } from "./middleware/auth.mjs";
 import { buildCookieOptions } from "./utils/cookiePolicy.mjs";
 import { getGoogleAuthConfigStatus } from "../services/security-service/authService.mjs";
+import { getMailHealth } from "./services/otpService.mjs";
 
 const COOKIE_NAME = "neurobot_ss";
 const ONE_WEEK = 60 * 60 * 24 * 7;
@@ -494,6 +495,7 @@ export const createApp = () => {
       },
     })
   );
+  app.get("/api/health/mail", (_req, res) => res.json({ status: "ok", ...getMailHealth() }));
   app.get("/api/health/chatbot", async (req, res) => {
     const startedAt = Date.now();
     const websocket = isChatStreamAvailable(app);

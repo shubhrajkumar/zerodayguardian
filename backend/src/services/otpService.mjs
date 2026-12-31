@@ -17,6 +17,7 @@ import { logInfo, logWarn } from "../utils/logger.mjs";
 const otpStore = new Map();
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const CLEANUP_INTERVAL_MS = 30_000;
+let lastMailFailure = null;
 
 // Start cleanup timer (non-blocking, allows process to exit)
 setInterval(() => {
@@ -152,6 +153,10 @@ export const deleteOtp = (email) => {
  * @param {number} expiresInMinutes
  * @returns {Promise<void>}
  */
+const recordMailFailure = (provider, providerStatus, reason) => {
+  lastMailFailure = { provider, providerStatus, reason, at: new Date().toISOString() };
+};
+
 export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
   const safeEmail = normalizeEmail(email);
 
@@ -345,6 +350,16 @@ export const sendOtpEmail = async (email, otp, expiresInMinutes) => {
  * Check if email service is configured for sending emails.
  * @returns {boolean}
  */
+export const getMailHealth = () => ({
+  configured: mailConfigured(),
+  providers: {
+    brevo: brevoConfigured(),
+    resend: resendConfigured(),
+    smtp: smtpConfigured(),
+  },
+  lastFailure: lastMailFailure,
+});
+
 export const isMailConfigured = () => mailConfigured();
 
 /**
@@ -389,8 +404,8 @@ export const sendOtpHandler = async (req, res) => {
 
   const { otp, expiresInMinutes } = createOtp(email);
 
-  try {
-    await sendOtpEmail(email, otp, expiresInMinutes);
+  const result = await sendOtpEmail(email, otp, expiresInMinutes);
+  if (result?.sent) {
     res.json({
       status: "ok",
       sent: true,
@@ -398,27 +413,33 @@ export const sendOtpHandler = async (req, res) => {
       destination: maskEmail(email),
       expiresInMinutes,
       message: "Verification code sent successfully.",
+      provider: result.provider,
+      providerStatus: result.providerStatus,
     });
-  } catch (error) {
-    const resendError = {
-      message: String(error?.message || "unknown_error"),
-      code: String(error?.code || ""),
-    };
-    logWarn("[OTP] Resend email delivery failed — returning error to client", {
-      email: maskEmail(email),
-      ...resendError,
-    });
-    console.error("[OTP] Resend delivery error:", JSON.stringify(resendError));
-    console.error("[OTP] Full error object:", error);
-
-    deleteOtp(email);
-    res.status(502).json({
-      status: "error",
-      message: "Failed to send verification email.",
-      code: "mail_delivery_failed",
-      error: resendError.message,
-    });
+    return;
   }
+  logWarn("[OTP] Email delivery failed — returning error to client", {
+    email: maskEmail(email),
+    provider: result?.provider,
+    providerStatus: result?.providerStatus,
+    reason: result?.reason,
+  });
+  console.error("[OTP] Email delivery error:", JSON.stringify({
+    provider: result?.provider,
+    providerStatus: result?.providerStatus,
+    reason: result?.reason,
+  }));
+
+  deleteOtp(email);
+  res.status(502).json({
+    status: "error",
+    message: "Failed to send verification email.",
+    code: "mail_delivery_failed",
+    emailSent: false,
+    reason: result?.reason || "unknown_error",
+    provider: result?.provider,
+    providerStatus: result?.providerStatus,
+  });
 };
 
 /**

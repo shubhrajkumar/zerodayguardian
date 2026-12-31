@@ -374,20 +374,24 @@ export const registerUser = async ({ name, email, password }) => {
   const result = await users.insertOne(document);
   logInfo("User registered", { email: safeEmail, userId: result.insertedId?.toString?.() || "" });
 
-  // Send verification email via Resend
-  try {
-    await sendOtpEmail(safeEmail, otpCode, 15);
-    logInfo("Verification email sent", { email: safeEmail });
-  } catch (emailError) {
+  // Send verification email
+  const emailResult = await sendOtpEmail(safeEmail, otpCode, 15);
+  if (emailResult?.sent) {
+    logInfo("Verification email sent", { email: safeEmail, provider: emailResult.provider });
+  } else {
     logWarn("Failed to send verification email", {
       email: safeEmail,
-      error: String(emailError?.message || "unknown"),
+      reason: String(emailResult?.reason || "unknown"),
+      providerStatus: emailResult?.providerStatus,
     });
-    // Account is created but email failed — user can retry verification later
   }
 
   return {
     user: sanitizeUser({ ...document, _id: result.insertedId }),
+    emailSent: emailResult?.sent === true,
+    emailSendReason: emailResult?.sent ? null : (emailResult?.reason || "unknown_error"),
+    provider: emailResult?.provider || null,
+    providerStatus: emailResult?.providerStatus ?? null,
   };
 };
 
@@ -404,15 +408,20 @@ const issueVerificationOtp = async (users, user) => {
       },
     }
   );
-  try {
-    await sendOtpEmail(normalizeEmail(user.email), otpCode, 15);
-  } catch (emailError) {
+  const emailResult = await sendOtpEmail(normalizeEmail(user.email), otpCode, 15);
+  if (!emailResult?.sent) {
     logWarn("Failed to send verification email", {
       email: normalizeEmail(user.email),
-      error: String(emailError?.message || "unknown"),
+      reason: String(emailResult?.reason || "unknown"),
+      providerStatus: emailResult?.providerStatus,
     });
   }
-  return { otp: otpCode, expiresAt: otpExpiresDate };
+  return {
+    otp: otpCode,
+    expiresAt: otpExpiresDate,
+    emailSent: emailResult?.sent === true,
+    emailSendReason: emailResult?.sent ? null : (emailResult?.reason || "unknown_error"),
+  };
 };
 
 export const resendVerificationOtp = async ({ email }) => {
@@ -425,9 +434,17 @@ export const resendVerificationOtp = async ({ email }) => {
   if (user.emailVerified || user.isVerified) {
     return { alreadyVerified: true, message: "This email is already verified. Please sign in." };
   }
-  await issueVerificationOtp(users, user);
+  const issued = await issueVerificationOtp(users, user);
   logInfo("Verification OTP resent", { email: safeEmail, userId: user._id?.toString?.() || "" });
-  return { sent: true, message: "A new verification code was sent to your email." };
+  if (issued?.emailSent === false) {
+    return {
+      sent: false,
+      emailSent: false,
+      reason: issued.emailSendReason || "unknown_error",
+      message: "We could not send the verification code. Please try resend again.",
+    };
+  }
+  return { sent: true, emailSent: true, message: "A new verification code was sent to your email." };
 };
 
 export const verifyUserOtp = async ({ email, otp }) => {

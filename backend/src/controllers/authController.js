@@ -193,16 +193,19 @@ export const signup = async (req, res) => {
   try {
     await assertAuthAttemptAllowed({ req, identifier: req.validatedBody?.email || "signup" });
     logInfo("Auth signup request", { requestId: req.requestId || "", email: req.validatedBody?.email || "" });
-    const { user } = await registerUser(req.validatedBody);
+    const result = await registerUser(req.validatedBody);
+    const user = result.user;
     // No session until the email code is verified: never set auth cookies here.
     clearAuthCookies(res);
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
     res.json({
       status: "ok",
-      message: "Account created. Please verify your email.",
+      message: result.emailSent ? "Account created. Please verify your email." : "Account created, but the verification code could not be sent. Please resend.",
       verificationRequired: true,
       email: toPublicUser(user)?.email || "",
       user: toPublicUser(user),
+      emailSent: result.emailSent === true,
+      ...(result.emailSent ? {} : { reason: result.emailSendReason || "unknown_error" }),
     });
   } catch (error) {
     await safeRecordAuthFailure({ req, identifier: req.validatedBody?.email || "signup", reason: error?.code || "signup_failed" });
