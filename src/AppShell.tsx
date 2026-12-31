@@ -87,7 +87,6 @@ const ContactPage = lazy(() => import("./pages/ContactPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const DemoNmapLab = lazy(() => import("./pages/Labs/DemoNmapLab"));
 const DemoAssessmentPage = lazy(() => import("./pages/Labs/DemoAssessmentPage"));
-const DemoRoadmapPage = lazy(() => import("./pages/Labs/DemoRoadmapPage"));
 const ScanPage = lazy(() => import("./pages/ScanPage"));
 
 // ── Site config ──
@@ -142,8 +141,8 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/"],
     title: "ZeroDay Guardian | Become a Cyber Security Professional Through Real Missions",
-    description: "Master cyber security step-by-step through guided labs, AI mentorship, practical missions, and structured career paths. Start learning free.",
-    keywords: "cybersecurity learning, ethical hacking, bug bounty hunter, SOC analyst, OSINT investigator, cyber missions, AI mentor, hands-on labs",
+    description: "Written cyber security courses, a 60-day program with every day listed, and a free port check. Read all of it before you sign up.",
+    keywords: "cybersecurity learning, ethical hacking, SOC analyst, OSINT investigator, cyber training program, hands-on labs",
     buildJsonLd: () => [buildOrganizationJsonLd(), buildWebSiteJsonLd()],
   },
   {
@@ -423,7 +422,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/labs", component: LabPage, requiresAuth: true },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
   { path: "/demo/assessment", component: DemoAssessmentPage },
-  { path: "/demo/roadmap", component: DemoRoadmapPage },
+  { path: "/demo/roadmap", component: RoadmapRedirect },
   { path: "/osint", component: OsintPage, requiresAuth: true },
   { path: "/osint/share/:shareId", component: OsintSharePage, requiresAuth: true },
   { path: "/about", component: AboutPage },

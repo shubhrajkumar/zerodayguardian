@@ -5,6 +5,49 @@ import { logError, logInfo, logWarn } from "../utils/logger.mjs";
 // Lazy-init to avoid crashing on startup if GROQ_API_KEY is unset.
 let groqClient = null;
 
+// ── Offline responder ──────────────────────────────────────────────────
+// The mentor used to answer every provider failure with a 502, so a visitor
+// got nothing at all. This responder keeps the endpoint useful when Groq is
+// unreachable, and says plainly that it is the built-in responder rather than
+// the model. It never invents an answer: it points at material that exists.
+const OFFLINE_NOTICE =
+  "The AI model is not reachable right now, so this is the built-in responder that ships with ZeroDay Guardian, not the model.";
+const OFFLINE_TOPICS = [
+  {
+    match: /recon|nmap|scan|port|footprint|enumeration/i,
+    answer:
+      "Reconnaissance is about learning what a target exposes before you touch it. Start with the free port check at /labs/demo-nmap to see how open, closed and filtered ports differ, then read Day 1 of the program at /program, which covers building an isolated lab and verifying that your own traffic is not leaking.",
+  },
+  {
+    match: /linux|terminal|command|shell|bash/i,
+    answer:
+      "Comfort with a Linux shell carries most of the work. Learn to read a command's help output, how paths and permissions work, and how to check what a process is doing. The Computing Fundamentals course at /learn starts from a terminal and does not assume prior experience.",
+  },
+  {
+    match: /web|sql|xss|injection|owasp|http/i,
+    answer:
+      "For web security, learn how a request is built before learning how to break it: methods, headers, cookies, and where input reaches the server. The Web Security course at /learn walks through the OWASP Top 10 with the reasoning behind each class.",
+  },
+  {
+    match: /password|hash|credential|phishing|social/i,
+    answer:
+      "Passwords are stored as hashes, not text, so the useful questions are which hash and how it is salted. The Cryptography Basics course at /learn covers that, and the resource list at /resources links the primary references for each topic.",
+  },
+];
+const offlineReply = (message) => {
+  const topic = OFFLINE_TOPICS.find((entry) => entry.match.test(String(message || "")));
+  const answer =
+    topic?.answer ||
+    "Start with the free courses at /learn, then read Day 1 of the 60-day program at /program. Both are open without an account.";
+  return `${OFFLINE_NOTICE} ${answer}`;
+};
+const respondOffline = (res, message, reason) =>
+  res.status(200).json({
+    reply: offlineReply(message),
+    offline: true,
+    offlineReason: reason,
+    timestamp: new Date().toISOString(),
+  });
 const getClient = () => {
   if (groqClient) return groqClient;
   const apiKey = process.env.GROQ_API_KEY;
@@ -53,11 +96,15 @@ const sanitizeInput = (value = "") =>
  */
 export const chatWithZorvix = async (req, res) => {
   const startedAt = Date.now();
+  // Kept outside the try so the failure paths can still answer from the
+  // offline responder with the question the learner actually asked.
+  let safeMessage = "";
 
   try {
     // ── 1. Validate input ──
     const { message, userContext } = req.body || {};
     const sanitizedMessage = sanitizeInput(message);
+    safeMessage = sanitizedMessage;
 
     if (!sanitizedMessage) {
       return res.status(400).json({
@@ -106,11 +153,7 @@ export const chatWithZorvix = async (req, res) => {
         model: "llama-3.3-70b-versatile",
         usage: completion.usage || null,
       });
-      return res.status(500).json({
-        error: "Empty response",
-        message: "The AI model returned an empty response. Please retry.",
-        code: "empty_response",
-      });
+      return respondOffline(res, sanitizedMessage, "empty_response");
     }
 
     // ── 4. Return success ──
@@ -199,11 +242,7 @@ export const chatWithZorvix = async (req, res) => {
         status,
         latencyMs,
       });
-      return res.status(502).json({
-        error: "Provider error",
-        message: "The AI provider encountered a server error. Please retry.",
-        code: "upstream_error",
-      });
+      return respondOffline(res, safeMessage, "upstream_error");
     }
 
     // ── Network / DNS / timeout / unknown errors ──
@@ -220,12 +259,7 @@ export const chatWithZorvix = async (req, res) => {
         code: error?.code || "",
         latencyMs,
       });
-      return res.status(502).json({
-        error: "Network error",
-        message:
-          "Could not reach the AI provider. Check network connectivity.",
-        code: "network_error",
-      });
+      return respondOffline(res, safeMessage, "network_error");
     }
 
     // Catch-all: unknown / unexpected errors
@@ -235,10 +269,6 @@ export const chatWithZorvix = async (req, res) => {
       message: errorMessage,
       latencyMs,
     });
-    return res.status(500).json({
-      error: "Internal error",
-      message: "An unexpected error occurred. Please retry.",
-      code: "internal_error",
-    });
+    return respondOffline(res, safeMessage, "internal_error");
   }
 };

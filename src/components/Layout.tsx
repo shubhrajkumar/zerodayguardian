@@ -5,10 +5,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AssistantCommandPalette from "@/components/AssistantCommandPalette";
 import CookieConsent from "@/components/CookieConsent";
+import { useAuth } from "@/context/AuthContext";
 
 /** Premium ZORVIX AI floating launcher — Cyber Mentor with holographic pulse */
 function ZorvixLauncher() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   return (
     <div className="zorvix-launcher fixed bottom-6 right-6 z-[1400]">
       <button
@@ -29,7 +31,7 @@ function ZorvixLauncher() {
         
         <span className="hidden min-w-0 sm:block">
           <strong className="block text-sm font-semibold tracking-tight text-slate-100">ZORVIX AI</strong>
-          <span className="block text-xs text-cyan-400/70">Cyber Mentor Online</span>
+          <span className="block text-xs text-cyan-400/70">{isAuthenticated ? "Open the assistant" : "Sign in to chat"}</span>
         </span>
       </button>
     </div>

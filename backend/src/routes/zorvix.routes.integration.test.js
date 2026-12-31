@@ -167,17 +167,19 @@ describe("POST /api/ai/zorvix (integration)", () => {
     expect(res.body.retryAfterSec).toBe(30);
   });
 
-  // ── 10. Groq 500 upstream → 502 to client ────────────────────────────
-  it("returns 502 when Groq has an upstream server error", async () => {
+  // ── 10. Groq 500 upstream → offline responder, not a dead end ────────
+  it("answers from the offline responder when Groq has a server error", async () => {
     const err = Object.assign(new Error("Internal error"), { status: 500 });
     mockChatCompletionsCreate.mockRejectedValueOnce(err);
-
     const res = await request(testApp)
       .post("/api/ai/zorvix")
-      .send({ message: "Hello" })
-      .expect(502);
-
-    expect(res.body.code).toBe("upstream_error");
+      .send({ message: "How do I scan ports?" })
+      .expect(200);
+    expect(res.body.offline).toBe(true);
+    expect(res.body.offlineReason).toBe("upstream_error");
+    // It must say what it is, so nobody mistakes it for the model.
+    expect(res.body.reply).toContain("built-in responder");
+    expect(res.body.reply).not.toContain("Groq");
   });
 
   // ── 11. Content-Type is application/json ─────────────────────────────

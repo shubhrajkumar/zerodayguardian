@@ -559,7 +559,7 @@ export default function DemoAssessmentPage() {
             {[
               { icon: Terminal, text: "Run the free TCP port check on a host you own — Day 1 of the program itself is environment setup, OPSEC verification and passive DNS" },
               { icon: Target, text: `Follow the ${path.title} path — ${result.skillLevel === "beginner" ? "start with Recon Initiation" : result.skillLevel === "intermediate" ? "skip ahead to Web Attack Surface Discovery" : "begin with advanced exploitation missions"}` },
-              { icon: Eye, text: "Create a free account to unlock all 60 missions, AI mentorship, and full sandbox access" },
+              { icon: Eye, text: "Create a free account to save your progress through the 60-day program and open the labs that need a session" },
             ].map((step) => (
               <div key={step.text} className="flex items-start gap-3">
                 <step.icon className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
