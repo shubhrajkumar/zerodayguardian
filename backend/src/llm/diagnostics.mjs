@@ -126,6 +126,15 @@ const keyPreview = (value = "") => {
 const runtimeConfigFor = () =>
   [
     {
+      provider: "groq",
+      enabled: env.hasGroq && (env.llmMode === "groq" || env.llmMode === "auto" || (env.activeProviderOrder || []).includes("groq")),
+      model: env.groqModel,
+      baseUrl: "https://api.groq.com/openai/v1",
+      apiKey: env.groqApiKey,
+      keyPreview: keyPreview(env.groqApiKey),
+      urlParts: resolveUrlParts("https://api.groq.com/openai/v1"),
+    },
+    {
       provider: "openrouter",
       enabled: env.hasOpenRouter && (env.llmMode === "openrouter" || env.llmMode === "auto" || (env.activeProviderOrder || []).includes("openrouter")),
       model: env.openrouterModel,

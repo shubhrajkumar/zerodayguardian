@@ -38,12 +38,14 @@ export const inspectAiPipeline = async (payload = {}) => {
 };
 
 export const executeAiPipeline = async (payload = {}) => {
+  const pristineUserRequest = [...(payload.messages || [])].reverse().find((message) => message?.role === "user")?.content || "";
   const prepared = await prepareAiRequest(payload);
   const fallbackText = buildEmergencyText(payload);
   const responseMode = prepared?.aiRoute?.mode || payload?.aiRoute?.mode || "general";
   const localFallbackText = buildLocalFallbackReply({
     payload: prepared.payload || payload,
     modules: prepared.modules || [],
+    request: pristineUserRequest,
   });
   const startedAt = Date.now();
   const query = lastUserPrompt(prepared.payload || payload);
@@ -125,12 +127,14 @@ export const executeAiPipeline = async (payload = {}) => {
 };
 
 export const streamAiPipeline = async (payload = {}) => {
+  const pristineUserRequest = [...(payload.messages || [])].reverse().find((message) => message?.role === "user")?.content || "";
   const prepared = await prepareAiRequest(payload);
   const fallbackText = buildEmergencyText(payload);
   const responseMode = prepared?.aiRoute?.mode || payload?.aiRoute?.mode || "general";
   const localFallbackText = buildLocalFallbackReply({
     payload: prepared.payload || payload,
     modules: prepared.modules || [],
+    request: pristineUserRequest,
   });
   const query = lastUserPrompt(prepared.payload || payload);
   const knowledgeReply = resolveJsonKnowledgeReply({ query });

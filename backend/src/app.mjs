@@ -59,7 +59,7 @@ import { sanitizeInput } from "./middleware/sanitizeInput.mjs";
 import { auditLog } from "./middleware/auditLog.mjs";
 import { requestGuard } from "./middleware/requestGuard.mjs";
 import { incMetric, renderPrometheusMetrics } from "./observability/telemetry.mjs";
-import { getAiRoutingSnapshot, runAiSelfDiagnosis, validateAiStartupConfig } from "./ai-engine/index.mjs";
+import { getAiRoutingSnapshot, getLastSuccessfulLlmProvider, runAiSelfDiagnosis, validateAiStartupConfig } from "./ai-engine/index.mjs";
 import { logWarn } from "./utils/logger.mjs";
 import { requireAuth } from "./middleware/auth.mjs";
 import { buildCookieOptions } from "./utils/cookiePolicy.mjs";
@@ -248,18 +248,33 @@ const readChatbotLlmHealth = async () => {
       groqResult = { ok: false, reason: "groq_probe_failed" };
     }
     const groqReady = groqResult?.ok === true;
-    const neurobotReady = true;
+    const neurobotProviders = Array.isArray(diagnostics?.config?.providers)
+      ? diagnostics.config.providers.map((item) => item.provider).filter(Boolean)
+      : [];
+    const neurobotReady = neurobotProviders.length
+      ? neurobotProviders.some((provider) => diagnostics?.providers?.[provider]?.endpoint?.ok === true)
+      : Boolean(diagnostics);
+    const neurobotProviderOrder = Array.isArray(env.activeProviderOrder) && env.activeProviderOrder.length
+      ? env.activeProviderOrder
+      : neurobotProviders;
+    const lastAnsweredProvider = getLastSuccessfulLlmProvider() || null;
     const payload = {
-      ready: groqReady,
-      rootCause: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed"),
-      provider: groqReady ? "groq" : "",
+      ready: groqReady || neurobotReady,
+      rootCause: groqReady ? "none" : (neurobotReady ? "none" : String(groqResult?.reason || "groq_probe_failed")),
+      provider: lastAnsweredProvider || (groqReady ? "groq" : ""),
       retryAfterSec: 0,
       fallbackReady: false,
       generatedAt: String(diagnostics?.generatedAt || new Date().toISOString()),
       neurobot: diagnostics,
       paths: {
-        groq: { ready: groqReady, reason: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed") },
-        neurobot: { ready: neurobotReady, reason: String(diagnostics?.rootCause || "local_fallback_available") },
+        groq: { ready: groqReady, reason: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed"), route: "/api/ai/zorvix" },
+        neurobot: {
+          ready: neurobotReady,
+          reason: String(diagnostics?.rootCause?.code || diagnostics?.rootCause || "local_fallback_available"),
+          route: "/api/neurobot/chat and /api/neurobot/chat/stream",
+          providerOrder: neurobotProviderOrder,
+          lastAnsweredProvider,
+        },
       },
     };
     chatbotHealthCache = {

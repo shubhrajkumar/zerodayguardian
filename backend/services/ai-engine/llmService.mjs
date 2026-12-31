@@ -21,6 +21,7 @@ export const verifyLlmConnection = async ({ timeoutMs = env.llmCriticalTimeoutMs
 
 export { getLlmRoutingSnapshot };
 export { getLlmQueueSnapshot };
+export { getLastSuccessfulLlmProvider } from "../../src/llm/index.mjs";
 
 export const runLlmSelfDiagnosis = async ({ timeoutMs = Math.min(30000, env.llmCriticalTimeoutMs) } = {}) =>
   routedRunLlmSelfDiagnosis({ timeoutMs });

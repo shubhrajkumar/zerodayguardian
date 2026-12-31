@@ -384,6 +384,8 @@ export const prepareAiRequest = async (payload = {}) => {
 
   const toolContext = buildToolContext(modules);
   const attachmentContext = buildAttachmentContext(attachmentAnalysis);
+  // The injected variant is a provider-only copy. The stored/served payload keeps
+  // the pristine messages; providerMessages is the only place injection lives.
   const patchedMessages = injectToolContext(
     injectAttachmentContext(payload.messages || [], attachmentContext),
     toolContext
@@ -392,10 +394,11 @@ export const prepareAiRequest = async (payload = {}) => {
     mode: "llm",
     payload: {
       ...payload,
-      messages: patchedMessages,
+      messages: payload.messages || [],
       aiRoute,
       attachmentAnalysis,
     },
+    providerMessages: patchedMessages,
     modules,
     toolContext,
     attachmentAnalysis,

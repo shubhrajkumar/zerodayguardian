@@ -1,5 +1,6 @@
 import { getDb } from "../../src/config/db.mjs";
 import { env } from "../../src/config/env.mjs";
+import { stripInjectedContextBlocks } from "../../src/ai-engine/responseGenerator.mjs";
 
 const COLLECTION = "conversations";
 const memoryConversations = new Map();
@@ -25,8 +26,14 @@ const normalizeAssistantProfile = (profile = null) => ({
   ...(profile || {}),
 });
 
-const normalizeConversation = (conversation) => ({
+export const normalizeConversation = (conversation) => ({
   ...(conversation || {}),
+  messages: Array.isArray(conversation?.messages)
+    ? conversation.messages.map((message) => ({
+        ...message,
+        content: stripInjectedContextBlocks(message?.content ?? ""),
+      }))
+    : conversation?.messages,
   assistantProfile: normalizeAssistantProfile(conversation?.assistantProfile),
 });
 

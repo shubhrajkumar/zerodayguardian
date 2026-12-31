@@ -347,8 +347,9 @@ export const env = {
   ollamaBackupBaseUrl: normalizeOllamaBaseUrl(process.env.OLLAMA_BACKUP_BASE_URL || process.env.OLLAMA_BASE_URL),
   ollamaBackupModel: process.env.OLLAMA_BACKUP_MODEL || "",
   ollamaBackupNumPredict: clamp(process.env.OLLAMA_BACKUP_NUM_PREDICT, 32, 1024, 96),
-  // ── Groq (Zorvix AI dedicated endpoint) ──
+  // ── Groq (Zorvix AI dedicated endpoint and neurobot provider) ──
   groqApiKey: firstSet("GROQ_API_KEY"),
+  groqModel: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   pythonBackendUrl: process.env.PYTHON_BACKEND_URL || "",
   mongoUri: normalizeMongoUriEnv(firstSet(...MONGO_URI_KEYS)) || buildMongoUriFromParts(),
   redisUrl: process.env.REDIS_URL || "",
@@ -369,7 +370,7 @@ export const env = {
   primaryProvider: firstSet("PRIMARY_PROVIDER") || "openrouter",
   fallbackProvider: firstSet("FALLBACK_PROVIDER") || "ollama",
   routingMode: (process.env.ROUTING_MODE || "failover").toLowerCase().replace("weighted_round_robin", "weighted"),
-  providerPriority: splitCsv(process.env.PROVIDER_PRIORITY || "openrouter,ollama,ollama_backup,google,openai,deepseek"),
+  providerPriority: splitCsv(process.env.PROVIDER_PRIORITY || "groq,openrouter,ollama,ollama_backup,google,openai,deepseek"),
   providerWeightsRaw: splitCsv(
     process.env.PROVIDER_WEIGHTS || "openrouter:100,ollama:70,ollama_backup:55,google:50,openai:45,deepseek:35"
   ),
@@ -390,8 +391,8 @@ export const env = {
   llmCbFailureThreshold: Math.max(1, Math.min(50, toNum(process.env.LLM_CB_FAILURE_THRESHOLD, 3))),
   llmCbOpenMs: Math.max(1000, Math.min(120000, toNum(process.env.LLM_CB_OPEN_MS, 30000))),
   llmCbHalfOpenProbeCount: Math.max(1, Math.min(10, toNum(process.env.LLM_CB_HALF_OPEN_PROBES, 2))),
-  freeTierProviderOrder: ["openrouter", "ollama", "ollama_backup", "google", "openai", "deepseek"],
-  premiumTierProviderOrder: ["openrouter", "ollama", "ollama_backup", "google", "openai", "deepseek"],
+  freeTierProviderOrder: ["groq", "openrouter", "ollama", "ollama_backup", "google", "openai", "deepseek"],
+  premiumTierProviderOrder: ["groq", "openrouter", "ollama", "ollama_backup", "google", "openai", "deepseek"],
   llmOpsSecret: process.env.LLM_OPS_SECRET || "",
   alertWebhookUrl: process.env.ALERT_WEBHOOK_URL || "",
   alertMinLevel: (process.env.ALERT_MIN_LEVEL || "warn").toLowerCase(),
@@ -685,8 +686,8 @@ export const assertStartupEnv = ({ enforceProduction = true } = {}) => {
   return startupEnvValidation;
 };
 
-const supportedProviders = new Set(["openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup"]);
-const supportedModes = new Set(["auto", "openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup"]);
+const supportedProviders = new Set(["groq", "openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup"]);
+const supportedModes = new Set(["auto", "groq", "openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup"]);
 const supportedRouting = new Set(["primary", "weighted", "failover"]);
 
 if (!supportedModes.has(env.llmMode)) {
@@ -711,6 +712,7 @@ for (const entry of env.providerWeightsRaw) {
   rawWeights[name] = value;
 }
 env.providerWeights = {
+  groq: rawWeights.groq || 100,
   openrouter: rawWeights.openrouter || 100,
   openai: rawWeights.openai || 90,
   deepseek: rawWeights.deepseek || 80,
@@ -728,7 +730,9 @@ env.hasGoogle =
   !!String(env.googleBaseUrl || "").trim() && !!String(env.googleModel || "").trim() && !!String(env.googleApiKey || "").trim();
 env.hasOllama = !!String(env.ollamaBaseUrl || "").trim() && !!String(env.ollamaModel || "").trim();
 env.hasOllamaBackup = !!String(env.ollamaBackupBaseUrl || "").trim() && !!String(env.ollamaBackupModel || "").trim();
+env.hasGroq = !!String(env.groqApiKey || "").trim();
 env.configuredProviders = [
+  ...(env.hasGroq ? ["groq"] : []),
   ...(env.hasOpenRouter ? ["openrouter"] : []),
   ...(env.hasOpenAi ? ["openai"] : []),
   ...(env.hasDeepSeek ? ["deepseek"] : []),

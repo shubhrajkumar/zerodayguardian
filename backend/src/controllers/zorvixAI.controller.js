@@ -48,7 +48,7 @@ const respondOffline = (res, message, reason) =>
     offlineReason: reason,
     timestamp: new Date().toISOString(),
   });
-const getClient = () => {
+export const getClient = () => {
   if (groqClient) return groqClient;
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
@@ -84,6 +84,7 @@ export const checkGroqReadiness = async () => {
   }
 };
 export const checkGroqHealth = checkGroqReadiness;
+export { getClient as getGroqClient };
 export const probeGroq = checkGroqReadiness;
 export const probeGroqHealth = checkGroqReadiness;
 export const getGroqReadiness = checkGroqReadiness;

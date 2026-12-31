@@ -7,6 +7,7 @@ import { LlmRequestQueue } from "./core/requestQueue.mjs";
 import { GeminiAdapter } from "./gemini/adapter.mjs";
 import { OpenAiCompatibleAdapter } from "./openaiCompatible/adapter.mjs";
 import { OllamaAdapter } from "./ollama/adapter.mjs";
+import { GroqAdapter } from "./groq/adapter.mjs";
 import { logError, logInfo, logWarn } from "../utils/logger.mjs";
 import {
   classifyLlmError,
@@ -15,6 +16,16 @@ import {
 } from "./diagnostics.mjs";
 
 const PROVIDERS = {
+  ...(env.hasGroq
+    ? {
+        groq: new GroqAdapter({
+          provider: "groq",
+          model: env.groqModel,
+          apiKey: env.groqApiKey,
+          maxTokens: 2048,
+        }),
+      }
+    : {}),
   ...(env.hasOpenRouter
     ? {
         openrouter: new OpenAiCompatibleAdapter({
@@ -72,6 +83,7 @@ const PROVIDERS = {
 };
 
 const COSTS = {
+  ...(env.hasGroq ? { groq: 0.1 } : {}),
   ...(env.hasOpenRouter ? { openrouter: 0.4 } : {}),
   ...(env.hasOpenAi ? { openai: 1 } : {}),
   ...(env.hasDeepSeek ? { deepseek: 0.25 } : {}),
@@ -99,6 +111,7 @@ const requestQueue = new LlmRequestQueue({
   maxWaitMs: env.llmQueueMaxWaitMs,
 });
 const providerFailures = new Map();
+let lastSuccessfulLlmProvider = "";
 const LAST_FAILURE_TTL_MS = 5 * 60 * 1000;
 let healthMonitorTimer = null;
 let healthMonitorInFlight = false;
@@ -451,6 +464,7 @@ export const requestLlm = async (rawRequest = {}) => {
             model: result.model,
             latencyMs: Date.now() - started,
           });
+          lastSuccessfulLlmProvider = provider;
           incMetric("neurobot_llm_provider_selected_total", 1, { provider, mode: env.routingMode });
           return result.text;
         } catch (error) {
@@ -607,6 +621,7 @@ export const requestLlmStream = async (rawRequest = {}) => {
             latencyMs: Date.now() - started,
             emittedAnyToken,
           });
+          lastSuccessfulLlmProvider = provider;
           incMetric("neurobot_llm_provider_selected_total", 1, { provider, mode: `${env.routingMode}_stream` });
           return;
         } catch (error) {
@@ -864,3 +879,4 @@ export const getLlmRoutingSnapshot = async () => {
 };
 
 export const getLlmQueueSnapshot = () => queueSnapshot();
+export const getLastSuccessfulLlmProvider = () => lastSuccessfulLlmProvider;

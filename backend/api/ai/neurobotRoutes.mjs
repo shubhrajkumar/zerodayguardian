@@ -15,6 +15,7 @@ import {
 } from "../../src/validators/neurobotSchemas.mjs";
 import { sanitizeText } from "../../src/utils/security.mjs";
 import { formatAssistantResponse } from "../../src/services/responseFormatterV2.js";
+import { stripInjectedContextBlocks } from "../../src/ai-engine/responseGenerator.mjs";
 import {
   appendAssistantOnly,
   clearConversationHistory,
@@ -466,10 +467,11 @@ const buildLlmFailureState = (error = null) => {
   };
 };
 const buildEmergencyAssistantReply = (message = "", topic = null, llmError = null) => {
-  return formatAssistantResponse({
-    text: "The Zorvix mentor cannot reach the AI model right now. Please try again in a moment. Next step: retry your request after a short wait.",
-    mode: "general",
-  });
+  const rateLimited = String(llmError?.code || "").toLowerCase() === "rate_limit";
+  const text = rateLimited
+    ? "The Zorvix mentor is rate-limited right now. Try again in a moment.\nBuilt-in responder, not the model."
+    : "The Zorvix mentor cannot reach the AI model right now. Try again in a moment.\nBuilt-in responder, not the model.";
+  return formatAssistantResponse({ text, mode: "general" });
 };
 const EXECUTION_STYLE_GUIDANCE = [
   "Respond as ZORVIX AI, an elite cybersecurity operator mentor.",
@@ -550,7 +552,10 @@ const markRecoveryRestore = (source) => {
 };
 
 const slimConversation = (conversation, fallback = false) => ({
-  messages: conversation?.messages ?? [],
+  messages: (conversation?.messages ?? []).map((message) => ({
+    ...message,
+    content: stripInjectedContextBlocks(message?.content ?? ""),
+  })),
   activeTopic: conversation?.activeTopic ?? null,
   assistantProfile: conversation?.assistantProfile ?? null,
   fallback,
@@ -1897,4 +1902,5 @@ router.post("/labs/run", validateBody(labRunSchema), async (req, res) => {
   }
 });
 
+export { slimConversation };
 export default router;

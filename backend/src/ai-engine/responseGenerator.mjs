@@ -81,10 +81,12 @@ const injectGuideIntoMessages = (messages = [], guide = "") => {
 };
 
 export const prepareResponsePayload = ({ payload, modules = [], memoryContext = "", knowledgeContext = "" }) => {
-  const guide = buildResponseGuide({ payload, modules, memoryContext, knowledgeContext });
+  const { providerMessages, ...cleanPayload } = payload || {};
+  const sourceMessages = providerMessages || cleanPayload.messages || [];
+  const guide = buildResponseGuide({ payload: cleanPayload, modules, memoryContext, knowledgeContext });
   return {
-    ...payload,
-    messages: injectGuideIntoMessages(payload.messages || [], guide),
+    ...cleanPayload,
+    messages: injectGuideIntoMessages(sourceMessages, guide),
   };
 };
 
@@ -136,12 +138,45 @@ const deriveLocalActionSteps = ({ request = "", modules = [] }) => {
   ]).slice(0, 3);
 };
 
-export const buildLocalFallbackReply = ({ payload = {}, modules = [] } = {}) => {
+export const buildLocalFallbackReply = ({ payload = {}, modules = [], request = null } = {}) => {
+  // The pristine request must be supplied by the caller before tool context is
+  // injected into messages. This fallback never reads payload.messages, so
+  // injected context cannot reach the user-facing body.
+  void request;
+  void payload;
+  void modules;
   return formatAssistantResponse({
-    text: "The Zorvix mentor cannot reach the AI model right now. Please try again in a moment. Next step: retry your request after a short wait.",
+    text: "The Zorvix mentor cannot reach the AI model right now. Try again in a moment.\nBuilt-in responder, not the model.",
     mode: "general",
   });
 };
+export const stripInjectedContextBlocks = (value = "") => {
+  const injectedPairs = [
+    ["[System context for assistant]", "[/System context for assistant]"],
+    ["[Response guide]", "[/Response guide]"],
+    ["[Attachment context]", "[/Attachment context]"],
+  ];
+  let text = String(value ?? "");
+  let changed = false;
+  for (const [openTag, closeTag] of injectedPairs) {
+    let cursor = 0;
+    while (cursor < text.length) {
+      const openIndex = text.indexOf(openTag, cursor);
+      if (openIndex === -1) break;
+      const closeIndex = text.indexOf(closeTag, openIndex + openTag.length);
+      if (closeIndex === -1) {
+        // Incomplete or user-authored marker: leave it untouched.
+        cursor = openIndex + openTag.length;
+        continue;
+      }
+      text = text.slice(0, openIndex) + text.slice(closeIndex + closeTag.length);
+      changed = true;
+      cursor = openIndex;
+    }
+  }
+  return changed ? text : String(value ?? "");
+};
+
 export const normalizeAssistantReply = (text = "", fallbackText = "", mode = "general") => {
   const cleaned = String(text || "").replace(/\0/g, "").trim();
   if (cleaned) return formatAssistantResponse({ text: cleaned, mode, variantSeed: cleaned.slice(0, 120) });

@@ -1,6 +1,7 @@
 import {
   classifyLlmError as llmClassifyError,
   getLlmQueueSnapshot as llmQueueSnapshot,
+  getLastSuccessfulLlmProvider as llmLastSuccessfulProvider,
   getLlmRoutingSnapshot as llmRoutingSnapshot,
   runLlmSelfDiagnosis as llmSelfDiagnosis,
   startLlmHealthMonitor as llmStartHealthMonitor,
@@ -14,7 +15,7 @@ import { executeAiPipeline, inspectAiPipeline, streamAiPipeline } from "./orches
 const engineMeta = Object.freeze({
   id: "zorvix-ai-engine",
   version: "2.0.0",
-  providers: ["openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup", "local_fallback"],
+  providers: ["groq", "openrouter", "openai", "deepseek", "google", "ollama", "ollama_backup", "local_fallback"],
   transport: ["sync", "stream"],
   toolEngine: getToolEngineMeta(),
 });
@@ -26,6 +27,7 @@ export const inspectAiRoute = async (payload) => inspectAiPipeline(payload);
 export const verifyAiEngine = async ({ timeoutMs } = {}) => llmVerifyConnection({ timeoutMs });
 export const getAiRoutingSnapshot = async () => llmRoutingSnapshot();
 export const getAiQueueSnapshot = () => llmQueueSnapshot();
+export const getLastSuccessfulLlmProvider = () => llmLastSuccessfulProvider();
 export const runAiSelfDiagnosis = async ({ timeoutMs } = {}) => llmSelfDiagnosis({ timeoutMs });
 export const classifyAiError = (error) => llmClassifyError(error);
 export const validateAiStartupConfig = () => llmValidateStartup();
