@@ -561,16 +561,33 @@ const renderFailureDetail = (error: LlmErrorState) => {
 };
 
 const renderInlineText = (value: string) =>
-  value.split(/(`[^`]+`)/g).map((part, index) => {
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code key={`code-${index}`} className="rounded bg-cyan-400/10 px-1.5 py-0.5 text-[0.92em] text-cyan-100">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <span key={`text-${index}`}>{part}</span>;
-  });
+  value
+    .split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g)
+    .map((part, index) => {
+      if (!part) return null;
+      if (part.startsWith("`") && part.endsWith("`")) {
+        return (
+          <code key={`code-${index}`} className="rounded bg-cyan-400/10 px-1.5 py-0.5 text-[0.92em] text-cyan-100">
+            {part.slice(1, -1)}
+          </code>
+        );
+      }
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        return (
+          <strong key={`bold-${index}`} className="font-semibold text-[var(--theme-text)]">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+        return (
+          <em key={`italic-${index}`} className="italic">
+            {part.slice(1, -1)}
+          </em>
+        );
+      }
+      return <span key={`text-${index}`}>{part}</span>;
+    });
 
 const getAssistantToneClass = (raw: string) => {
   const text = String(raw || "").trim();
