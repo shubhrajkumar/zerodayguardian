@@ -155,7 +155,7 @@ const ProgramVisitorView = () => (
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-200">{sector.label}</h3>
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                  {sector.days} - {written}/10 written
+                  {sector.days} - {written} of 10 written
                 </span>
               </div>
               <ul className="mt-3 divide-y divide-slate-800/60">

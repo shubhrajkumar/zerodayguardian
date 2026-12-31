@@ -34,11 +34,10 @@ const SCAN_TIMEOUT_MS = 30_000;
 
 /** Terminal phase messages streamed during the scan lifecycle */
 const TERMINAL_PHASES = [
-  "Initialising Nmap 7.95 scan engine...",
-  "Loading protocol database...",
+  "Starting a TCP connect check from the ZeroDay Guardian server...",
   "Resolving hostname via DNS...",
-  "Initiating TCP connect scan on 23 common ports...",
-  "Probing open ports for service banners...",
+  "Testing 23 common TCP ports (no version detection, no banner grab)...",
+  "Recording open, closed and filtered ports...",
 ];
 
 // ── Types ──
@@ -150,7 +149,7 @@ export default function DemoNmapLab() {
       setError(validationError);
       // Also log the error to the terminal as requested
       setTerminalLines([
-        `$ nmap -sT -sV ${targetRaw.trim()}`,
+        `$ zdg-portcheck --tcp-connect ${targetRaw.trim()}`,
         `[!] ERROR: Invalid Target Ingress Structure — ${validationError}`,
       ]);
       return;
@@ -162,7 +161,7 @@ export default function DemoNmapLab() {
 
     const target = normaliseTarget(raw);
     const lines: string[] = [
-      `$ nmap -sT -sV ${target}`,
+      `$ zdg-portcheck --tcp-connect ${target}`,
       "  Scanning target, establishing uplink...",
     ];
     setTerminalLines([...lines]);
@@ -259,10 +258,13 @@ export default function DemoNmapLab() {
           <Terminal className="h-3 w-3" />
           Free Demo Lab
         </div>
-        <h1 className="text-3xl font-bold text-white">Nmap Port Scanner</h1>
+        <h1 className="text-3xl font-bold text-white">TCP Port Scanner</h1>
         <p className="mt-2 text-sm text-slate-400">
-          Experience ZeroDay Guardian's live port scanner — no account required.
-          Enter an IP address or hostname below to run a real TCP connect scan.
+          A real TCP connect check, run from the ZeroDay Guardian server against 23 common ports. No account needed.
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          It is not Nmap: there is no version detection, no banner grab and no OS fingerprint. A host that blocks
+          cloud scanners will show every port closed even when some are open elsewhere.
         </p>
       </div>
 
@@ -289,7 +291,7 @@ export default function DemoNmapLab() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !scanning) handleScan();
                 }}
-                placeholder="e.g., scanme.nmap.org"
+                placeholder="e.g., example.com"
                 className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-3 pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-400/40 focus:ring-1 focus:ring-cyan-400/20"
                 disabled={scanning}
                 aria-label="Target IP address"
@@ -331,7 +333,7 @@ export default function DemoNmapLab() {
           <span className="text-[10px] uppercase tracking-wider text-slate-500">
             Quick:
           </span>
-          {["scanme.nmap.org", "192.168.1.1", "example.com"].map((target) => (
+          {["example.com", "github.com", "cloudflare.com"].map((target) => (
             <button
               key={target}
               type="button"
@@ -354,7 +356,7 @@ export default function DemoNmapLab() {
           <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/60" />
           <div className="h-2.5 w-2.5 rounded-full bg-emerald-500/60" />
           <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            terminal — nmap scan
+            terminal — port check
           </span>
         </div>
         <div
@@ -364,7 +366,7 @@ export default function DemoNmapLab() {
           {/* First line: the nmap command */}
           {!scanning && terminalLines.length === 0 && !scanResult ? (
             <p className="text-emerald-400">
-              $ nmap -sT -sV {"<target>"}
+              $ zdg-portcheck --tcp-connect {"<target>"}
             </p>
           ) : null}
 
@@ -445,6 +447,13 @@ export default function DemoNmapLab() {
               </div>
             </div>
 
+            {scanResult.open === 0 ? (
+              <p className="rounded-xl border border-slate-500/20 bg-slate-500/5 px-4 py-3 text-xs leading-relaxed text-slate-400">
+                Every port came back closed from our server's network. Some hosts (scanme.nmap.org is one) refuse
+                connections from cloud providers, so an all-closed result means "not reachable from here", not
+                "nothing is open".
+              </p>
+            ) : null}
             {/* OS fingerprinting note */}
             <div className="flex items-center gap-3 rounded-xl border border-purple-500/20 bg-purple-500/5 px-4 py-3">
               <Cpu className="h-4 w-4 text-purple-400" />
