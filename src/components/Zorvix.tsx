@@ -1728,7 +1728,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
           </header>
 
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               {isLoadingSession && !visibleMessages.length ? (
                 <div className="mx-auto flex min-h-full w-full max-w-[880px] items-center justify-center py-10">
                   <div className="inline-flex items-center gap-3 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 py-3 text-sm font-medium text-[var(--theme-text)]">

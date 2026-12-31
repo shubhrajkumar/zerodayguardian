@@ -5,7 +5,7 @@ export default function AssistantPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="relative h-[calc(100vh-4rem)] md:h-screen flex flex-col" style={{ backgroundColor: "var(--theme-bg)" }}>
+    <div className="relative h-[calc(100vh-4rem)] md:h-[calc(100vh-4rem)] flex flex-col" style={{ backgroundColor: "var(--theme-bg)" }}>
       {/* Back navigation — desktop icon-only */}
       <button
         onClick={() => navigate("/dashboard")}
