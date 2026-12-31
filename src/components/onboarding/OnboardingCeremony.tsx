@@ -69,6 +69,7 @@ const BootSequence = ({ onComplete }: { onComplete: () => void }) => {
 /** Step 2: Identity assignment — operator chooses callsign */
 const IdentityAssignment = ({ onComplete }: { onComplete: (name: string) => void }) => {
   const [name, setName] = useState("");
+  const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -80,7 +81,12 @@ const IdentityAssignment = ({ onComplete }: { onComplete: (name: string) => void
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const finalName = name.trim() || "Operator";
+    const finalName = name.trim();
+    if (!finalName || finalName.length < 2) {
+      setError("Enter a callsign of at least 2 characters.");
+      return;
+    }
+    setError("");
     setSubmitted(true);
     setTimeout(() => onComplete(finalName), 800);
   };
@@ -135,7 +141,7 @@ const IdentityAssignment = ({ onComplete }: { onComplete: (name: string) => void
                 ref={inputRef}
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); setError(""); }}
                 placeholder="Enter your callsign..."
                 maxLength={24}
                 className="w-full rounded-xl border border-slate-700/50 bg-slate-900/60 py-4 pl-8 pr-4 font-mono text-sm text-slate-100 placeholder-slate-500 outline-none transition-all duration-200 focus:border-emerald-500/40 focus:shadow-[0_0_20px_rgba(52,211,153,0.06)]"
@@ -143,6 +149,9 @@ const IdentityAssignment = ({ onComplete }: { onComplete: (name: string) => void
                 spellCheck={false}
               />
             </div>
+            {error ? (
+              <p className="text-xs text-rose-400 font-mono" role="alert">{error}</p>
+            ) : null}
 
             <motion.button
               type="submit"
@@ -456,7 +465,7 @@ const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
           Commissioning Complete
         </h2>
         <p className="text-sm text-slate-400 mb-8">
-          Operator {operatorName}, your first mission is ready.
+          {operatorName && operatorName !== "Operator" ? `Operator ${operatorName}` : "Operator"}, your first mission is ready.
         </p>
 
         <div className="space-y-3 mb-8">
