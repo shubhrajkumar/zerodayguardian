@@ -164,6 +164,67 @@ const levelLabel = (value: string) => {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
 };
 
+function renderInlineMarkdown(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={index} className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.9em] text-cyan-200">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return <em key={index}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
+function renderMarkdown(text: string) {
+  const lines = String(text || "").split(/\n/);
+  const nodes: any[] = [];
+  let listItems: any[] = [];
+  const flushList = () => {
+    if (listItems.length > 0) {
+      nodes.push(
+        <ul key={`list-${nodes.length}`} className="list-disc space-y-1 pl-5">
+          {listItems}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("- ")) {
+      listItems.push(<li key={index}>{renderInlineMarkdown(trimmed.slice(2))}</li>);
+      return;
+    }
+    flushList();
+    if (trimmed === "") {
+      return;
+    }
+    nodes.push(
+      <p key={index} className="mt-2 first:mt-0">
+        {renderInlineMarkdown(trimmed)}
+      </p>
+    );
+  });
+  flushList();
+  if (nodes.length === 0) {
+    return null;
+  }
+  return <>{nodes}</>;
+}
+
 const LearnPage = () => {
   const navigate = useNavigate();
   const { recordAction } = useMissionSystem();
@@ -372,7 +433,7 @@ const LearnPage = () => {
             <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
               <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{levelLabel(selectedCourse.difficulty)}</span>
             </div>
-            <p className="mt-5 text-base leading-7 text-slate-200">{selectedCourse.description}</p>
+            <div className="mt-5 text-base leading-7 text-slate-200">{renderMarkdown(selectedCourse.description)}</div>
 
             {selectedCourse.modules && selectedCourse.modules.length > 0 ? (
               <div className="mt-6 space-y-2">
@@ -547,7 +608,7 @@ const LearnPage = () => {
             </div>
             {filteredTracks.length > 0 ? (
               <div className="cyber-badge">
-                {filteredTracks.length} {filteredTracks.length === 1 ? "track" : "tracks"} visible
+                {filteredTracks.length} {filteredTracks.length === 1 ? "track" : "tracks"}{activeFilter !== "All" || normalizedSearch ? " visible" : ""}
               </div>
             ) : learningReady ? (
               <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/8 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-300/80">

@@ -481,7 +481,7 @@ const ProgramPage = () => {
                                         "border-emerald-700/40 bg-emerald-900/15"
                                       : isLocked
                                         ? // ── LOCKED: dim + shake on hover ──
-                                          "border-slate-800/50 bg-slate-900/30 opacity-40 cursor-not-allowed hover:animate-[shake_0.5s_ease-in-out]"
+                                          "border-slate-800/50 bg-slate-900/30 opacity-70 cursor-not-allowed hover:animate-[shake_0.5s_ease-in-out]"
                                         : // ── UNLOCKED: card glitch-shake + hover border ──
                                           "border-slate-700/40 bg-slate-800/20 hover:border-emerald-500/30 hover:bg-emerald-500/8 group-hover:animate-[glitch-shake_0.35s_ease-in-out] cursor-pointer"
                                 }`}
@@ -491,7 +491,7 @@ const ProgramPage = () => {
                                   <span className={`font-mono text-[11px] font-bold tracking-wider ${
                                     isActive ? "text-emerald-300" :
                                     isCompleted ? "text-emerald-400/70" :
-                                    isLocked ? "text-slate-600" : "text-slate-400"
+                                    isLocked ? "text-slate-400" : "text-slate-400"
                                   }`}>
                                     {String(item.day).padStart(2, "0")}
                                   </span>
@@ -503,7 +503,6 @@ const ProgramPage = () => {
                                     <span className="text-rose-400/60 group-hover:animate-pulse">🔒</span>
                                   ) : isActive ? (
                                     <span className="relative flex h-2 w-2">
-                                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
                                     </span>
                                   ) : (
@@ -517,7 +516,7 @@ const ProgramPage = () => {
                                 <p className={`font-mono text-[10px] font-semibold leading-tight mb-1.5 transition-all duration-200 ${
                                   isActive ? "text-emerald-100 group-hover:animate-[glitch-scan_2s_ease-in-out_infinite]" :
                                   isCompleted ? "text-emerald-200/60 line-through" :
-                                  isLocked ? "text-slate-600" : "text-slate-300 group-hover:animate-[glitch-scan_2s_ease-in-out_infinite]"
+                                  isLocked ? "text-slate-400" : "text-slate-300 group-hover:animate-[glitch-scan_2s_ease-in-out_infinite]"
                                 }`}>
                                   {item.title}
                                 </p>
@@ -527,7 +526,7 @@ const ProgramPage = () => {
                                   <span className={`rounded px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] ${
                                     isActive ? "bg-emerald-500/15 text-emerald-300/80" :
                                     isCompleted ? "bg-emerald-900/20 text-emerald-400/50" :
-                                    isLocked ? "bg-slate-800/30 text-slate-600" : "bg-slate-700/20 text-slate-500"
+                                    isLocked ? "bg-slate-800/30 text-slate-500" : "bg-slate-700/20 text-slate-500"
                                   }`}>
                                     {difficulty.slice(0, 4)}
                                   </span>
@@ -540,11 +539,11 @@ const ProgramPage = () => {
 
                                 {/* Active Target badge with glow trail */}
                                 {isActive && (
-                                  <span className="absolute -top-2 -right-2">
+                                  <span className="absolute top-1 right-1">
                                     {/* Glow trail rings */}
-                                    <span className="absolute -inset-1 rounded-full border border-emerald-400/20 animate-[glow-trail_1.5s_ease-out_infinite]" />
-                                    <span className="absolute -inset-2 rounded-full border border-emerald-400/10 animate-[glow-trail_1.5s_ease-out_0.5s_infinite]" />
-                                    <span className="absolute -inset-3 rounded-full border border-emerald-400/5 animate-[glow-trail_1.5s_ease-out_1s_infinite]" />
+                                    <span className="absolute -inset-0.5 rounded-full border border-emerald-400/20 animate-[glow-trail_1.5s_ease-out_infinite]" />
+                                    <span className="absolute -inset-0.5 rounded-full border border-emerald-400/10 animate-[glow-trail_1.5s_ease-out_0.5s_infinite]" />
+                                    <span className="absolute -inset-0.5 rounded-full border border-emerald-400/5 animate-[glow-trail_1.5s_ease-out_1s_infinite]" />
                                     {/* Badge */}
                                     <span className="relative z-10 block rounded-full border border-emerald-400/30 bg-emerald-900/90 px-2 py-0.5 font-mono text-[7px] font-bold uppercase tracking-[0.15em] text-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.4)] animate-pulse">
                                       ACTIVE TARGET
