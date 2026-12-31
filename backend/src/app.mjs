@@ -248,6 +248,7 @@ const readChatbotLlmHealth = async () => {
       groqResult = { ok: false, reason: "groq_probe_failed" };
     }
     const groqReady = groqResult?.ok === true;
+    const neurobotReady = true;
     const payload = {
       ready: groqReady,
       rootCause: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed"),
@@ -256,6 +257,10 @@ const readChatbotLlmHealth = async () => {
       fallbackReady: false,
       generatedAt: String(diagnostics?.generatedAt || new Date().toISOString()),
       neurobot: diagnostics,
+      paths: {
+        groq: { ready: groqReady, reason: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed") },
+        neurobot: { ready: neurobotReady, reason: String(diagnostics?.rootCause || "local_fallback_available") },
+      },
     };
     chatbotHealthCache = {
       expiresAt: Date.now() + CHATBOT_HEALTH_CACHE_MS,
@@ -522,6 +527,11 @@ export const createApp = () => {
       reason,
       provider,
       mode,
+      paths: llmHealth.paths,
+      groq: llmHealth.paths?.groq,
+      neurobot_path: llmHealth.paths?.neurobot,
+      groq_ready: llmHealth.paths?.groq?.ready,
+      neurobot_ready: llmHealth.paths?.neurobot?.ready,
       fallback_ready: fallbackActive,
       summary,
       retryAfterSec: llmHealth.retryAfterSec,

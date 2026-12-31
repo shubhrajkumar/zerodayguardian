@@ -160,6 +160,11 @@ interface ChatbotHealthResponse {
   summary?: string;
   retryAfterSec?: number;
   generatedAt?: string;
+  paths?: { groq?: { ready?: boolean; reason?: string }; neurobot?: { ready?: boolean; reason?: string } };
+  groq?: { ready?: boolean; reason?: string };
+  neurobot_path?: { ready?: boolean; reason?: string };
+  groq_ready?: boolean;
+  neurobot_ready?: boolean;
 }
 
 interface ChatAttachmentPayload {
@@ -778,6 +783,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
   const [isPreparingAttachment, setIsPreparingAttachment] = useState(false);
   const [statusHint, setStatusHint] = useState("ZORVIX Mentor ready. Share your current challenge or ask for guidance.");
   const [backendHealth, setBackendHealth] = useState<ChatbotHealthResponse | null>(null);
+  const [assistantErrors, setAssistantErrors] = useState<Record<string, LlmErrorState>>({});
   const [attachment, setAttachment] = useState<ChatAttachmentPayload | null>(null);
   const [, setAttachmentPreview] = useState<AttachmentPreview | null>(null);
   const [lastFailure, setLastFailure] = useState<RetryState | null>(null);
@@ -838,7 +844,13 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
     if (isStreaming) return "Streaming";
     if (!online) return "Offline";
     if (!backendHealth) return null;
+    const groqReady = backendHealth.groq_ready ?? backendHealth.paths?.groq?.ready ?? backendHealth.llm_ready;
     if (backendHealth.status === "down") return "Degraded";
+    if (!groqReady) {
+      const reason = (backendHealth.groq?.reason || backendHealth.paths?.groq?.reason || backendHealth.reason || "").toLowerCase();
+      if (reason.includes("rate")) return "Rate limited";
+      return "Degraded";
+    }
     if (backendHealth.status === "degraded" && !backendHealth.fallback_ready) return "Degraded";
     return "Online";
   }, [backendHealth, isStreaming, online]);
@@ -1319,6 +1331,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
             assistantText: localResp.text,
             llmError: { code: "local_fallback", title: "Local guidance active", detail: "No backend or direct API available." },
           };
+          setAssistantErrors((prev) => ({ ...prev, [assistantId]: result.llmError as LlmErrorState }));
           replaceAssistantMessage(assistantId, localResp.text);
           setStatusHint("Zorvix Core: Uplink interrupted. Local guidance active.");
         } else {
@@ -1330,10 +1343,38 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
               if (fastResult.assistantText.trim()) {
                 result = fastResult;
                 setStatusHint("Fast reply ready (Groq).");
+                setAssistantErrors((prev) => {
+                  const next = { ...prev };
+                  delete next[assistantId];
+                  return next;
+                });
               }
-            } catch {
+            } catch (error) {
               replaceAssistantMessage(assistantId, "");
               queuedDeltaRef.current = "";
+              const baseError = llmErrorFromException(error);
+              const isRateLimit = baseError.code === "rate_limit";
+              const groqError: LlmErrorState = isRateLimit
+                ? {
+                    code: "rate_limit",
+                    title: "Too many questions in a row",
+                    detail: "There have been too many questions in a row. Try again in a minute.",
+                    retryable: true,
+                    retryAfterSec: baseError.retryAfterSec ?? 30,
+                    retryHint: "Try again in a minute.",
+                    provider: "groq",
+                  }
+                : {
+                    code: baseError.code || "network",
+                    title: "Model could not be reached",
+                    detail: "The model could not be reached, so the answer below is not from it.",
+                    retryable: true,
+                    retryAfterSec: baseError.retryAfterSec ?? null,
+                    retryHint: "Retry in a moment.",
+                    provider: "groq",
+                  };
+              setAssistantErrors((prev) => ({ ...prev, [assistantId]: groqError }));
+              result = { assistantText: result.assistantText, llmError: groqError };
             }
           }
 
@@ -1343,9 +1384,15 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
               if (streamResult.assistantText.trim()) {
                 result = streamResult;
                 setStatusHint(streamResult.llmError ? statusHintFromLlmError(streamResult.llmError) : "Live answer ready.");
+                if (streamResult.llmError) {
+                  setAssistantErrors((prev) => ({ ...prev, [assistantId]: streamResult.llmError as LlmErrorState }));
+                }
               }
             } catch {
               result = await recoverWithSync({ prompt, assistantId, attachmentPayload, topic });
+              if (result.llmError) {
+                setAssistantErrors((prev) => ({ ...prev, [assistantId]: result.llmError as LlmErrorState }));
+              }
             }
           }
         }
@@ -1720,6 +1767,18 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                             <HackerSpinner />
                           ) : (
                             <div className={`space-y-3 ${isAssistant ? "zorvix-assistant-copy" : "zorvix-user-copy"}`}>
+                              {isAssistant && assistantErrors[message.id] && (
+                                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200">
+                                  <span className="font-bold">
+                                    {assistantErrors[message.id].code === "rate_limit"
+                                      ? "Model skipped \u2014 too many questions in a row"
+                                      : assistantErrors[message.id].code.includes("fallback")
+                                        ? "Not from ZORVIX \u2014 local fallback answer"
+                                        : "Model could not be reached"}
+                                  </span>
+                                  {assistantErrors[message.id].detail ? ` \u2014 ${assistantErrors[message.id].detail}` : ""}
+                                </div>
+                              )}
                               {isAssistant ? renderMarkdownLite(stripTelemetryBlock(message.content)) : <p className="whitespace-pre-wrap">{message.content}</p>}
                               {isAssistant && activeTelemetry && message.id === visibleMessages[visibleMessages.length - 1]?.id && (
                                 <TelemetryBar telemetry={activeTelemetry} />
@@ -1882,6 +1941,18 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                           <HackerSpinner />
                         ) : (
                           <div className="space-y-2">
+                            {isAssistant && assistantErrors[message.id] && (
+                              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200">
+                                <span className="font-bold">
+                                  {assistantErrors[message.id].code === "rate_limit"
+                                    ? "Model skipped \u2014 too many questions in a row"
+                                    : assistantErrors[message.id].code.includes("fallback")
+                                      ? "Not from ZORVIX \u2014 local fallback answer"
+                                      : "Model could not be reached"}
+                                </span>
+                                {assistantErrors[message.id].detail ? ` \u2014 ${assistantErrors[message.id].detail}` : ""}
+                              </div>
+                            )}
                             {isAssistant ? renderMarkdownLite(stripTelemetryBlock(message.content)) : <p className="whitespace-pre-wrap text-[14px]">{message.content}</p>}
                             {isAssistant && activeTelemetry && message.id === visibleMessages[visibleMessages.length - 1]?.id && (
                               <TelemetryBar telemetry={activeTelemetry} compact />
