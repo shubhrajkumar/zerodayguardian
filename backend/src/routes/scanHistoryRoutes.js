@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomUUID } from "node:crypto";
 import rateLimit from "express-rate-limit";
 import {
   DEFAULT_PORTS,
@@ -113,16 +114,28 @@ router.post("/port", portScanRateLimit, async (req, res) => {
       service: serviceMap.get(r.port) || `PORT${r.port}`,
     }));
 
+    const openPorts = enrichedResults.filter((r) => r.state === "open").map((r) => r.port);
+
     // Persist to MongoDB (best-effort — a storage failure must never fail the scan)
+    let scanId;
     try {
       const db = getDb();
       await db.collection(SCANS_COLLECTION).insertOne({
         userId: String(req.user?.sub || ""),
         target: clean,
-        openPorts: enrichedResults.filter((r) => r.state === "open").map((r) => r.port),
+        openPorts,
         scanDurationMs,
         scannedAt: new Date(),
       });
+      const portScanResult = await db.collection("port_scans").insertOne({
+        userId: String(req.user?.sub || ""),
+        target: clean,
+        openPorts,
+        portCount: enrichedResults.length,
+        scannedAt: new Date(),
+        requestId: randomUUID(),
+      });
+      scanId = portScanResult?.insertedId?.toString?.() || portScanResult?.insertedId;
     } catch (error) {
       console.warn("[Scan] History persistence failed:", error?.message || error);
     }
@@ -136,6 +149,7 @@ router.post("/port", portScanRateLimit, async (req, res) => {
       closed: enrichedResults.filter((r) => r.state === "closed").length,
       results: enrichedResults,
       scanDurationMs,
+      scanId,
     });
   } catch (error) {
     res.status(500).json({

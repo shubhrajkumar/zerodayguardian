@@ -1,7 +1,9 @@
 import { Router } from "express";
+import { randomUUID } from "node:crypto";
 import net from "node:net";
 import dns from "node:dns";
 import rateLimit from "express-rate-limit";
+import { getDb } from "../config/db.mjs";
 
 const router = Router();
 
@@ -351,7 +353,27 @@ router.post("/", portScanRateLimit, async (req, res) => {
     const scanResults = await scanWithConcurrency(cleanTarget, portList, 5);
     const scanDurationMs = Date.now() - scanStart;
 
-    res.json(buildScanResponse(cleanTarget, scanResults, scanDurationMs));
+    const openPorts = scanResults
+      .filter((r) => r.state === "open")
+      .map((r) => r.port);
+
+    let scanId;
+    try {
+      const db = getDb();
+      const result = await db.collection("port_scans").insertOne({
+        userId: String(req.user?.sub || ""),
+        target: cleanTarget,
+        openPorts,
+        portCount: scanResults.length,
+        scannedAt: new Date(),
+        requestId: randomUUID(),
+      });
+      scanId = result?.insertedId?.toString?.() || result?.insertedId;
+    } catch (error) {
+      console.warn("[PortScan] port_scans persistence failed:", error?.message || error);
+    }
+
+    res.json({ ...buildScanResponse(cleanTarget, scanResults, scanDurationMs), scanId });
   } catch (error) {
     res.status(500).json({
       status: "error",

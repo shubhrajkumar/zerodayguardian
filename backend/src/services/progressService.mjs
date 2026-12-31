@@ -1,5 +1,6 @@
 import { TaskCompletion } from "../models/TaskCompletion.mjs";
 import { getDb } from "../config/db.mjs";
+import { ObjectId } from "mongodb";
 
 export const DAY1_DAY_ID = "day-1";
 
@@ -79,21 +80,10 @@ export async function verifyPortCheckEvidence(userId, evidence) {
     return { ok: false, reason: "missing_evidence" };
   }
 
-  const target = String(evidence.target || "").trim().toLowerCase();
-  if (!target) {
-    return { ok: false, reason: "missing_target" };
+  const scanId = evidence.scanId ?? evidence.scan_id ?? null;
+  if (!scanId) {
+    return { ok: false, reason: "scan_record_not_found" };
   }
-
-  if (!Array.isArray(evidence.openPorts)) {
-    return { ok: false, reason: "missing_open_ports" };
-  }
-
-  const scannedAt = evidence.scannedAt ? new Date(evidence.scannedAt) : null;
-  if (!scannedAt || Number.isNaN(scannedAt.getTime())) {
-    return { ok: false, reason: "missing_scanned_at" };
-  }
-
-  const openPorts = evidence.openPorts.map((port) => Number(port)).filter((port) => Number.isInteger(port) && port > 0);
 
   let db;
   try {
@@ -103,22 +93,35 @@ export async function verifyPortCheckEvidence(userId, evidence) {
   }
 
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-  const scan = await db.collection("scans").findOne({
-    userId: String(userId),
-    target,
-    scannedAt: { $gte: oneHourAgo },
-  });
+
+  let queryId;
+  try {
+    queryId = new ObjectId(String(scanId));
+  } catch {
+    queryId = String(scanId);
+  }
+
+  let scan = null;
+  try {
+    scan = await db.collection("port_scans").findOne({
+      _id: queryId,
+      userId: String(userId),
+      scannedAt: { $gte: oneHourAgo },
+    });
+  } catch {
+    scan = await db.collection("port_scans").findOne({
+      _id: String(scanId),
+      userId: String(userId),
+      scannedAt: { $gte: oneHourAgo },
+    });
+  }
 
   if (!scan) {
     return { ok: false, reason: "scan_record_not_found" };
   }
 
-  const scanPorts = Array.isArray(scan.openPorts) ? scan.openPorts.map(Number).sort((a, b) => a - b) : [];
-  const evidencePorts = [...openPorts].sort((a, b) => a - b);
-  if (JSON.stringify(scanPorts) !== JSON.stringify(evidencePorts)) {
-    return { ok: false, reason: "scan_evidence_mismatch" };
-  }
-
+  // The openPorts stored on the server record are the source of truth.
+  // Client-supplied openPorts are intentionally ignored.
   return { ok: true };
 }
 

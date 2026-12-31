@@ -817,14 +817,9 @@ export default function ProgramDay1Page() {
                                   setSubmitting("task-3");
                                   try {
                                     const scanRes = await api.post("/api/scan/port", { target: portTarget });
-                                    const openPorts = (scanRes.data?.results || [])
-                                      .filter((r: any) => r.state === "open")
-                                      .map((r: any) => r.port);
                                     await api.post("/api/progress/tasks/port-check/complete", {
                                       evidence: {
-                                        target: scanRes.data.target,
-                                        openPorts,
-                                        scannedAt: new Date().toISOString(),
+                                        scanId: scanRes.data?.scanId,
                                       },
                                     });
                                     await refreshSummary();

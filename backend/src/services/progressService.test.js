@@ -17,7 +17,7 @@ vi.mock("../models/TaskCompletion.mjs", () => ({
   },
 }));
 
-import { gradeOpsecAnswer, rankForXp, computeSummary, DAY1_TASKS } from "./progressService.mjs";
+import { gradeOpsecAnswer, rankForXp, computeSummary, DAY1_TASKS, verifyPortCheckEvidence } from "./progressService.mjs";
 import { TaskCompletion } from "../models/TaskCompletion.mjs";
 
 describe("progressService", () => {
@@ -69,5 +69,39 @@ describe("progressService", () => {
 
   it("defines three Day 1 tasks", () => {
     expect(DAY1_TASKS).toHaveLength(3);
+  });
+
+  it("rejects port-check evidence without a scanId", async () => {
+    const result = await verifyPortCheckEvidence("user-1", {});
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("scan_record_not_found");
+  });
+
+  it("rejects a scanId that does not match the user", async () => {
+    const { getDb } = await import("../config/db.mjs");
+    getDb.mockReturnValue({
+      collection: () => ({
+        findOne: vi.fn().mockResolvedValue(null),
+      }),
+    });
+    const result = await verifyPortCheckEvidence("user-1", { scanId: "scan-1" });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("scan_record_not_found");
+  });
+
+  it("accepts a valid server-side scan record", async () => {
+    const { getDb } = await import("../config/db.mjs");
+    getDb.mockReturnValue({
+      collection: () => ({
+        findOne: vi.fn().mockResolvedValue({
+          _id: "scan-1",
+          userId: "user-1",
+          openPorts: [80],
+          scannedAt: new Date(),
+        }),
+      }),
+    });
+    const result = await verifyPortCheckEvidence("user-1", { scanId: "scan-1" });
+    expect(result.ok).toBe(true);
   });
 });
