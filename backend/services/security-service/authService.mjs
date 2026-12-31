@@ -375,7 +375,16 @@ export const registerUser = async ({ name, email, password }) => {
   logInfo("User registered", { email: safeEmail, userId: result.insertedId?.toString?.() || "" });
 
   // Send verification email
-  const emailResult = await sendOtpEmail(safeEmail, otpCode, 15);
+  let emailResult;
+  try {
+    emailResult = await sendOtpEmail(safeEmail, otpCode, 15);
+  } catch (emailError) {
+    emailResult = {
+      sent: false,
+      reason: String(emailError?.message || "unknown_error"),
+      providerStatus: emailError?.status || emailError?.statusCode || null,
+    };
+  }
   if (emailResult?.sent) {
     logInfo("Verification email sent", { email: safeEmail, provider: emailResult.provider });
   } else {
@@ -408,7 +417,16 @@ const issueVerificationOtp = async (users, user) => {
       },
     }
   );
-  const emailResult = await sendOtpEmail(normalizeEmail(user.email), otpCode, 15);
+  let emailResult;
+  try {
+    emailResult = await sendOtpEmail(normalizeEmail(user.email), otpCode, 15);
+  } catch (emailError) {
+    emailResult = {
+      sent: false,
+      reason: String(emailError?.message || "unknown_error"),
+      providerStatus: emailError?.status || emailError?.statusCode || null,
+    };
+  }
   if (!emailResult?.sent) {
     logWarn("Failed to send verification email", {
       email: normalizeEmail(user.email),

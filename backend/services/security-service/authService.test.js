@@ -245,7 +245,7 @@ describe("registerUser", () => {
   it("sends verification email after registration", async () => {
     mockCollection.findOne.mockResolvedValue(null);
     mockCollection.insertOne.mockResolvedValue({ insertedId: mockInsertedId });
-    mockSendOtpEmail.mockResolvedValue(undefined);
+    mockSendOtpEmail.mockResolvedValue({ sent: true, provider: "resend", providerStatus: null, reason: null });
 
     await registerUser({ name: TEST_NAME, email: TEST_EMAIL, password: TEST_PASSWORD });
 
@@ -265,12 +265,13 @@ describe("registerUser", () => {
     // Should NOT throw — account is still created
     const result = await registerUser({ name: TEST_NAME, email: TEST_EMAIL, password: TEST_PASSWORD });
     expect(result.user).toBeDefined();
+    expect(result.emailSent).toBe(false);
   });
 
   it("never returns otp in the response", async () => {
     mockCollection.findOne.mockResolvedValue(null);
     mockCollection.insertOne.mockResolvedValue({ insertedId: mockInsertedId });
-    mockSendOtpEmail.mockResolvedValue(undefined);
+    mockSendOtpEmail.mockResolvedValue({ sent: true, provider: "resend", providerStatus: null, reason: null });
 
     const result = await registerUser({ name: TEST_NAME, email: TEST_EMAIL, password: TEST_PASSWORD });
     expect(result.otp).toBeUndefined();
