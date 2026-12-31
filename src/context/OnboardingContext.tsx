@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import api from "@/lib/api";
 
 // ── Storage keys ──
 const ONBOARDING_DONE_KEY = "zdg_onboarding_done";
@@ -46,17 +47,21 @@ interface OnboardingProviderProps {
   isNewUser?: boolean;
   /** The user's email or name for the default callsign */
   defaultCallSign?: string;
+  /** Whether the account (server) says onboarding is already complete */
+  accountOnboardingCompleted?: boolean;
   children: ReactNode;
 }
 
 export function OnboardingProvider({
   isNewUser = false,
   defaultCallSign = "",
+  accountOnboardingCompleted = false,
   children,
 }: OnboardingProviderProps) {
   const [showCeremony, setShowCeremony] = useState(false);
   const [ceremonyActive, setCeremonyActive] = useState(false);
   const [operatorName, setOperatorName] = useState(getStoredName() || defaultCallSign);
+  const [done, setDone] = useState<boolean>(() => accountOnboardingCompleted === true || isOnboardingDone());
   const hasCheckedRef = useRef(false);
 
   // On mount, check if ceremony is needed
@@ -64,16 +69,29 @@ export function OnboardingProvider({
     if (hasCheckedRef.current) return;
     hasCheckedRef.current = true;
 
-    if (isNewUser && !isOnboardingDone()) {
-      // Don't auto-show — wait for initiateCeremony to be called
+    if (accountOnboardingCompleted === true || isOnboardingDone()) {
+      setDone(true);
+      setShowCeremony(false);
+      setCeremonyActive(false);
+      try { localStorage.setItem(ONBOARDING_DONE_KEY, "true"); } catch { /* ignore */ }
     }
-  }, [isNewUser]);
+  }, [accountOnboardingCompleted, isNewUser]);
+
+  // Keep cache in sync when the account flag arrives later
+  useEffect(() => {
+    if (accountOnboardingCompleted === true) {
+      setDone(true);
+      setShowCeremony(false);
+      setCeremonyActive(false);
+      try { localStorage.setItem(ONBOARDING_DONE_KEY, "true"); } catch { /* ignore */ }
+    }
+  }, [accountOnboardingCompleted]);
 
   const initiateCeremony = useCallback(() => {
-    if (isOnboardingDone()) return;
+    if (done || accountOnboardingCompleted === true || isOnboardingDone()) return;
     setShowCeremony(true);
     setCeremonyActive(true);
-  }, []);
+  }, [done, accountOnboardingCompleted]);
 
   const completeCeremony = useCallback((name: string) => {
     const finalName = name.trim() || defaultCallSign || "Operator";
@@ -83,8 +101,16 @@ export function OnboardingProvider({
     } catch {
       // storage unavailable — continue without persisting
     }
+    setDone(true);
     setOperatorName(finalName);
     setCeremonyActive(false);
+
+    // Persist the completed flag to the account (localStorage is cache only)
+    try {
+      api.post("/api/auth/onboarding/complete", { callsign: finalName }).catch(() => undefined);
+    } catch {
+      // ignore
+    }
 
     // Brief delay before hiding so exit animation plays
     setTimeout(() => {
@@ -98,8 +124,14 @@ export function OnboardingProvider({
     } catch {
       // storage unavailable
     }
+    setDone(true);
     setCeremonyActive(false);
     setShowCeremony(false);
+    try {
+      api.post("/api/auth/onboarding/complete", { callsign: defaultCallSign || "Operator" }).catch(() => undefined);
+    } catch {
+      // ignore
+    }
   }, []);
 
   const resetOnboarding = useCallback(() => {
@@ -109,6 +141,7 @@ export function OnboardingProvider({
     } catch {
       // storage unavailable
     }
+    setDone(false);
     setShowCeremony(false);
     setCeremonyActive(false);
   }, []);

@@ -339,6 +339,7 @@ const OnboardingGate = () => {
     // Wait for auth AND gamification data to finish loading before checking
     // This prevents false triggers for existing users whose data hasn't loaded yet
     if (loading || !isAuthenticated || !user || hasTriggeredRef.current) return;
+    if (user.onboardingCompleted === true) return;
     
     // New user = 0 total XP and 0 completed days (data is loaded, not default)
     const isNewUser = snapshot.totalXp === 0 && snapshot.completedDays === 0 && snapshot.level <= 1;
@@ -350,7 +351,8 @@ const OnboardingGate = () => {
     }
   }, [loading, isAuthenticated, user, snapshot.totalXp, snapshot.completedDays, snapshot.level, initiateCeremony]);
 
-  return showCeremony ? <LazyOnboarding /> : null;
+  if (user?.onboardingCompleted === true) return null;
+  return showCeremony ? <LazyOnboarding accountOnboardingCompleted={user?.onboardingCompleted} /> : null;
 };
 
 const GamificationTracker = () => {
@@ -470,7 +472,7 @@ export default function AppShell() {
           <AdaptiveMentorProvider>
             <ZdgProvider>
             <GamificationProvider userId={user?.id} handle={user?.name}>
-            <OnboardingProvider defaultCallSign={user?.name || ""}>
+            <OnboardingProvider defaultCallSign={user?.callsign || user?.name || ""} accountOnboardingCompleted={user?.onboardingCompleted}>
             <BrowserRouter
               future={{
                 v7_startTransition: true,

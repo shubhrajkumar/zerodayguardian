@@ -11,6 +11,8 @@ const UserSchema = new mongoose.Schema(
     authProvider: { type: String, default: "google" },
     emailVerified: { type: Boolean, default: true },
     isVerified: { type: Boolean, default: false },
+    onboardingCompleted: { type: Boolean, default: false },
+    callsign: { type: String, default: "" },
     otp: { type: String, default: null },
     otpExpires: { type: Date, default: null },
     resetOtp: { type: String, default: null },

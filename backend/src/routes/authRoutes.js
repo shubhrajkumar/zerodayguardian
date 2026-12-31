@@ -3,7 +3,7 @@ import { validateBody } from "../middleware/validate.mjs";
 import { authProvidersRateLimit, authRateLimit, authSessionRateLimit, csrfRateLimit } from "../middleware/rateLimit.mjs";
 import { requireCsrf } from "../middleware/csrf.mjs";
 import { forgotPasswordSchema, googleLoginSchema, loginSchema, refreshSchema, resendOtpSchema, resetPasswordSchema, signupSchema, verifyOtpSchema } from "../validators/authSchemas.mjs";
-import { forgotPassword, getAuthProviders, getAuthStatus, getCsrf, googleLogin, googleOauthCallback, login, logout, refreshSession, resendOtp, resetPasswordHandler, signup, startGoogleOauth, verifyAuth, verifyOtp } from "../controllers/authController.js";
+import { completeOnboarding, forgotPassword, getAuthProviders, getAuthStatus, getCsrf, googleLogin, googleOauthCallback, login, logout, refreshSession, resendOtp, resetPasswordHandler, signup, startGoogleOauth, verifyAuth, verifyOtp } from "../controllers/authController.js";
 import { requireAuth } from "../middleware/auth.mjs";
 
 const router = Router();
@@ -27,5 +27,6 @@ router.post("/reset-password", authRateLimit, validateBody(resetPasswordSchema),
 router.post("/google", authRateLimit, validateBody(googleLoginSchema), googleLogin);
 router.post("/refresh", authSessionRateLimit, validateBody(refreshSchema), refreshSession);
 router.post("/logout", authSessionRateLimit, requireCsrf, validateBody(refreshSchema), logout);
+router.post("/onboarding/complete", authSessionRateLimit, requireAuth, requireCsrf, completeOnboarding);
 
 export default router;

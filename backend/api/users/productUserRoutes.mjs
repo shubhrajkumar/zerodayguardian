@@ -26,6 +26,8 @@ const toUserPayload = (user) => {
       name: String(user.name || ""),
       email: String(user.email || ""),
       role: String(user.role || "user"),
+      onboardingCompleted: Boolean(user.onboardingCompleted),
+      callsign: String(user.callsign || ""),
       brand: "ZeroDay Guardian",
       assistant: "ZORVIX AI",
       settings: {
@@ -48,6 +50,8 @@ const toTokenBackedPayload = (authUser) => ({
     name: String(authUser?.name || authUser?.preferred_username || "Operator"),
     email: String(authUser?.email || ""),
     role: String(authUser?.role || "user"),
+    onboardingCompleted: Boolean(authUser?.onboardingCompleted),
+    callsign: String(authUser?.callsign || ""),
     brand: "ZeroDay Guardian",
     assistant: "ZORVIX AI",
     settings: {

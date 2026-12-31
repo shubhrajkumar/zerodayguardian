@@ -10,6 +10,7 @@ vi.mock("../controllers/authController.js", () => ({
     res.json({ status: "ok", authenticated: false, user: null }),
   getAuthProviders: (_req, res) => res.json({ status: "ok" }),
   verifyAuth: (_req, res) => res.json({ status: "ok" }),
+  completeOnboarding: vi.fn(),
   forgotPassword: vi.fn(),
   googleLogin: vi.fn(),
   googleOauthCallback: vi.fn(),

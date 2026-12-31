@@ -3,6 +3,7 @@ import {
   authenticateGoogleUser,
   buildGoogleOauthRedirectUrl,
   clearAuthCookies,
+  completeUserOnboarding,
   getGoogleAuthConfigStatus,
   getUserById,
   loginUser,
@@ -86,6 +87,8 @@ const toPublicUser = (user) =>
         authProvider: String(user.authProvider || "google"),
         emailVerified: Boolean(user.emailVerified),
         avatarUrl: String(user.avatarUrl || ""),
+        onboardingCompleted: Boolean(user.onboardingCompleted),
+        callsign: String(user.callsign || ""),
       }
     : null;
 
@@ -99,6 +102,8 @@ const toTokenBackedUser = (authUser) =>
         authProvider: String(authUser?.authProvider || "google"),
         emailVerified: Boolean(authUser?.emailVerified || authUser?.email_verified),
         avatarUrl: String(authUser?.avatarUrl || ""),
+        onboardingCompleted: Boolean(authUser?.onboardingCompleted),
+        callsign: String(authUser?.callsign || ""),
       }
     : null;
 
@@ -638,5 +643,19 @@ export const verifyAuth = async (req, res) => {
   } catch (error) {
     logError("Auth verify failed", error, { requestId: req.requestId || "", userId: req.user?.sub || "" });
     res.status(500).json({ success: false, error: "Internal server error" });
+  }
+};
+
+export const completeOnboarding = async (req, res) => {
+  try {
+    if (!req.user?.sub) {
+      res.status(401).json({ status: "error", code: "unauthorized", message: "Authentication required" });
+      return;
+    }
+    const user = await completeUserOnboarding(req.user.sub, req.body?.callsign);
+    res.json({ status: "ok", user: toPublicUser(user) || toTokenBackedUser(req.user) });
+  } catch (error) {
+    console.error("completeOnboarding failed", error);
+    res.status(500).json({ status: "error", code: "onboarding_complete_failed", message: "Failed to update onboarding status" });
   }
 };

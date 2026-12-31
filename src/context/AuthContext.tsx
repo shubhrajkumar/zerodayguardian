@@ -12,6 +12,8 @@ export type AuthUser = {
   role: string;
   emailVerified?: boolean;
   isVerified?: boolean;
+  onboardingCompleted?: boolean;
+  callsign?: string;
 };
 
 type AuthContextValue = {
@@ -56,6 +58,8 @@ const fetchSession = async (): Promise<AuthUser | null> => {
         email: String(u.email || ""),
         role: String(u.role || "user"),
         emailVerified: Boolean(u.emailVerified || u.isVerified),
+        onboardingCompleted: Boolean(u.onboardingCompleted),
+        callsign: String(u.callsign || ""),
       };
     }
     return null;

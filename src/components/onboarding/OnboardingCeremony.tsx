@@ -529,9 +529,10 @@ const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
 interface OnboardingCeremonyProps {
   /** Called when the entire ceremony is complete */
   onComplete?: () => void;
+  accountOnboardingCompleted?: boolean;
 }
 
-export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyProps) {
+export default function OnboardingCeremony({ onComplete, accountOnboardingCompleted = false }: OnboardingCeremonyProps) {
   const { operatorName, setOperatorName, completeCeremony, skipCeremony } = useOnboarding();
   const [step, setStep] = useState<CeremonyStep>(() => {
     try {
@@ -629,11 +630,13 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
   };
 
   // Once commissioning is complete, never render the ceremony again.
-  let onboardingComplete = false;
-  try {
-    onboardingComplete = localStorage.getItem("zdg_onboarding_done") === "true";
-  } catch {
-    onboardingComplete = false;
+  let onboardingComplete = accountOnboardingCompleted === true;
+  if (!onboardingComplete) {
+    try {
+      onboardingComplete = localStorage.getItem("zdg_onboarding_done") === "true";
+    } catch {
+      onboardingComplete = false;
+    }
   }
   if (onboardingComplete) return null;
 

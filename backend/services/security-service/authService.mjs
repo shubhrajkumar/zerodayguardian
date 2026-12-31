@@ -363,6 +363,7 @@ export const registerUser = async ({ name, email, password }) => {
     authProvider: "email",
     emailVerified: false,
     isVerified: false,
+    onboardingCompleted: false,
     otp: otpCode,
     otpExpires: otpExpiresDate,
     lastLoginAt: timestamp,
@@ -682,6 +683,7 @@ export const authenticateGoogleUser = async ({ idToken }) => {
     googleId,
     emailVerified: true,
     emailVerifiedAt: timestamp,
+    onboardingCompleted: false,
     lastLoginAt: timestamp,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -750,6 +752,19 @@ export const refreshAuth = async (refreshToken) => {
     user,
     rememberMe: payload.remember === true || refreshSession.rememberMe === true,
   };
+};
+
+export const completeUserOnboarding = async (userId, callsign) => {
+  const users = getCollection(USERS);
+  const timestamp = now();
+  const updates = { onboardingCompleted: true, updatedAt: timestamp };
+  if (callsign) updates.callsign = String(callsign).trim();
+  await users.updateOne(
+    { _id: toObjectId(userId) },
+    { $set: updates },
+    { maxTimeMS: AUTH_DB_MAX_TIME_MS }
+  );
+  return getUserById(userId);
 };
 
 export const updateUserThemePreference = async ({ userId, theme }) => {
