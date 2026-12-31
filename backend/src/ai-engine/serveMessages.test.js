@@ -57,4 +57,26 @@ describe("served session messages", () => {
     const conversation = { messages: [{ role: "user", content: literal }] };
     expect(normalizeConversation(conversation).messages[0].content).toBe(literal);
   });
-});
+});  it("replaces a legacy ZORVIX Local Fallback assistant body with the current two lines", () => {
+    const legacy =
+      "ZORVIX Local Fallback\n" +
+      "The live provider is unavailable, so this answer uses local workspace context only.\n" +
+      "Current context\n" +
+      "- Active topic: ZORVIX operator session";
+    const conversation = { messages: [{ role: "assistant", content: legacy }] };
+    const served = normalizeConversation(conversation).messages[0].content;
+    expect(served).toBe(
+      "The Zorvix mentor cannot reach the AI model right now. Try again in a moment.\nBuilt-in responder, not the model."
+    );
+  });
+
+  it("returns a user message with the same words byte-identically", () => {
+    const literal =
+      "ZORVIX Local Fallback\n" +
+      "The live provider is unavailable, so this answer uses local workspace context only.\n" +
+      "Current context\n" +
+      "- Active topic: ZORVIX operator session";
+    const conversation = { messages: [{ role: "user", content: literal }] };
+    expect(normalizeConversation(conversation).messages[0].content).toBe(literal);
+  });
+

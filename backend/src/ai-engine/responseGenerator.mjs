@@ -158,6 +158,9 @@ export const stripInjectedContextBlocks = (value = "", role = "user") => {
     resolvedRole = value.role ?? role;
   }
   const isAssistant = String(resolvedRole ?? "").toLowerCase() === "assistant";
+  if (isAssistant && String(content ?? "").trimStart().startsWith("ZORVIX Local Fallback")) {
+    return "The Zorvix mentor cannot reach the AI model right now. Try again in a moment.\nBuilt-in responder, not the model.";
+  }
   const injectedPairs = [
     ["[System context for assistant]", "[/System context for assistant]"],
     ["[Response guide]", "[/Response guide]"],
