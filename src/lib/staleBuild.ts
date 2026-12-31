@@ -11,7 +11,7 @@ const RELOAD_GUARD_KEY = "zgd:stale-build-reload";
 const RELOAD_GUARD_MS = 60_000;
 
 export const isChunkLoadError = (message: string) =>
-  /failed to fetch dynamically imported module|importing a module script failed|chunkloaderror|loading chunk \d+ failed|unable to preload css/i.test(
+  /failed to fetch dynamically imported module|importing a module script failed|chunkloaderror|loading chunk \d+ failed|unable to preload css|reading ['"]?default['"]?/i.test(
     String(message || "")
   );
 
@@ -34,6 +34,15 @@ export const reloadOnceForStaleBuild = (): boolean => {
  * which means the chunk is still missing after picking up the new build. Used by
  * the error boundary to say "the site was updated" instead of a generic fault.
  */
+export const clearStaleBuildGuard = (): void => {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(RELOAD_GUARD_KEY);
+  } catch {
+    // ignore
+  }
+};
+
 export const hadRecentStaleBuildReload = (): boolean => {
   if (typeof window === "undefined") return false;
   try {

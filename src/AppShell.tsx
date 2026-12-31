@@ -5,7 +5,7 @@
  * Extracted from App.tsx to reduce the critical path JS bundle.
  * Loaded via React.lazy() after the initial paint.
  */
-import { ComponentType, lazy, LazyExoticComponent, ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { ComponentType, LazyExoticComponent, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import PageTransition from "./components/PageTransition";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -25,12 +25,13 @@ import { GamificationProvider } from "./context/GamificationContext";
 import { OnboardingProvider, useOnboarding } from "./context/OnboardingContext";
 import { ZdgProvider } from "./context/ZdgContext";
 import { warmHighIntentRoutes } from "./lib/routeWarmup";
+import { lazyWithRetry } from "./lib/lazyWithRetry";
 import { useScrollReveal } from "./hooks/useScrollReveal";
 import { useGrowthProfileSync } from "./hooks/useGrowthFeatures";
 import { ToastContainer } from "./components/ui/toast";
 
 // ── Deferred imports: loaded after initial paint ──
-const LazyToasters = lazy(() =>
+const LazyToasters = lazyWithRetry(() =>
   import("sonner").then((sonnerMod) => {
     const SonnerToaster = sonnerMod.Toaster;
     return {
@@ -51,43 +52,43 @@ const LazyToasters = lazy(() =>
     };
   })
 );
-const LazyFirebaseStatusBadge = lazy(() => import("./components/FirebaseStatusBadge"));
-const RewardExperience = lazy(() => import("./components/platform/RewardExperience"));
-const RankUpCelebration = lazy(() => import("./components/gamification/RankUpCelebration"));
-const LazyOnboarding = lazy(() => import("./components/onboarding/OnboardingCeremony"));
+const LazyFirebaseStatusBadge = lazyWithRetry(() => import("./components/FirebaseStatusBadge"));
+const RewardExperience = lazyWithRetry(() => import("./components/platform/RewardExperience"));
+const RankUpCelebration = lazyWithRetry(() => import("./components/gamification/RankUpCelebration"));
+const LazyOnboarding = lazyWithRetry(() => import("./components/onboarding/OnboardingCeremony"));
 
 // ── Lazy-loaded page components ──
-const IndexPage = lazy(() => import("./pages/HomePage"));
-const AuthPage = lazy(() => import("./pages/AuthPage"));
-const NotFoundPage = lazy(() => import("./pages/NotFound"));
-const ToolsPage = lazy(() => import("./pages/ToolsPage"));
-const ToolDetail = lazy(() => import("./pages/ToolDetail"));
-const LearnPage = lazy(() => import("./pages/LearnPage"));
-const CoursePage = lazy(() => import("./pages/CoursePage"));
-const ProgramPage = lazy(() => import("./pages/ProgramPage"));
-const ProgramLabPage = lazy(() => import("./pages/ProgramLabPage"));
-const ProgramDay1Page = lazy(() => import("./pages/ProgramDay1Page"));
-const BlogPage = lazy(() => import("./pages/BlogPage"));
-const BlogDetail = lazy(() => import("./pages/BlogDetail"));
-const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
-const CommunityPage = lazy(() => import("./pages/CommunityPage"));
-const MissionsPage = lazy(() => import("./pages/MissionsPage"));
-const LabPage = lazy(() => import("./pages/LabPage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-const OsintPage = lazy(() => import("./pages/OsintPage"));
-const OsintSharePage = lazy(() => import("./pages/OsintSharePage"));
-const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
-const SecuritySettingsPage = lazy(() => import("./pages/SecuritySettingsPage"));
-const AssistantPage = lazy(() => import("./pages/AssistantPage"));
-const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage"));
-const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
-const TermsPage = lazy(() => import("./pages/TermsPage"));
-const ContactPage = lazy(() => import("./pages/ContactPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const DemoNmapLab = lazy(() => import("./pages/Labs/DemoNmapLab"));
-const DemoAssessmentPage = lazy(() => import("./pages/Labs/DemoAssessmentPage"));
-const ScanPage = lazy(() => import("./pages/ScanPage"));
+const IndexPage = lazyWithRetry(() => import("./pages/HomePage"));
+const AuthPage = lazyWithRetry(() => import("./pages/AuthPage"));
+const NotFoundPage = lazyWithRetry(() => import("./pages/NotFound"));
+const ToolsPage = lazyWithRetry(() => import("./pages/ToolsPage"));
+const ToolDetail = lazyWithRetry(() => import("./pages/ToolDetail"));
+const LearnPage = lazyWithRetry(() => import("./pages/LearnPage"));
+const CoursePage = lazyWithRetry(() => import("./pages/CoursePage"));
+const ProgramPage = lazyWithRetry(() => import("./pages/ProgramPage"));
+const ProgramLabPage = lazyWithRetry(() => import("./pages/ProgramLabPage"));
+const ProgramDay1Page = lazyWithRetry(() => import("./pages/ProgramDay1Page"));
+const BlogPage = lazyWithRetry(() => import("./pages/BlogPage"));
+const BlogDetail = lazyWithRetry(() => import("./pages/BlogDetail"));
+const ResourcesPage = lazyWithRetry(() => import("./pages/ResourcesPage"));
+const CommunityPage = lazyWithRetry(() => import("./pages/CommunityPage"));
+const MissionsPage = lazyWithRetry(() => import("./pages/MissionsPage"));
+const LabPage = lazyWithRetry(() => import("./pages/LabPage"));
+const AboutPage = lazyWithRetry(() => import("./pages/AboutPage"));
+const DashboardPage = lazyWithRetry(() => import("./pages/DashboardPage"));
+const OsintPage = lazyWithRetry(() => import("./pages/OsintPage"));
+const OsintSharePage = lazyWithRetry(() => import("./pages/OsintSharePage"));
+const VerifyEmailPage = lazyWithRetry(() => import("./pages/VerifyEmailPage"));
+const SecuritySettingsPage = lazyWithRetry(() => import("./pages/SecuritySettingsPage"));
+const AssistantPage = lazyWithRetry(() => import("./pages/AssistantPage"));
+const PublicProfilePage = lazyWithRetry(() => import("./pages/PublicProfilePage"));
+const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
+const TermsPage = lazyWithRetry(() => import("./pages/TermsPage"));
+const ContactPage = lazyWithRetry(() => import("./pages/ContactPage"));
+const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage"));
+const DemoNmapLab = lazyWithRetry(() => import("./pages/Labs/DemoNmapLab"));
+const DemoAssessmentPage = lazyWithRetry(() => import("./pages/Labs/DemoAssessmentPage"));
+const ScanPage = lazyWithRetry(() => import("./pages/ScanPage"));
 
 // ── Site config ──
 const SITE_ORIGIN = String(import.meta.env.VITE_SITE_URL || __SITE_URL__ || "").replace(/\/+$/, "");
