@@ -50,6 +50,16 @@ const fetchSession = async (): Promise<AuthUser | null> => {
     const response = await api.get<{ authenticated?: boolean; user?: AuthUser | null }>("/api/auth/status", {
       timeout: 8000,
     });
+    if (response.data?.verificationRequired) {
+      const email = String(response.data.email || "").trim().toLowerCase();
+      const target = email
+        ? `/verify-email?email=${encodeURIComponent(email)}`
+        : "/verify-email";
+      // An unverified session is still a session: route to verification instead
+      // of rendering an anonymous shell.
+      window.location.replace(target);
+      return null;
+    }
     if (response.data?.authenticated && response.data.user) {
       const u = response.data.user;
       return {

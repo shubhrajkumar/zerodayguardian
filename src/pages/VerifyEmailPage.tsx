@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 import { AuthUser, useAuth } from "@/context/AuthContext";
 
@@ -20,11 +20,12 @@ type VerifyState = {
 const VerifyEmailPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, isAuthenticated, isVerified, login, refreshAuth } = useAuth();
   const state = (location.state || null) as VerifyState;
 
   const [email, setEmail] = useState(
-    String(state?.email || user?.email || "").trim().toLowerCase()
+    String(state?.email || searchParams.get("email") || user?.email || "").trim().toLowerCase()
   );
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
