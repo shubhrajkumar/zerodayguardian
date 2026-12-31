@@ -21,64 +21,10 @@ const RANKS = [
   { icon: "💀", name: "Elite Guardian", level: 16 },
 ];
 
-const BOOT_LINES = [
-  { text: "INITIALIZING OPERATOR COMMISSIONING PROTOCOL...", delay: 300, type: "info" },
-  { text: "Scanning neural identity matrix...", delay: 1000, type: "info" },
-  { text: "Identity signature: UNREGISTERED", delay: 1800, type: "warn" },
-  { text: "Establishing secure quantum uplink [████████░░] 82%", delay: 2600, type: "info" },
-  { text: "Uplink secure — ZORVIX AI core detected", delay: 3400, type: "success" },
-  { text: "Rank initialization: PENDING — Recruit status pending assignment", delay: 4200, type: "success" },
-  { text: "PROTOCOL READY — Awaiting operator designation", delay: 5000, type: "prompt" },
-];
-
 // ── Sub-components ──
 
-/** Step 1: Terminal boot sequence */
+/** Step 1: Commissioning Protocol — plain explanation, no invented telemetry */
 const BootSequence = ({ onComplete }: { onComplete: () => void }) => {
-  const [lines, setLines] = useState<string[]>([]);
-  const [currentLine, setCurrentLine] = useState("");
-  const [lineIndex, setLineIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
-  const [showCursor, setShowCursor] = useState(true);
-  const terminalRef = useRef<HTMLDivElement>(null);
-  const completedRef = useRef(false);
-
-  // Cursor blink
-  useEffect(() => {
-    const interval = setInterval(() => setShowCursor((prev) => !prev), 530);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Typing effect
-  useEffect(() => {
-    if (lineIndex >= BOOT_LINES.length) {
-      if (!completedRef.current) {
-        completedRef.current = true;
-        setTimeout(onComplete, 800);
-      }
-      return;
-    }
-
-    const line = BOOT_LINES[lineIndex];
-    const timer = setTimeout(() => {
-      if (charIndex < line.text.length) {
-        setCurrentLine((prev) => prev + line.text[charIndex]);
-        setCharIndex((prev) => prev + 1);
-        if (terminalRef.current) {
-          terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
-        }
-      } else {
-        const prefix = line.type === "success" ? "✓" : line.type === "warn" ? "⚠" : line.type === "prompt" ? ">" : "•";
-        setLines((prev) => [...prev, `${prefix} ${line.text}`]);
-        setCurrentLine("");
-        setCharIndex(0);
-        setLineIndex((prev) => prev + 1);
-      }
-    }, charIndex === 0 ? line.delay : 20 + Math.random() * 15);
-
-    return () => clearTimeout(timer);
-  }, [lineIndex, charIndex, onComplete]);
-
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
       <motion.div
@@ -87,74 +33,32 @@ const BootSequence = ({ onComplete }: { onComplete: () => void }) => {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       >
-        {/* Terminal window */}
-        <div className="rounded-xl border border-cyan-500/30 bg-[#050508]/95 backdrop-blur-sm overflow-hidden shadow-[0_0_40px_rgba(34,211,238,0.06)]">
-          {/* Terminal header */}
-          <div className="flex items-center gap-1.5 border-b border-slate-800/60 px-4 py-2.5 bg-slate-900/50">
-            <div className="flex gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500/70" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500/70" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
-            </div>
-            <span className="ml-2 font-mono text-[10px] text-slate-500 tracking-wider">
-              zdg-commission — zsh (SECURE MODE)
-            </span>
+        <div className="rounded-xl border border-cyan-500/30 bg-[#050508]/95 backdrop-blur-sm overflow-hidden shadow-[0_0_40px_rgba(34,211,238,0.06)] p-6">
+          <div className="text-emerald-400 font-semibold mb-4 text-center">
+            ╔══════════════════════════════════════════╗
+            <br />
+            ║    ZERODAY GUARDIAN — OPERATOR COMMISSION    ║
+            <br />
+            ╚══════════════════════════════════════════╝
           </div>
-
-          {/* Terminal body */}
-          <div
-            ref={terminalRef}
-            className="h-[320px] overflow-y-auto p-5 font-mono text-sm leading-relaxed"
-            style={{ scrollbarWidth: "thin" }}
-          >
-            <div className="text-emerald-400 font-semibold mb-3 animate-hologram-flicker">
-              ╔══════════════════════════════════════════╗
-              <br />
-              ║    ZERODAY GUARDIAN — OPERATOR COMMISSION    ║
-              <br />
-              ╚══════════════════════════════════════════╝
-            </div>
-
-            {lines.map((line, i) => {
-              const isSuccess = line.startsWith("✓");
-              const isWarn = line.startsWith("⚠");
-              const isPrompt = line.startsWith(">");
-              return (
-                <div
-                  key={i}
-                  className={`mb-1 ${
-                    isSuccess
-                      ? "text-emerald-400"
-                      : isWarn
-                      ? "text-amber-400"
-                      : isPrompt
-                      ? "text-cyan-300"
-                      : "text-slate-400"
-                  }`}
-                >
-                  <span className="text-slate-600 mr-2">[{String(i + 1).padStart(2, "0")}:{String(Math.floor(Math.random() * 60)).padStart(2, "0")}:{String(Math.floor(Math.random() * 60)).padStart(2, "0")}]</span>
-                  {line}
-                </div>
-              );
-            })}
-            {currentLine && (
-              <div className="text-cyan-300 mb-1">
-                <span className="text-slate-600 mr-2">[{String(lines.length + 1).padStart(2, "0")}:{String(new Date().getMinutes()).padStart(2, "0")}:{String(new Date().getSeconds()).padStart(2, "0")}]</span>
-                <span className="text-emerald-400 mr-1">$</span> {currentLine}
-                {showCursor && <span className="text-emerald-400 animate-terminal-blink">▌</span>}
-              </div>
-            )}
-
-            {lineIndex >= BOOT_LINES.length && (
-              <motion.div
-                className="mt-4 text-emerald-400 font-bold animate-pulse"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                [SYSTEM] Commissioning protocol ready — proceeding...
-              </motion.div>
-            )}
+          <p className="text-sm text-slate-300 leading-relaxed mb-4">
+            Commissioning sets up your operator profile. The next four steps ask
+            for your callsign, show your starting rank, introduce ZORVIX (your
+            Groq-backed mentor), and point you at your first mission. Nothing here
+            is a live scan or uplink test; it is a short setup flow you can skip.
+          </p>
+          <p className="text-xs text-slate-500 font-mono mb-6">
+            Step 1 of 5 — click Continue when you are ready, or Skip at the top.
+          </p>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={onComplete}
+              className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-8 py-3 text-sm font-bold uppercase tracking-[0.16em] text-white shadow-lg shadow-emerald-500/20 transition-all duration-200 hover:shadow-[0_0_30px_rgba(52,211,153,0.3)] active:scale-[0.98]"
+            >
+              Continue
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </motion.div>
