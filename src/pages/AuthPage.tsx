@@ -209,16 +209,16 @@ export default function AuthPage() {
         // api client retries through its refresh path), so a missing token has
         // to be treated as a failure here. Without this the page silently
         // returned to an empty form and never told the user what went wrong.
-        if (!payload?.data?.accessToken || !payload?.data?.user) {
-          setError(payload?.data?.message || "Sign in failed. Check your email and password.");
-          return;
-        }
-        if (payload.data.verificationRequired) {
+        if (payload.data?.verificationRequired) {
           showToast(payload.data.message || "Please verify your email to continue.", "info");
           navigate("/verify-email", {
             replace: true,
-            state: { email: normalizedEmail, codeSent: true },
+            state: { email: payload.data.email || normalizedEmail, codeSent: true },
           });
+          return;
+        }
+        if (!payload?.data?.accessToken || !payload?.data?.user) {
+          setError(payload?.data?.message || "Sign in failed. Check your email and password.");
           return;
         }
         login({ accessToken: payload.data.accessToken, refreshToken: payload.data.refreshToken, user: payload.data.user! });

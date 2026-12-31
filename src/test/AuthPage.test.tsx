@@ -114,6 +114,7 @@ describe("AuthPage", () => {
     mockUseAuth.mockReturnValue({
       user: { id: "1", name: "Test", email: "test@example.com", role: "user" },
       loading: false,
+      isVerified: true,
       login: mockLogin,
     });
     renderAuthPage();
@@ -207,4 +208,65 @@ describe("AuthPage", () => {
     expect(screen.getByText("OAuth error: access_denied")).toBeTruthy();
   });
 
+});
+
+describe("AuthPage login verification routing", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockUseSearchParams.mockReturnValue([new URLSearchParams(), vi.fn()]);
+    mockUseAuth.mockReturnValue({ user: null, loading: false, login: mockLogin });
+    const api = (await import("@/lib/api")).default;
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.post).mockResolvedValue({
+      data: {
+        accessToken: "fake-access-token",
+        refreshToken: "fake-refresh-token",
+        user: { id: "g1", name: "Google User", email: "g@test.com", role: "user" },
+      },
+    });
+  });
+
+  it("routes an unverified login response to /verify-email without an error", async () => {
+    const api = (await import("@/lib/api")).default;
+    vi.mocked(api.post).mockImplementation(async () => ({
+      data: {
+        status: "ok",
+        verificationRequired: true,
+        email: "test@example.com",
+        message: "Please verify your email.",
+      },
+    }));
+
+    renderAuthPage();
+    await userEvent.type(screen.getByLabelText("Email address"), "test@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    const submitButtons = screen.getAllByRole("button", { name: /sign in/i });
+    await userEvent.click(submitButtons[submitButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/verify-email", {
+        replace: true,
+        state: { email: "test@example.com", codeSent: true },
+      });
+    });
+    expect(screen.queryByText(/Sign in failed/)).toBeNull();
+  });
+
+  it("shows an error when there is no token and no verificationRequired", async () => {
+    const api = (await import("@/lib/api")).default;
+    vi.mocked(api.post).mockImplementation(async () => ({
+      data: { message: "Sign in failed. Check your email and password." },
+    }));
+
+    renderAuthPage();
+    await userEvent.type(screen.getByLabelText("Email address"), "test@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "password123");
+    const submitButtons = screen.getAllByRole("button", { name: /sign in/i });
+    await userEvent.click(submitButtons[submitButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Sign in failed/)).toBeTruthy();
+    });
+    expect(mockNavigate).not.toHaveBeenCalledWith("/verify-email", expect.anything());
+  });
 });
