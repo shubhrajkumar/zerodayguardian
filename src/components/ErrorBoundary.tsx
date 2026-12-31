@@ -1,7 +1,7 @@
 import { Component, ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { logFrontendErrorToFirestore } from "@/lib/firestoreGrowth";
 import { logger } from "@/lib/logger";
+import { hadRecentStaleBuildReload, isChunkLoadError, reloadOnceForStaleBuild } from "@/lib/staleBuild";
 
 const SUPPORT_EMAIL = "ops@zerodayguardian.net";
 
@@ -12,18 +12,33 @@ type Props = {
 type State = {
   hasError: boolean;
   message: string;
+  staleBuild: boolean;
+  reference: string;
+};
+
+const shortReference = (message: string) => {
+  let hash = 0;
+  for (let index = 0; index < message.length; index += 1) {
+    hash = (hash * 31 + message.charCodeAt(index)) % 0xfffffff;
+  }
+  return hash.toString(36).toUpperCase().padStart(6, "0").slice(0, 6);
 };
 
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = {
     hasError: false,
     message: "",
+    staleBuild: false,
+    reference: "",
   };
 
   static getDerivedStateFromError(error: Error): State {
+    const message = error?.message || "Unexpected runtime error";
     return {
       hasError: true,
-      message: error.message || "Unexpected runtime error",
+      message,
+      staleBuild: isChunkLoadError(message),
+      reference: shortReference(message),
     };
   }
 
@@ -41,6 +56,17 @@ export default class ErrorBoundary extends Component<Props, State> {
       stack: error.stack,
       metadata: { componentStack: info.componentStack },
     }).catch(() => undefined);
+
+    // A stale chunk means the tab is running an old build. Reload once so the
+    // visitor lands on the current one; if that already happened, the render
+    // below explains it instead of looping.
+    if (this.state.staleBuild) {
+      reloadOnceForStaleBuild();
+    } else if (hadRecentStaleBuildReload()) {
+      // We reloaded moments ago for a chunk failure and the route still fails:
+      // the build the tab asked for is gone, so say that plainly.
+      this.setState({ staleBuild: true });
+    }
   }
 
   private readonly handleReload = () => {
@@ -50,27 +76,58 @@ export default class ErrorBoundary extends Component<Props, State> {
   override render() {
     if (!this.state.hasError) return this.props.children;
 
+    const { staleBuild, reference } = this.state;
+    const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+      `ZeroDay Guardian page error (reference ${reference})`
+    )}&body=${encodeURIComponent(`Reference: ${reference}\nPage: ${typeof window !== "undefined" ? window.location.href : ""}\n`)}`;
+
     return (
       <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4 py-16">
-        <div className="max-w-xl rounded-[28px] border border-rose-400/20 bg-[linear-gradient(180deg,rgba(62,10,18,0.92),rgba(22,8,12,0.98))] p-8 text-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
-          <p className="terminal-font text-[11px] uppercase tracking-[0.24em] text-rose-100/85">Runtime fault isolated</p>
-          <h1 className="mt-3 text-3xl font-semibold">Something went wrong</h1>
-          <p className="mt-3 text-sm leading-6 text-rose-50/84">
-            We captured the fault automatically and isolated the failure path. Reloading usually restores the workspace
-            without losing server-side progress.
+        <div
+          className="max-w-xl rounded-[28px] border p-8"
+          style={{
+            background: "var(--theme-surface)",
+            borderColor: "rgba(244, 63, 94, 0.35)",
+            color: "var(--theme-text)",
+            boxShadow: "0 24px 80px rgba(0, 0, 0, 0.18)",
+          }}
+        >
+          <p
+            className="terminal-font text-[11px] uppercase tracking-[0.24em]"
+            style={{ color: "var(--theme-text-muted)" }}
+          >
+            {staleBuild ? "Update available" : "Page could not load"}
           </p>
-          <p className="mt-3 text-sm leading-6 text-rose-100/85">{this.state.message}</p>
+          <h1 className="mt-3 text-3xl font-semibold" style={{ color: "var(--theme-text)" }}>
+            {staleBuild ? "The site was updated" : "Something went wrong"}
+          </h1>
+          <p className="mt-3 text-sm leading-6" style={{ color: "var(--theme-text-muted)" }}>
+            {staleBuild
+              ? "A newer version of ZeroDay Guardian is live. Reload to pick it up; anything saved on the server is still there."
+              : "This part of the page could not load. Reloading usually fixes it, and anything saved on the server is still there."}
+          </p>
+
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button onClick={this.handleReload} className="cyber-btn">
-              Retry
-            </Button>
-            <a href={`mailto:${SUPPORT_EMAIL}?subject=ZeroDay%20Guardian%20runtime%20failure`} className="ghost-btn">
-              Contact Support
+            <button
+              type="button"
+              onClick={this.handleReload}
+              className="rounded-xl px-5 py-2.5 text-sm font-semibold transition"
+              style={{ background: "#10b981", color: "#04120c" }}
+            >
+              Reload the page
+            </button>
+            <a
+              href={mailto}
+              className="rounded-xl border px-5 py-2.5 text-sm font-semibold transition"
+              style={{ borderColor: "var(--theme-border)", color: "var(--theme-text)" }}
+            >
+              Tell us about it
             </a>
           </div>
-          <div className="mt-4 rounded-2xl border border-rose-400/12 bg-white/[0.03] p-4 text-left text-sm text-rose-100/85">
-            Fallback mode is active. Blank screen prevented.
-          </div>
+
+          <p className="mt-4 text-xs" style={{ color: "var(--theme-text-dim)" }}>
+            Reference {reference} if you contact us.
+          </p>
         </div>
       </div>
     );

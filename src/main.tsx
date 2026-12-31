@@ -4,9 +4,21 @@ import App from "./App";
 import "./index.css";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { applyThemeToDocument, getStoredTheme } from "./lib/theme";
+import { reloadOnceForStaleBuild } from "./lib/staleBuild";
 
 // ── Critical path: sync theme application to prevent FOUC ──
 applyThemeToDocument(getStoredTheme());
+
+// A lazy route import failing because the tab predates the latest deploy is
+// handled here, once, for every route: reload and pick up the new build instead
+// of showing the visitor a module path. The guard in reloadOnceForStaleBuild
+// stops a loop if the chunk is really missing.
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    event.preventDefault();
+    reloadOnceForStaleBuild();
+  });
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
