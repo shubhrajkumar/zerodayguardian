@@ -340,7 +340,7 @@ const ZorvixIntro = ({ operatorName, onComplete }: { operatorName: string; onCom
 
   useEffect(() => {
     const t1 = setTimeout(() => setShowMessage(true), 800);
-    const t2 = setTimeout(() => setShowButton(true), 3500);
+    const t2 = setTimeout(() => setShowButton(true), 800);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -391,7 +391,7 @@ const ZorvixIntro = ({ operatorName, onComplete }: { operatorName: string; onCom
               transition={{ duration: 0.6 }}
             >
               <h2 className="text-2xl font-bold text-slate-100 mb-4">
-                ZORVIX AI Core Online
+                ZORVIX, your mentor
               </h2>
 
               <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-6 mb-6 text-left">
@@ -402,15 +402,13 @@ const ZorvixIntro = ({ operatorName, onComplete }: { operatorName: string; onCom
                   </span>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  "Welcome, {operatorName}. I am ZORVIX, your personal cyber mentor.
-                  I will assess your skills, recommend missions, track your progress,
-                  and guide your journey from Recruit to Elite Guardian.
-                  Think of me as your tactical AI coach — always available, always focused on your growth."
+                  ZORVIX is a chat assistant backed by Groq. As a signed-in user you
+                  can ask it questions, get mission guidance, and have it assess your
+                  progress. It does not run scans or change your account on its own.
                 </p>
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="font-mono">AI Core synchronized — ready to assist</span>
-                </div>
+                <p className="mt-3 text-xs text-slate-500 font-mono">
+                  Click Continue when you are ready.
+                </p>
               </div>
             </motion.div>
           )}
