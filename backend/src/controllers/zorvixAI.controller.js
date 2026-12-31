@@ -138,7 +138,7 @@ export const chatWithZorvix = async (req, res) => {
     // ── 3. Call Groq API ──
     const client = getClient();
     const completion = await client.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages,
       temperature: 0.7,
       max_tokens: 1024,
@@ -150,7 +150,7 @@ export const chatWithZorvix = async (req, res) => {
     if (!reply) {
       logWarn("Groq returned empty reply", {
         requestId: req.requestId || "",
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         usage: completion.usage || null,
       });
       return respondOffline(res, sanitizedMessage, "empty_response");
@@ -163,7 +163,7 @@ export const chatWithZorvix = async (req, res) => {
       messageLength: sanitizedMessage.length,
       replyLength: reply.length,
       latencyMs,
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
     });
 
     return res.status(200).json({
@@ -225,7 +225,7 @@ export const chatWithZorvix = async (req, res) => {
     if (status === 404) {
       logError("Groq model not found", error, {
         requestId: req.requestId || "",
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         latencyMs,
       });
       return res.status(500).json({
