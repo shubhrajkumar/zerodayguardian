@@ -312,14 +312,14 @@ export async function verifyDnsRecordsEvidence(userId, evidence) {
 
   const target = String(evidence.target || "").trim().toLowerCase();
   if (!target) {
-    return { ok: false, reason: "missing_target" };
+    return { ok: false, reason: "Enter the domain to look up." };
   }
 
   const submitted = normalizeNameList(
     evidence.nameServers ?? evidence.nameservers ?? evidence.ns ?? evidence.answer
   );
   if (submitted.length === 0) {
-    return { ok: false, reason: "missing_name_servers" };
+    return { ok: false, reason: `Enter the name servers for ${target}.` };
   }
 
   let resolvedNs = [];
@@ -327,7 +327,7 @@ export async function verifyDnsRecordsEvidence(userId, evidence) {
   try {
     resolvedNs = await dns.promises.resolveNs(target);
   } catch (error) {
-    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+    return { ok: false, reason: `DNS lookup for ${target} failed: ${error?.message || error}` };
   }
   try {
     resolvedAddresses = await dns.promises.resolve4(target);
@@ -339,7 +339,7 @@ export async function verifyDnsRecordsEvidence(userId, evidence) {
   if (!sameNameSet(submitted, expected)) {
     return {
       ok: false,
-      reason: `name_server_mismatch: expected ${expected.join(", ")}`,
+      reason: `The name servers you listed do not match DNS for ${target}.`,
       expectedNameServers: expected,
       resolvedAddresses,
     };
@@ -355,7 +355,7 @@ export async function verifyWhoisFootprintEvidence(userId, evidence) {
 
   const target = String(evidence.target || "").trim().toLowerCase();
   if (!target) {
-    return { ok: false, reason: "missing_target" };
+    return { ok: false, reason: "Enter the domain to look up." };
   }
 
   const submittedNs = normalizeNameList(
@@ -364,18 +364,28 @@ export async function verifyWhoisFootprintEvidence(userId, evidence) {
   const submittedSoa = evidence.soaPrimary ?? evidence.soa ?? evidence.primaryNameServer;
   const submittedMx = evidence.mxExists ?? evidence.mx ?? evidence.hasMx;
 
+  if (submittedNs.length === 0) {
+    return { ok: false, reason: "Enter the name servers" };
+  }
+  if (submittedSoa === undefined || submittedSoa === null || String(submittedSoa).trim() === "") {
+    return { ok: false, reason: "Enter the SOA primary name server" };
+  }
+  if (submittedMx === undefined || submittedMx === null || String(submittedMx).trim() === "") {
+    return { ok: false, reason: "Answer whether MX exists" };
+  }
+
   let resolvedNs = [];
   let resolvedSoa = null;
   let resolvedMx = [];
   try {
     resolvedNs = await dns.promises.resolveNs(target);
   } catch (error) {
-    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+    return { ok: false, reason: `DNS lookup for ${target} failed: ${error?.message || error}` };
   }
   try {
     resolvedSoa = await dns.promises.resolveSoa(target);
   } catch (error) {
-    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+    return { ok: false, reason: `DNS lookup for ${target} failed: ${error?.message || error}` };
   }
   try {
     resolvedMx = await dns.promises.resolveMx(target);
@@ -389,17 +399,17 @@ export async function verifyWhoisFootprintEvidence(userId, evidence) {
 
   const mismatches = [];
   if (submittedNs.length > 0 && !sameNameSet(submittedNs, expectedNs)) {
-    mismatches.push(`name servers expected ${expectedNs.join(", ")}`);
+    mismatches.push(`The name servers you listed do not match DNS for ${target}.`);
   }
   if (submittedSoa !== undefined && submittedSoa !== null && String(submittedSoa).trim() !== "") {
     if (normalizeName(submittedSoa) !== expectedSoa) {
-      mismatches.push(`SOA primary expected ${expectedSoa}`);
+      mismatches.push(`The SOA primary you entered does not match DNS for ${target}.`);
     }
   }
   const submittedMxBool = toBoolean(submittedMx);
   if (submittedMx !== undefined && submittedMx !== null && String(submittedMx).trim() !== "") {
     if (submittedMxBool === null || submittedMxBool !== expectedMxExists) {
-      mismatches.push(`MX exists expected ${expectedMxExists ? "yes" : "no"}`);
+      mismatches.push(`The MX answer you entered does not match DNS for ${target}.`);
     }
   }
 

@@ -107,7 +107,39 @@ describe("progressService", () => {
       nameServers: ["ns1.wrong.example"],
     });
     expect(result.ok).toBe(false);
-    expect(result.reason).toContain("hera.ns.cloudflare.com");
+    expect(result.reason).toContain("do not match DNS");
+  }, 15000);
+
+  it("fails whois when SOA is missing", async () => {
+    const result = await verifyWhoisFootprintEvidence("user-1", {
+      target: "example.com",
+      nameServers: ["hera.ns.cloudflare.com", "elliott.ns.cloudflare.com"],
+      mxExists: "yes",
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("Enter the SOA primary name server");
+  }, 15000);
+
+  it("fails whois when SOA is wrong and names the expected primary", async () => {
+    const result = await verifyWhoisFootprintEvidence("user-1", {
+      target: "example.com",
+      nameServers: ["hera.ns.cloudflare.com", "elliott.ns.cloudflare.com"],
+      soaPrimary: "ns1.wrong.example",
+      mxExists: "yes",
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain("does not match DNS");
+    expect(result.expectedSoaPrimary).toBe("elliott.ns.cloudflare.com");
+  }, 15000);
+
+  it("passes whois when all three answers are correct", async () => {
+    const result = await verifyWhoisFootprintEvidence("user-1", {
+      target: "example.com",
+      nameServers: ["hera.ns.cloudflare.com", "elliott.ns.cloudflare.com"],
+      soaPrimary: "elliott.ns.cloudflare.com",
+      mxExists: "yes",
+    });
+    expect(result.ok).toBe(true);
   }, 15000);
 
   it("rejects port-check evidence without a scanId", async () => {
