@@ -1,7 +1,7 @@
 import { buildExecutiveContextBlock } from "./executiveContext.mjs";
 
 const MAX_CACHE_ITEMS = 120;
-const PROMPT_SCHEMA_VERSION = "zorvix-v14";
+const PROMPT_SCHEMA_VERSION = "zorvix-v15";
 const promptCache = new Map();
 
 const toKey = (topic, profile, roadmapDay) =>
