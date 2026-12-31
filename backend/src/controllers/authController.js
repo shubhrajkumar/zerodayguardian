@@ -578,8 +578,7 @@ export const getAuthStatus = async (req, res) => {
     const effectiveUser = dbUser || req.user;
     const verified = Boolean(effectiveUser?.emailVerified || effectiveUser?.isVerified);
     if (!verified) {
-      // Unverified accounts never get a usable session.
-      clearAuthCookies(res);
+      // An unverified session stays a session: do not clear cookies here.
       res.json({
         status: "ok",
         authenticated: false,
@@ -622,11 +621,12 @@ export const verifyAuth = async (req, res) => {
     const dbUser = await getUserById(req.user.sub).catch(() => null);
     const effectiveUser = dbUser || req.user;
     if (!(effectiveUser?.emailVerified || effectiveUser?.isVerified)) {
-      clearAuthCookies(res);
-      res.status(403).json({
-        success: false,
-        status: "error",
+      res.status(200).json({
+        success: true,
+        status: "ok",
         authenticated: false,
+        verificationRequired: true,
+        email: String(effectiveUser?.email || ""),
         code: "email_not_verified",
         error: "Please verify your email to continue",
         requestId: req.requestId || "",
