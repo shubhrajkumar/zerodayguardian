@@ -43,24 +43,73 @@ export const RANK_TABLE = [
 ];
 
 const OPSEC_CONCEPTS = [
-  /dns\s*leak/i,
-  /(encrypted\s*dns|dns\s*over\s*(https|tls)|doh|dot)/i,
-  /(quad9|cloudflare|1\.1\.1\.1|9\.9\.9\.9|resolver)/i,
-  /(iptables|firewall|ufw)/i,
-  /systemd-resolved/i,
-  /(vpn|tunnel|wireguard|openvpn)/i,
-  /ipv6/i,
-  /(leak\s*test|dnsleaktest)/i,
+  {
+    key: "dns-leak-test",
+    label: "a DNS leak test",
+    patterns: [/dns\s*leak/i, /leak\s*test/i, /dnsleaktest/i, /ipleak/i, /browserleaks/i],
+  },
+  {
+    key: "encrypted-dns",
+    label: "encrypted DNS (DoH or DoT)",
+    patterns: [/\bdoh\b/i, /\bdot\b/i, /dns\s*over\s*(https|tls)/i, /encrypted\s*(dns|resolver)/i, /secure\s*dns/i],
+  },
+  {
+    key: "named-resolver",
+    label: "a named resolver",
+    patterns: [/1\.1\.1\.1/, /9\.9\.9\.9/, /quad9/i, /cloudflare/i, /nextdns/i, /adguard/i, /opendns/i],
+  },
+  {
+    key: "firewall",
+    label: "a firewall rule",
+    patterns: [/\bufw\b/i, /iptables/i, /nftables/i, /firewalld/i, /\bpf\b/i, /firewall/i],
+  },
+  {
+    key: "systemd-resolved",
+    label: "systemd-resolved",
+    patterns: [/systemd-resolved/i, /resolved\.conf/i, /stub\s*resolver/i],
+  },
+  {
+    key: "vpn-tunnel",
+    label: "VPN or tunnel",
+    patterns: [/wireguard/i, /openvpn/i, /\bvpn\b/i, /tunnel/i, /proxy/i],
+  },
+  {
+    key: "ipv6",
+    label: "IPv6 handling",
+    patterns: [/ipv6/i],
+  },
+  {
+    key: "isolation",
+    label: "an isolated VM",
+    patterns: [/\bvm\b/i, /virtualbox/i, /vmware/i, /host-only/i, /isolated/i],
+  },
 ];
+
+export const OPSEC_REQUIRED_CONCEPTS = 3;
 
 export function gradeOpsecAnswer(answer) {
   const text = String(answer || "").trim();
-  if (!text) return false;
-  let score = 0;
-  for (const concept of OPSEC_CONCEPTS) {
-    if (concept.test(text)) score += 1;
+  const matched = [];
+  const missing = [];
+  if (text) {
+    for (const concept of OPSEC_CONCEPTS) {
+      if (concept.patterns.some((pattern) => pattern.test(text))) {
+        matched.push({ key: concept.key, label: concept.label });
+      } else {
+        missing.push({ key: concept.key, label: concept.label });
+      }
+    }
+  } else {
+    for (const concept of OPSEC_CONCEPTS) {
+      missing.push({ key: concept.key, label: concept.label });
+    }
   }
-  return score >= 3;
+  return {
+    passed: matched.length >= OPSEC_REQUIRED_CONCEPTS,
+    matched,
+    missing,
+    required: OPSEC_REQUIRED_CONCEPTS,
+  };
 }
 
 function dateOnly(value) {

@@ -27,11 +27,29 @@ describe("progressService", () => {
 
   it("accepts a correct OPSEC answer", () => {
     const answer = "Disable systemd-resolved, use Quad9 encrypted DNS over TLS, block port 53 with iptables, test for IPv6 DNS leaks.";
-    expect(gradeOpsecAnswer(answer)).toBe(true);
+    expect(gradeOpsecAnswer(answer).passed).toBe(true);
   });
 
-  it("rejects a wrong OPSEC answer", () => {
-    expect(gradeOpsecAnswer("hello world")).toBe(false);
+  it("accepts DNS leak phrasing", () => {
+    const answer = "I ran a dns leak test on ipleak.net and browserleaks, then enabled DoH with Cloudflare 1.1.1.1.";
+    expect(gradeOpsecAnswer(answer).passed).toBe(true);
+  });
+
+  it("accepts VPN and firewall phrasing", () => {
+    const answer = "Use WireGuard tunnel, ufw firewall rules, disable IPv6, and run the scan inside a VirtualBox VM.";
+    expect(gradeOpsecAnswer(answer).passed).toBe(true);
+  });
+
+  it("accepts DoT and NextDNS phrasing", () => {
+    const answer = "Set DNS over TLS with NextDNS, nftables, isolated VM, IPv6 disabled.";
+    expect(gradeOpsecAnswer(answer).passed).toBe(true);
+  });
+
+  it("rejects a vague answer and returns missing labels", () => {
+    const result = gradeOpsecAnswer("I will be careful online.");
+    expect(result.passed).toBe(false);
+    expect(result.missing.length).toBeGreaterThan(0);
+    expect(result.missing[0]).toHaveProperty("label");
   });
 
   it("ranks by xp thresholds", () => {

@@ -225,6 +225,7 @@ export default function ProgramDay1Page() {
   const { summary, refresh: refreshSummary } = useProgressSummary();
   const [vmDescription, setVmDescription] = useState("");
   const [opsecAnswer, setOpsecAnswer] = useState("");
+  const [opsecMissing, setOpsecMissing] = useState<string[]>([]);
   const [portTarget, setPortTarget] = useState("example.com");
   const [submitting, setSubmitting] = useState<string | null>(null);
 
@@ -783,14 +784,26 @@ export default function ProgramDay1Page() {
                                 className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm text-slate-200"
                                 rows={3}
                               />
+                              {opsecMissing.length > 0 && (
+                                <ul className="list-disc pl-5 text-xs text-amber-300">
+                                  {opsecMissing.map((label) => (
+                                    <li key={label}>{label}</li>
+                                  ))}
+                                </ul>
+                              )}
                               <button
                                 type="button"
                                 disabled={submitting === "task-2"}
                                 onClick={async () => {
                                   setSubmitting("task-2");
+                                  setOpsecMissing([]);
                                   try {
                                     await api.post("/api/progress/tasks/opsec-setup/complete", { answer: opsecAnswer });
                                     await refreshSummary();
+                                  } catch (error: any) {
+                                    const missing = error?.response?.data?.missing;
+                                    if (Array.isArray(missing)) setOpsecMissing(missing);
+                                    else setOpsecMissing([]);
                                   } finally {
                                     setSubmitting(null);
                                   }

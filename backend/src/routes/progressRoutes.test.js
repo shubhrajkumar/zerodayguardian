@@ -21,7 +21,7 @@ vi.mock("../services/progressService.mjs", () => ({
     { taskId: "dns-recon", dayId: "day-1", title: "DNS", xp: 15, evidenceType: "self_report", selfReported: true },
   ],
   computeSummary: vi.fn().mockResolvedValue({ xp: 20, rank: "Recruit", streak: 1, completedTasks: 1, day1: [] }),
-  gradeOpsecAnswer: vi.fn().mockReturnValue(false),
+  gradeOpsecAnswer: vi.fn().mockReturnValue({ passed: false, matched: [], missing: [{ key: "firewall", label: "a firewall rule" }], required: 3 }),
   verifyPortCheckEvidence: vi.fn().mockResolvedValue({ ok: false, reason: "missing_evidence" }),
 }));
 

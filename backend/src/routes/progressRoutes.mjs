@@ -41,11 +41,21 @@ router.post("/tasks/:taskId/complete", requireAuth, requireCsrf, async (req, res
 
     if (task.taskId === "opsec-setup") {
       evidence = body.answer ?? body.evidence ?? null;
-      if (!gradeOpsecAnswer(evidence)) {
+      const grade = gradeOpsecAnswer(evidence);
+      if (!grade || !grade.passed) {
+        const missingLabels = Array.isArray(grade?.missing)
+          ? grade.missing.map((item) => item.label)
+          : [];
+        const message =
+          missingLabels.length > 0
+            ? `Your answer needs at least three of these: ${missingLabels.join(", ")}`
+            : "Your answer needs at least three of these: a DNS leak test, encrypted DNS (DoH or DoT), a named resolver, a firewall rule, VPN or tunnel, IPv6 handling, an isolated VM";
         return res.status(400).json({
           success: false,
-          error: "OPSEC answer does not cover the required concepts",
+          error: message,
           code: "invalid_evidence",
+          missing: missingLabels,
+          message,
         });
       }
     } else if (task.taskId === "port-check") {
