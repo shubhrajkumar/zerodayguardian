@@ -124,7 +124,16 @@ export const requireAuth = (req, res, next) => {
     return;
   }
   if (req.user.emailVerified === false) {
-    sendAuthError(req, res, 403, "email_not_verified", "Please verify your email to continue");
+    res.status(403).json({
+      success: false,
+      status: "error",
+      code: "email_not_verified",
+      verificationRequired: true,
+      email: String(req.user.email || ""),
+      error: "Please verify your email to continue",
+      message: "Please verify your email to continue",
+      requestId: req.requestId || "",
+    });
     return;
   }
   next();
@@ -147,3 +156,5 @@ export const requireRole = (...roles) => (req, res, next) => {
   }
   sendAuthError(req, res, 403, "rbac_forbidden", "Forbidden");
 };
+
+export const requireVerified = requireAuth;
