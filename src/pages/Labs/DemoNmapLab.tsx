@@ -162,7 +162,6 @@ export default function DemoNmapLab() {
     const target = normaliseTarget(raw);
     const lines: string[] = [
       `$ zdg-portcheck --tcp-connect ${target}`,
-      "  Scanning target, establishing uplink...",
     ];
     setTerminalLines([...lines]);
 
@@ -614,8 +613,8 @@ export default function DemoNmapLab() {
               Ready to Go Deeper?
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              This was just one lab. Unlock 60 missions, AI mentorship, and a
-              complete cyber security learning system.
+              That was one lab. The 60-day program has 15 days written in full and every day listed,
+              and Day 1 is open to read. No account needed to read any of it.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -650,11 +649,11 @@ export default function DemoNmapLab() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => navigate("/demo/roadmap")}
+              onClick={() => navigate("/program")}
               className="inline-flex min-h-[36px] items-center justify-center gap-2 rounded-lg border border-white/8 bg-white/[0.03] px-3 py-1.5 text-[11px] text-slate-400 transition-colors hover:border-cyan-400/30 hover:text-cyan-300"
             >
               <Terminal className="h-3 w-3" />
-              View Full 60-Mission Roadmap
+              Read the 60-day program
             </button>
           </div>
         </div>
