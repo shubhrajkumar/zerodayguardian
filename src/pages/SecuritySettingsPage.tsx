@@ -4,17 +4,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useReferralRecord } from "@/hooks/useGrowthFeatures";
 import { useProgressSummary } from "@/context/ProgressSummaryContext";
-import { useGamificationSystem } from "@/lib/gamificationSystem";
-import { useZdg } from "@/context/ZdgContext";
+
 
 const SecuritySettingsPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { logout, user } = useAuth();
   const { summary: progressSummary } = useProgressSummary();
-  const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
-  const { streakCount } = useZdg();
-  const streak = streakCount > 0 ? streakCount : snapshot.streakDays;
+  const streak = progressSummary.streak;
   const { data: referral } = useReferralRecord();
   const [profile, setProfile] = useState<typeof user>(null);
   const [loading, setLoading] = useState(true);

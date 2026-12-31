@@ -111,9 +111,19 @@ export default function DashboardPage() {
   const nextRank = getNextRank(snapshot.level);
   const rankIcon = getRankIcon(snapshot.level);
 
-  // XP progress toward next rank (each rank bracket is 1000 XP)
-  const xpInLevel = xp % 1000;
-  const xpPercent = (xpInLevel / 10).toFixed(1); // 0-100%
+  const rankLadder =
+    progressSummary.rankTable || progressSummary.ranks || progressSummary.rankLadder || [];
+  const nextRankEntry =
+    rankLadder.find((entry) => entry.min > xp) ||
+    rankLadder[rankLadder.length - 1] ||
+    { name: rankLabel, min: xp };
+  const nextRankTarget = nextRankEntry.min > xp ? nextRankEntry.min : xp;
+  const remainingToNextRank = Math.max(0, nextRankTarget - xp);
+  const nextRankTitle = nextRankEntry.name;
+
+  // XP progress toward next rank, driven by the API rank table.
+  const xpPercent =
+    nextRankTarget > 0 ? ((xp / nextRankTarget) * 100).toFixed(1) : "0.0"; // 0-100%
 
   const telemetryStats = [
     { label: "Total XP", value: xp.toLocaleString(), icon: <TrendingUp className="h-5 w-5" />, color: "from-cyan-500 to-blue-600" },
@@ -391,7 +401,7 @@ export default function DashboardPage() {
                   0 XP
                 </text>
                 <text x="268" y="14" fontSize="8" fontFamily="'JetBrains Mono', monospace" fill="rgba(100, 116, 139, 0.6)" textAnchor="end">
-                  1,000 XP
+                  {nextRankTarget} XP
                 </text>
 
                 {/* Center percentage label */}
@@ -430,7 +440,10 @@ export default function DashboardPage() {
               </svg>
 
               <p className="font-mono text-[10px] text-slate-500 mt-2">
-                {xpInLevel} / 1,000 XP toward {nextRank?.title || "MAX"}
+                {xp} / {nextRankTarget} XP toward {nextRankTitle}
+              </p>
+              <p className="font-mono text-[10px] text-slate-500 mt-1">
+                {remainingToNextRank} XP to next level
               </p>
             </div>
           </motion.div>
@@ -509,7 +522,7 @@ export default function DashboardPage() {
               <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Operator Progress</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 mb-4">
-              <XPBar snapshot={snapshot} />
+              <XPBar currentXP={xp} level={1} xpToNextLevel={remainingToNextRank} />
               <StreakCounter snapshot={snapshot} />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">

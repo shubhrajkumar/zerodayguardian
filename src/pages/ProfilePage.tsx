@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, Flame, Zap, Settings, LogOut } from "lucide-react";
+import { ArrowLeft, Flame, Zap, Settings, LogOut } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import { useAuth } from "@/context/AuthContext";
 import { useProgressSummary } from "@/context/ProgressSummaryContext";
@@ -39,7 +39,15 @@ export default function ProfilePage() {
   const streak = progressSummary.streak;
   const rankLabel = progressSummary.rank;
   const rankIcon = getRankIcon(snapshot.level);
-  const labsCompleted = 0;
+
+  const rankLadder =
+    progressSummary.rankTable || progressSummary.ranks || progressSummary.rankLadder || [];
+  const nextRankEntry =
+    rankLadder.find((entry) => entry.min > xp) ||
+    rankLadder[rankLadder.length - 1] ||
+    { name: rankLabel, min: xp };
+  const nextRankTarget = nextRankEntry.min > xp ? nextRankEntry.min : xp;
+  const remainingToNextRank = Math.max(0, nextRankTarget - xp);
 
   useEffect(() => {
     let mounted = true;
@@ -50,9 +58,8 @@ export default function ProfilePage() {
   const stats = useMemo(() => [
     { label: "XP", value: xp.toLocaleString(), icon: <Zap className="h-4 w-4" />, color: "var(--theme-accent-blue)" },
     { label: "Rank", value: rankLabel, icon: <span className="text-base">{rankIcon}</span>, color: "var(--theme-accent-purple)" },
-    { label: "Labs", value: labsCompleted.toString(), icon: <BookOpen className="h-4 w-4" />, color: "var(--theme-accent-green)" },
     { label: "Streak", value: `${streak}d`, icon: <Flame className="h-4 w-4" />, color: "var(--theme-accent-orange)" },
-  ], [xp, rankLabel, labsCompleted, streak]);
+  ], [xp, rankLabel, streak]);
 
   const recentActivity: ActivityItem[] = useMemo(() => {
     const items: ActivityItem[] = [];
@@ -161,8 +168,8 @@ export default function ProfilePage() {
 
         {/* XP & Streak */}
         <div className="grid gap-4 sm:grid-cols-2 animate-fade-in-up" style={{ animationDelay: "100ms" }}>
-          <XPBar snapshot={snapshot} />
-          <StreakCounter snapshot={snapshot} />
+          <XPBar snapshot={snapshot} currentXP={xp} xpToNextLevel={remainingToNextRank} />
+          <StreakCounter currentStreak={streak} longestStreak={streak} />
         </div>
 
         {/* Badges */}

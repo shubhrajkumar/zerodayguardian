@@ -13,12 +13,20 @@ export type ProgressTask = {
   completedAt: string | null;
 };
 
+export type ProgressRank = {
+  name: string;
+  min: number;
+};
+
 export type ProgressSummary = {
   xp: number;
   rank: string;
   streak: number;
   completedTasks: number;
   day1: ProgressTask[];
+  rankTable?: ProgressRank[];
+  ranks?: ProgressRank[];
+  rankLadder?: ProgressRank[];
 };
 
 type ProgressSummaryContextValue = {
@@ -33,6 +41,9 @@ const EMPTY_SUMMARY: ProgressSummary = {
   streak: 0,
   completedTasks: 0,
   day1: [],
+  rankTable: [],
+  ranks: [],
+  rankLadder: [],
 };
 
 const ProgressSummaryContext = createContext<ProgressSummaryContextValue | null>(null);

@@ -175,5 +175,8 @@ export async function computeSummary(userId) {
     streak,
     completedTasks: completions.length,
     day1,
+    rankTable: RANK_TABLE,
+    ranks: RANK_TABLE,
+    rankLadder: RANK_TABLE,
   };
 }
