@@ -53,6 +53,107 @@ type LiveResourceEntry = {
   track: string;
 };
 
+// Public, account-free references. /resources is linked in the main nav, so a
+// signed-out visitor must land on something real, not a sign-in wall. Every URL
+// here was checked to resolve before shipping; the account-synced layer (your
+// courses, paths and missions) still needs a session.
+const PUBLIC_REFERENCES: LiveResourceEntry[] = [
+  {
+    id: "ref-owasp-top10",
+    category: "Threat references",
+    title: "OWASP Top 10",
+    format: "Reference",
+    useCase: "Start every web-security decision here: the ten risk classes with examples of what each one looks like in real code.",
+    whyHighValue: "It is the shared vocabulary auditors, reviewers and attackers use, so knowing it lets you read any security report without translating.",
+    linkLabel: "Open the OWASP Top 10",
+    url: "https://owasp.org/www-project-top-ten/",
+    track: "Web security",
+  },
+  {
+    id: "ref-attack",
+    category: "Threat references",
+    title: "MITRE ATT&CK",
+    format: "Knowledge base",
+    useCase: "Map an observed behaviour to the tactic and technique it belongs to, then look up what detection covers it.",
+    whyHighValue: "It turns a vague incident story into named techniques you can defend against and test for, which is how detection work is scoped in practice.",
+    linkLabel: "Open ATT&CK",
+    url: "https://attack.mitre.org/",
+    track: "Threat modelling",
+  },
+  {
+    id: "ref-cisa-kev",
+    category: "Threat references",
+    title: "CISA Known Exploited Vulnerabilities",
+    format: "Live catalogue",
+    useCase: "Check whether a CVE is being exploited in the wild before you argue about priority.",
+    whyHighValue: "Exploited-in-the-wild is the one signal that outranks a severity score, and this is the list that settles that question.",
+    linkLabel: "Open the KEV catalogue",
+    url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    track: "Vulnerability triage",
+  },
+  {
+    id: "ref-nvd",
+    category: "Threat references",
+    title: "NIST National Vulnerability Database",
+    format: "CVE records",
+    useCase: "Look up the authoritative record for a CVE: affected versions, CVSS scoring and reference links.",
+    whyHighValue: "It is the source the rest of the industry quotes, so checking it directly stops you repeating a vendor summary that has drifted.",
+    linkLabel: "Search the NVD",
+    url: "https://nvd.nist.gov/",
+    track: "Vulnerability triage",
+  },
+  {
+    id: "ref-portswigger",
+    category: "Practice ranges",
+    title: "PortSwigger Web Security Academy",
+    format: "Free labs",
+    useCase: "Practise a specific web flaw in a lab built for it, in the same browser you already use.",
+    whyHighValue: "Reading about injection does not survive contact with a real parameter; these labs make the flaw happen to you once, which is when it sticks.",
+    linkLabel: "Open the Academy",
+    url: "https://portswigger.net/web-security",
+    track: "Hands-on web",
+  },
+  {
+    id: "ref-juice-shop",
+    category: "Practice ranges",
+    title: "OWASP Juice Shop",
+    format: "Deliberately insecure app",
+    useCase: "Run a whole vulnerable application locally and work the full chain from recon to exploitation.",
+    whyHighValue: "It is the closest thing to practising on a real target without breaking a law or someone else's system.",
+    linkLabel: "Get Juice Shop",
+    url: "https://owasp.org/www-project-juice-shop/",
+    track: "Hands-on web",
+  },
+  {
+    id: "ref-sigma",
+    category: "Detection and hardening",
+    title: "SigmaHQ detection rules",
+    format: "Rule repository",
+    useCase: "Read how a detection for a known technique is actually written, then adapt one to your own logs.",
+    whyHighValue: "Detection is where security work becomes measurable, and reading real rules teaches you faster than any explanation of what a rule should do.",
+    linkLabel: "Browse Sigma rules",
+    url: "https://github.com/SigmaHQ/sigma",
+    track: "Detection engineering",
+  },
+  {
+    id: "ref-cis",
+    category: "Detection and hardening",
+    title: "CIS Benchmarks",
+    format: "Hardening guides",
+    useCase: "Take the concrete hardening steps for an operating system or service you actually run.",
+    whyHighValue: "Most real incidents are a missing baseline setting, not a clever exploit; these are the settings, written as checks you can apply.",
+    linkLabel: "Open CIS Benchmarks",
+    url: "https://www.cisecurity.org/cis-benchmarks",
+    track: "Hardening",
+  },
+];
+
+const publicGroups = PUBLIC_REFERENCES.reduce<Record<string, LiveResourceEntry[]>>((accumulator, entry) => {
+  accumulator[entry.category] = accumulator[entry.category] || [];
+  accumulator[entry.category].push(entry);
+  return accumulator;
+}, {});
+
 const ResourcesPage = () => {
   const { authState, isAuthenticated } = useAuth();
   const [courses, setCourses] = useState<CourseItem[]>([]);
@@ -192,10 +293,10 @@ const ResourcesPage = () => {
               Live references for <span className="brand-gradient-text-animated">actual workflow decisions</span>
             </>
           }
-          description="This resource layer now derives from the live backend catalog: active learning paths, synced courses, and program missions that push you back into practice quickly."
+          description={isAuthenticated ? "Your resource layer derives from the live backend catalog: active learning paths, synced courses, and program missions that push you back into practice quickly." : "Public references for the work you are actually doing, plus the account layer that syncs your courses, paths and missions once you sign in."}
           pills={[
-            `${resourceLibrary.length} live entries`,
-            isAuthenticated ? "Synced to account" : "Sign in to sync",
+            isAuthenticated ? `${resourceLibrary.length} live entries` : `${PUBLIC_REFERENCES.length} public references`,
+            isAuthenticated ? "Synced to account" : "No account needed",
             "Program-linked",
             "Practice-ready",
           ]}
@@ -211,23 +312,68 @@ const ResourcesPage = () => {
         <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
           <GlassCard className="rounded-[28px] p-6">
             <p className="text-[11px] uppercase tracking-[0.22em] text-cyan-100/85">High-value collection</p>
-            <h2 className="mt-2 text-2xl font-black text-[var(--theme-text)]">Curated by live workflow state</h2>
+            <h2 className="mt-2 text-2xl font-black text-[var(--theme-text)]">
+              {isAuthenticated ? "Curated by live workflow state" : "Curated references, no account needed"}
+            </h2>
             <div className="mt-5 grid gap-5">
               {loading ? (
                 Array.from({ length: 3 }).map((_, index) => (
                   <div key={`resource-skeleton-${index}`} className="skeleton-block min-h-[220px] rounded-2xl" />
                 ))
               ) : !isAuthenticated ? (
-                <div className="rounded-2xl border border-cyan-300/12 bg-black/20 p-5">
-                  <p className="text-sm font-semibold text-[var(--theme-text)]">Sign in to unlock your live resource library</p>
-                  <p className="mt-2 text-sm text-slate-300/82">
-                    Resources now come from your real course, learning-path, and mission feeds, so we wait for an authenticated session before syncing them.
-                  </p>
-                  <Link to="/auth" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-100">
-                    Open sign in
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                </div>
+                Object.entries(publicGroups).map(([category, items]) => (
+                  <div key={`public-${category}`} className="rounded-2xl border border-cyan-300/12 bg-black/20 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.18em] text-cyan-100/60">{category}</p>
+                        <h3 className="mt-2 text-lg font-bold text-[var(--theme-text)]">
+                          {items.length} public reference{items.length === 1 ? "" : "s"}
+                        </h3>
+                      </div>
+                      <span className="rounded-full border border-cyan-300/16 bg-white/[0.03] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-cyan-100/85">
+                        No account needed
+                      </span>
+                    </div>
+                    <div className="mt-4 grid gap-4">
+                      {items.map((resource) => (
+                        <a
+                          key={resource.id}
+                          href={resource.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="rounded-2xl border border-cyan-300/16 bg-black/25 p-5 transition hover:border-cyan-300/30 hover:bg-cyan-500/10"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <p className="text-[11px] uppercase tracking-[0.18em] text-cyan-100/60">{resource.track}</p>
+                              <h4 className="mt-2 text-xl font-bold text-[var(--theme-text)]">{resource.title}</h4>
+                            </div>
+                            <span className="rounded-full border border-cyan-300/16 bg-white/[0.03] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-cyan-100/85">
+                              {resource.format}
+                            </span>
+                          </div>
+                          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-xl border border-cyan-300/10 bg-white/[0.03] p-3">
+                              <p className="text-xs text-cyan-100/55">Use case</p>
+                              <p className="mt-2 text-sm text-slate-300/82">{resource.useCase}</p>
+                            </div>
+                            <div className="rounded-xl border border-cyan-300/10 bg-white/[0.03] p-3">
+                              <p className="text-xs text-cyan-100/55">Why this matters</p>
+                              <p className="mt-2 text-sm text-slate-300/82">{resource.whyHighValue}</p>
+                            </div>
+                          </div>
+                          <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-100">
+                            {resource.linkLabel}
+                            <ArrowUpRight className="h-4 w-4" />
+                          </p>
+                        </a>
+                      ))}
+                    </div>
+                    <p className="mt-4 text-xs text-slate-400/80">
+                      Sign in to add your own synced layer on top of these: the courses, learning paths and program missions on your account.
+                    </p>
+                  </div>
+                ))
               ) : apiError ? (
                 <div className="rounded-2xl border border-amber-300/15 bg-[var(--theme-surface)] p-5 text-center">
                   <p className="text-sm font-semibold text-[var(--theme-text)]">Content unavailable</p>

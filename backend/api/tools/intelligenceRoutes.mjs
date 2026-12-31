@@ -71,6 +71,9 @@ import { getAdaptiveExperience } from "../../src/services/adaptiveExperienceServ
 import { getAdaptiveAiSynthesis } from "../../src/services/adaptiveAiSynthesisService.mjs";
 
 const router = Router();
+// Read-only news and blog feed: public, because /blog is a public page and the
+// feed carries no user data. Everything else on this router stays session-gated.
+const publicRouter = Router();
 const dashboardCache = new TtlCache({ ttlMs: 5000, maxEntries: 200 });
 const newsCache = new TtlCache({ ttlMs: 30000, maxEntries: 32 });
 const webscanCache = new TtlCache({ ttlMs: 60000, maxEntries: 100 });
@@ -739,7 +742,7 @@ router.post("/tools/webscan/report", requireAuth, validateBody(webScanSchema), a
   }
 });
 
-router.get("/news", validateQuery(newsQuerySchema), async (req, res, next) => {
+publicRouter.get("/news", validateQuery(newsQuerySchema), async (req, res, next) => {
   try {
     if (req.validatedQuery.refresh) {
       newsCache.clear();
@@ -762,7 +765,7 @@ router.get("/news", validateQuery(newsQuerySchema), async (req, res, next) => {
   }
 });
 
-router.get("/blog/posts", validateQuery(blogQuerySchema), async (req, res, next) => {
+publicRouter.get("/blog/posts", validateQuery(blogQuerySchema), async (req, res, next) => {
   try {
     const feed = await getNewsFeed({
       category: req.validatedQuery.category,
@@ -808,7 +811,7 @@ router.post("/news/refresh", requireRole("admin"), async (_req, res, next) => {
   }
 });
 
-router.get("/news/stream", async (req, res) => {
+publicRouter.get("/news/stream", async (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Connection", "keep-alive");
@@ -876,4 +879,5 @@ router.post("/community/vote", validateBody(threadVoteSchema), async (req, res, 
   }
 });
 
+export { publicRouter as publicIntelligenceRouter };
 export default router;
