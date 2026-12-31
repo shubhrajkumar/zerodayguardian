@@ -811,8 +811,8 @@ const LearnPage = () => {
                 onClick={() => navigate("/program")}
                 className="cyber-btn terminal-font mt-6 rounded-2xl text-sm"
               >
-                <ArrowRight className="h-4 w-4" />
                 Open 60-Day Program
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
