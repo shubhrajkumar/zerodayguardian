@@ -642,17 +642,18 @@ export const authenticateGoogleUser = async ({ idToken }) => {
   const payload = ticket.getPayload();
   const googleId = String(payload?.sub || "").trim();
   const email = normalizeEmail(payload?.email || "");
-  const emailVerified = payload?.email_verified === true;
+  const tokenEmailVerified = payload?.email_verified === true;
   const displayName = normalizeName(payload?.name || payload?.given_name || email.split("@")[0] || "Google User");
   const avatarUrl = normalizeUrl(payload?.picture || "");
 
   if (!googleId || !email) throw createError("Google identity is incomplete", 401, "google_identity_invalid");
-  if (!emailVerified) throw createError("Google email is not verified", 403, "google_email_not_verified");
 
   const users = getCollection(USERS);
   const timestamp = now();
   let user = hydrateUser(await users.findOne({ googleId }));
   if (!user) user = await findUserByEmailRecord(users, email);
+
+  const emailVerified = tokenEmailVerified || Boolean(user?.emailVerified || user?.isVerified);
 
   if (user) {
     const updates = {
@@ -663,13 +664,15 @@ export const authenticateGoogleUser = async ({ idToken }) => {
       }),
       googleId,
       authProvider: "google",
-      emailVerified: true,
-      emailVerifiedAt: user.emailVerifiedAt || timestamp,
+      emailVerified,
+      isVerified: emailVerified || Boolean(user?.isVerified),
+      ...(emailVerified && !user.emailVerifiedAt ? { emailVerifiedAt: timestamp } : {}),
       lastLoginAt: timestamp,
       updatedAt: timestamp,
     };
     await users.updateOne({ _id: user._id }, { $set: updates });
-    return sanitizeUser({ ...user, ...updates });
+    const nextUser = sanitizeUser({ ...user, ...updates });
+    return emailVerified ? nextUser : { ...nextUser, verificationRequired: true };
   }
 
   const document = {
@@ -681,8 +684,9 @@ export const authenticateGoogleUser = async ({ idToken }) => {
     role: "user",
     authProvider: "google",
     googleId,
-    emailVerified: true,
-    emailVerifiedAt: timestamp,
+    emailVerified: tokenEmailVerified,
+    isVerified: tokenEmailVerified,
+    ...(tokenEmailVerified ? { emailVerifiedAt: timestamp } : {}),
     onboardingCompleted: false,
     lastLoginAt: timestamp,
     createdAt: timestamp,
@@ -690,7 +694,8 @@ export const authenticateGoogleUser = async ({ idToken }) => {
   };
 
   const result = await users.insertOne(document);
-  return sanitizeUser({ ...document, _id: result.insertedId });
+  const nextUser = sanitizeUser({ ...document, _id: result.insertedId });
+  return tokenEmailVerified ? nextUser : { ...nextUser, verificationRequired: true };
 };
 
 export const buildGoogleOauthRedirectUrl = ({ state = "" } = {}) => {

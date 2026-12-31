@@ -312,6 +312,17 @@ export const googleLogin = async (req, res) => {
       });
     }
     const user = await authenticateGoogleUser({ idToken: req.validatedBody?.credential });
+    if (user?.verificationRequired) {
+      clearAuthCookies(res);
+      res.json({
+        status: "ok",
+        verificationRequired: true,
+        email: toPublicUser(user)?.email || "",
+        user: toPublicUser(user),
+        message: "Please verify your email to continue.",
+      });
+      return;
+    }
     const { accessToken, refreshToken } = await setAuthCookies(res, user, { rememberMe: true });
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
     res.json({ status: "ok", user: toPublicUser(user), accessToken, refreshToken });
@@ -407,6 +418,12 @@ export const googleOauthCallback = async (req, res) => {
     }
 
     const user = await authenticateGoogleCode({ code });
+    if (user?.verificationRequired) {
+      const verifyBase = resolveAppRedirect("/verify-email", "/verify-email");
+      const target = appendQueryParam(verifyBase, "email", String(user.email || ""));
+      res.redirect(target);
+      return;
+    }
     await setAuthCookies(res, user, { rememberMe: true });
     await safeRecordAuthSuccess({ req, identifier: user.email, userId: user._id?.toString?.() || "" });
     const successBase = state
