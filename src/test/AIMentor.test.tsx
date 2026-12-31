@@ -75,6 +75,27 @@ vi.mock("@/components/Zorvix", () => ({
   ),
 }));
 
+vi.mock("@/context/ProgressSummaryContext", () => ({
+  useProgressSummary: () => ({
+    summary: {
+      xp: 1500,
+      rank: "Operator",
+      streak: 5,
+      activeDays: 12,
+      activeDayCount: 12,
+      daysActive: 12,
+      completedTasks: 1,
+      day1: [],
+      day2: [],
+      rankTable: [],
+      ranks: [],
+      rankLadder: [],
+    },
+    loading: false,
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock("@/data/missionCatalog", () => ({
   getMission: (day: number) => {
     if (day === 1) return { number: 1, title: "Recon Initiation", focus: "Reconnaissance", xp: 100, difficulty: "beginner", label: "Mission 01: Recon Initiation", objective: "", estimatedMinutes: 15, prerequisite: 0, description: "" };

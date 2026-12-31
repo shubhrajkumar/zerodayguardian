@@ -1710,8 +1710,10 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${!online ? "bg-slate-500" : backendHealth?.status && backendHealth.status !== "ok" ? "bg-amber-500" : "bg-[#00ff88]"}`} />
-                <span className="text-sm font-semibold text-[var(--theme-text)]">{ZORVIX_NAME}</span>
-                <span className="text-[10px] font-medium text-cyan-400/70 font-mono hidden sm:inline">{MENTOR_LABEL}</span>
+                <div className="flex min-w-0 flex-col items-start gap-0.5">
+                  <span className="text-sm font-semibold text-[var(--theme-text)]">{ZORVIX_NAME}</span>
+                  <span className="text-[10px] font-medium text-cyan-400/70 font-mono hidden sm:inline">{MENTOR_LABEL}</span>
+                </div>
                 {activeTopic ? (
                   <span className="max-w-[42vw] truncate rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] sm:max-w-[240px]">
                     {activeTopic.title}
@@ -1756,7 +1758,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                   </div>
                 </div>
               ) : (
-                <div className="mx-auto flex w-full max-w-[840px] flex-col gap-3 sm:gap-4">
+                <div className="mx-auto flex w-full max-w-full flex-col gap-3 sm:gap-4">
                   {visibleMessages.map((message) => {
                     const isAssistant = message.role === "assistant";
                     const isPendingAssistant = isAssistant && isStreaming && !message.content.trim();
@@ -1796,7 +1798,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
 
             {/* Composer — reused in both modes */}
             <div className="border-t border-[var(--theme-border)] bg-[var(--theme-bg)]/98 px-2.5 py-2.5 backdrop-blur sm:px-4 sm:py-3">
-              <div className="mx-auto flex w-full max-w-[840px] flex-col gap-2">
+              <div className="mx-auto flex w-full max-w-full flex-col gap-2">
                 {lastFailure?.error ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-amber-500/20 bg-amber-950/30 px-3 py-2.5 text-xs text-amber-100 sm:text-sm">
                     <div className="min-w-0 flex-1">
@@ -1883,8 +1885,10 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
               <Bot className="h-4 w-4" />
             </span>
             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${!online ? "bg-slate-500" : backendHealth?.status && backendHealth.status !== "ok" ? "bg-amber-500" : "bg-[#00ff88]"}`} />
-            <span className="text-sm font-semibold text-[var(--theme-text)]">{ZORVIX_NAME}</span>
-            <span className="text-[10px] font-medium text-cyan-400/70 font-mono hidden sm:inline">{MENTOR_LABEL}</span>
+            <div className="flex min-w-0 flex-col items-start gap-0.5">
+              <span className="text-sm font-semibold text-[var(--theme-text)]">{ZORVIX_NAME}</span>
+              <span className="text-[10px] font-medium text-cyan-400/70 font-mono hidden sm:inline">{MENTOR_LABEL}</span>
+            </div>
             {activeTopic ? (
               <span className="max-w-[200px] truncate rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 text-[10px] font-medium text-[var(--theme-text-muted)]">
                 {activeTopic.title}

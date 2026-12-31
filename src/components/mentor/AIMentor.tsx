@@ -23,6 +23,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import Zorvix from "@/components/Zorvix";
 import { useAuth } from "@/context/AuthContext";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import {
   useGamificationSystem,
@@ -583,7 +584,8 @@ const DailyRecommendationsPanel = ({ recommendations, completedDays, onNavigate 
 export default function AIMentor() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { totalPoints = 0, completedDays = 0, streak = 0, nextMissionHook } = useMissionSystem();
+  const { completedDays = 0, nextMissionHook } = useMissionSystem();
+  const { summary: progressSummary } = useProgressSummary();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
   const [activeTab, setActiveTab] = useState<MentorTab>("chat");
   const [showMobileTabs, setShowMobileTabs] = useState(false);
@@ -796,7 +798,7 @@ export default function AIMentor() {
         <div className="flex items-center justify-between text-[10px] text-slate-500">
           <span className="flex items-center gap-1">
             <Zap className="h-3 w-3 text-amber-400/70" />
-            {totalPoints} XP
+            {progressSummary.xp} XP
           </span>
           <span className="flex items-center gap-1">
             <Target className="h-3 w-3 text-cyan-400/70" />
@@ -804,7 +806,7 @@ export default function AIMentor() {
           </span>
           <span className="flex items-center gap-1">
             <TrendingUp className="h-3 w-3 text-emerald-400/70" />
-            {streak}d Streak
+            {progressSummary.streak}d Streak
           </span>
         </div>
       </footer>
