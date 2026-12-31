@@ -28,9 +28,9 @@ const BlogCard: React.FC<BlogCardProps> = ({ post }) => {
       WebkitBoxOrient: "vertical",
       overflow: "hidden",
     } as React.CSSProperties);
-  const cleanTitle = cleanFeedSummary(post.title);
-  const cleanExcerpt = cleanFeedSummary(post.excerpt);
-  const cleanCategory = decodeHtmlEntities(post.category);
+  const cleanTitle = decodeHtmlEntities(cleanFeedSummary(post.title)).replace(/<[^>]*>/g, " ").trim();
+  const cleanExcerpt = decodeHtmlEntities(cleanFeedSummary(post.excerpt)).replace(/<[^>]*>/g, " ").trim();
+  const cleanCategory = decodeHtmlEntities(decodeHtmlEntities(post.category)).replace(/<[^>]*>/g, " ").trim();
   const cleanDate = decodeHtmlEntities(post.date);
   const cleanReadTime = post.readTime ? decodeHtmlEntities(post.readTime) : "";
   const card = (

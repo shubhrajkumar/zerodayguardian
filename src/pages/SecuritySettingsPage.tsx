@@ -55,7 +55,7 @@ const SecuritySettingsPage = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-lg border border-rose-300/40 px-4 py-2 text-sm text-rose-100 hover:bg-rose-500/10"
+            className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm text-[var(--theme-text)] hover:bg-rose-500/10"
           >
             Logout
           </button>
