@@ -22,7 +22,7 @@ import { errorHandler } from "./middleware/errorHandler.mjs";
 import neurobotRoutes from "../api/ai/neurobotRoutes.mjs";
 import authRoutes from "../api/auth/authRoutes.mjs";
 import missionRoutes from "../api/mission/missionRoutes.mjs";
-import intelligenceRoutes from "../api/tools/intelligenceRoutes.mjs";
+import intelligenceRoutes, { publicIntelligenceRouter } from "../api/tools/intelligenceRoutes.mjs";
 import adaptiveRoutes from "./routes/adaptiveRoutes.js";
 import notificationRoutes from "../api/notifications/notificationRoutes.mjs";
 import scanRoutes from "../api/scans/scanRoutes.mjs";
@@ -726,6 +726,9 @@ export const createApp = () => {
   app.use("/api/neurobot/chat", chatRateLimit, chatAbuseDetection);
   app.use("/api/neurobot", requireCsrf, requireAuth, neurobotRateLimit, neurobotRoutes);
   app.use("/api/files", requireCsrf, requireAuth, fileUploadRateLimit, fileRoutes);
+  // The news and blog feeds are public, read-only content for the public /blog page:
+  // no user data, cached and rate-limited. Every other intelligence route stays gated.
+  app.use("/api/intelligence", intelligenceRateLimit, publicIntelligenceRouter);
   app.use("/api/intelligence", requireCsrf, requireAuth, intelligenceRateLimit, intelligenceRoutes);
   app.use("/pyapi", requireCsrf, osintRateLimit, pyApiCompatRoutes);
   app.use("/api", (req, res) => {
