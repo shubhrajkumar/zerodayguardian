@@ -193,6 +193,14 @@ export default function AuthPage() {
           email: normalizedEmail,
           password,
         });
+        // A rejected sign-in can come back resolved rather than thrown (the
+        // api client retries through its refresh path), so a missing token has
+        // to be treated as a failure here. Without this the page silently
+        // returned to an empty form and never told the user what went wrong.
+        if (!payload?.data?.accessToken || !payload?.data?.user) {
+          setError(payload?.data?.message || "Sign in failed. Check your email and password.");
+          return;
+        }
         if (payload.data.verificationRequired) {
           showToast(payload.data.message || "Please verify your email to continue.", "info");
           navigate("/verify-email", {

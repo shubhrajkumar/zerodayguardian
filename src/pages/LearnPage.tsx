@@ -512,7 +512,7 @@ const LearnPage = () => {
                 </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4 sm:col-span-3 xl:col-span-2">
-                <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">AI Recommendation</p>
+                <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">Recommended next</p>
                 {!isAuthenticated ? (
                   <>
                     <p className="mt-3 text-base font-semibold text-white">Sign in for recommendations</p>
@@ -523,10 +523,10 @@ const LearnPage = () => {
                 ) : (
                   <>
                     <p className="mt-3 text-base font-semibold text-white">
-                      {highlightedRecommendation?.title || (learningReady ? "The platform will adapt as you complete more labs." : "Loading your recommendations...")}
+                      {highlightedRecommendation?.title || (learningReady ? "Pick a course below to get a recommendation." : "Loading your learning feed...")}
                     </p>
                     <p className="mt-2 text-sm leading-6 text-slate-300/85">
-                      {highlightedRecommendation?.reason || (learningReady ? "Search a track, enroll, and move straight into guided practice with less friction." : "We are reading your progress from the backend.")}
+                      {highlightedRecommendation?.reason || (learningReady ? "Based on the track you are on and what you have completed." : "Loading the course catalog.")}
                     </p>
                   </>
                 )}

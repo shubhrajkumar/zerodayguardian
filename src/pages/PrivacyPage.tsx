@@ -33,7 +33,7 @@ const PrivacyPage = () => {
             <h1 className="mt-4 glow-text">Privacy Command</h1>
             <p className="mt-4 max-w-3xl text-base leading-7 text-slate-300">
               ZeroDay Guardian is built for real cyber growth. This privacy layer explains what operational data we use,
-              why we use it, and how we protect it while you deploy labs, missions, and AI-guided workflows.
+              why we use it, and how we protect it while you work through courses, labs and missions.
             </p>
           </div>
 
