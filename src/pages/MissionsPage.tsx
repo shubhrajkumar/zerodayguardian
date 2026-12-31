@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlayCircle, CheckCircle, Clock, Zap, Trophy } from "lucide-react";
+import { PlayCircle, Clock, Zap, Trophy } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import { useAuth } from "@/context/AuthContext";
-import { useGamificationSystem, type GamifiedMission, type MissionScope } from "@/lib/gamificationSystem";
+import { useGamificationSystem, type GamifiedMission } from "@/lib/gamificationSystem";
 
 type Tab = "daily" | "weekly";
 
 export default function MissionsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { snapshot, completeMission, loading } = useGamificationSystem(user?.id, user?.name || undefined);
+  const { snapshot, loading } = useGamificationSystem(user?.id, user?.name || undefined);
   const [activeTab, setActiveTab] = useState<Tab>("daily");
-  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const missions = useMemo(
     () => (activeTab === "daily" ? snapshot.dailyMissions : snapshot.weeklyMissions),
@@ -41,18 +40,6 @@ export default function MissionsPage() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const handleComplete = async (scope: MissionScope, missionId: string) => {
-    if (completingId) return;
-    setCompletingId(missionId);
-    try {
-      await completeMission(scope, missionId);
-    } catch {
-      // error handled by hook
-    } finally {
-      setCompletingId(null);
-    }
-  };
 
   return (
     <div className="container mx-auto px-4 py-6 md:py-10 page-shell">
@@ -139,8 +126,6 @@ export default function MissionsPage() {
                 key={mission.id}
                 mission={mission}
                 index={i}
-                isCompleting={completingId === mission.id}
-                onComplete={() => handleComplete(mission.scope, mission.id)}
                 onNavigate={() => navigate(mission.route)}
               />
             ))}
@@ -174,34 +159,12 @@ export default function MissionsPage() {
 function MissionCard({
   mission,
   index,
-  isCompleting,
-  onComplete,
   onNavigate,
 }: {
   mission: GamifiedMission;
   index: number;
-  isCompleting: boolean;
-  onComplete: () => void;
   onNavigate: () => void;
 }) {
-  const [justCompleted, setJustCompleted] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
-
-  const handleComplete = async () => {
-    await onComplete();
-    if (!mission.completed) {
-      setJustCompleted(true);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => setJustCompleted(false), 2000);
-    }
-  };
-
   return (
     <GlassCard
       className="p-5 transition-all duration-300 animate-fade-in-up"
@@ -209,9 +172,7 @@ function MissionCard({
         animationDelay: `${index * 80}ms`,
         borderColor: mission.completed
           ? "color-mix(in srgb, var(--theme-accent-green) 30%, transparent)"
-          : justCompleted
-            ? "color-mix(in srgb, var(--theme-accent-blue) 50%, transparent)"
-            : undefined,
+          : undefined,
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -259,24 +220,9 @@ function MissionCard({
               Start
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleComplete}
-            disabled={mission.completed || isCompleting}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{
-              backgroundColor: mission.completed ? "color-mix(in srgb, var(--theme-accent-green) 15%, transparent)" : "var(--theme-accent-blue)",
-              color: mission.completed ? "var(--theme-accent-green)" : "var(--theme-bg)",
-            }}
-          >
-            {mission.completed ? (
-              <><CheckCircle className="h-3.5 w-3.5" /> Done</>
-            ) : isCompleting ? (
-              "Claiming..."
-            ) : (
-              "Claim XP"
-            )}
-          </button>
+          <span className="text-[10px] font-medium" style={{ color: "var(--theme-text-dim)" }}>
+            {mission.completed ? "Completed" : "Complete the mission to earn XP"}
+          </span>
         </div>
       </div>
     </GlassCard>
