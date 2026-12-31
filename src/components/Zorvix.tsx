@@ -160,6 +160,11 @@ interface ChatbotHealthResponse {
   summary?: string;
   retryAfterSec?: number;
   generatedAt?: string;
+  paths?: { groq?: { ready?: boolean; reason?: string }; neurobot?: { ready?: boolean; reason?: string } };
+  groq?: { ready?: boolean; reason?: string };
+  neurobot_path?: { ready?: boolean; reason?: string };
+  groq_ready?: boolean;
+  neurobot_ready?: boolean;
 }
 
 interface ChatAttachmentPayload {
@@ -838,7 +843,13 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
     if (isStreaming) return "Streaming";
     if (!online) return "Offline";
     if (!backendHealth) return null;
+    const groqReady = backendHealth.groq_ready ?? backendHealth.paths?.groq?.ready ?? backendHealth.llm_ready;
     if (backendHealth.status === "down") return "Degraded";
+    if (!groqReady) {
+      const reason = (backendHealth.groq?.reason || backendHealth.paths?.groq?.reason || backendHealth.reason || "").toLowerCase();
+      if (reason.includes("rate")) return "Rate limited";
+      return "Degraded";
+    }
     if (backendHealth.status === "degraded" && !backendHealth.fallback_ready) return "Degraded";
     return "Online";
   }, [backendHealth, isStreaming, online]);
