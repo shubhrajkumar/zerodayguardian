@@ -41,6 +41,7 @@ import productUserRoutes from "../api/users/productUserRoutes.mjs";
 import platformRoutes from "./routes/platformRoutes.mjs";
 import pyApiCompatRoutes from "./routes/pyApiCompatRoutes.mjs";
 import zorvixAiRoutes from "./routes/zorvix.routes.js";
+import { checkGroqReadiness } from "./controllers/zorvixAI.controller.js";
 import complianceRoutes from "./routes/complianceRoutes.js";
 import portScanRoutes, { demoRouter as portScanDemoRoutes } from "./routes/portScanRoutes.js";
 import subdomainRoutes from "./routes/subdomainRoutes.js";
@@ -231,41 +232,39 @@ const readChatbotLlmHealth = async () => {
   if (chatbotHealthProbeInFlight) return chatbotHealthProbeInFlight;
 
   chatbotHealthProbeInFlight = (async () => {
+    // Keep the neurobot provider-chain diagnostics, but they no longer decide
+    // status/model/llm_ready/reason. The chat path uses Groq, so readiness is
+    // determined by a Groq probe (see checkGroqReadiness).
+    let diagnostics = null;
     try {
-      const diagnostics = await runAiSelfDiagnosis({ timeoutMs: CHATBOT_HEALTH_TIMEOUT_MS });
-      const payload = {
-        ready: diagnostics.rootCause?.ok === true,
-        rootCause: String(diagnostics.rootCause?.code || (diagnostics.rootCause?.ok ? "none" : "unknown")),
-        provider: String(diagnostics.rootCause?.provider || ""),
-        retryAfterSec: Number(diagnostics.rootCause?.retryAfterSec || 0) || 0,
-        fallbackReady: ["fallback_provider_ready", "degraded_primary_recoverable"].includes(
-          String(diagnostics.rootCause?.code || "")
-        ),
-        generatedAt: String(diagnostics.generatedAt || new Date().toISOString()),
-      };
-      chatbotHealthCache = {
-        expiresAt: Date.now() + CHATBOT_HEALTH_CACHE_MS,
-        payload,
-      };
-      return payload;
+      diagnostics = await runAiSelfDiagnosis({ timeoutMs: CHATBOT_HEALTH_TIMEOUT_MS });
     } catch {
-      const payload = {
-        ready: false,
-        rootCause: "health_probe_failed",
-        provider: "",
-        retryAfterSec: 0,
-        fallbackReady: false,
-        generatedAt: new Date().toISOString(),
-      };
-      chatbotHealthCache = {
-        expiresAt: Date.now() + CHATBOT_HEALTH_CACHE_MS,
-        payload,
-      };
-      return payload;
-    } finally {
-      chatbotHealthProbeInFlight = null;
+      diagnostics = null;
     }
-  })();
+    let groqResult = { ok: false, reason: "groq_probe_failed" };
+    try {
+      groqResult = await checkGroqReadiness();
+    } catch {
+      groqResult = { ok: false, reason: "groq_probe_failed" };
+    }
+    const groqReady = groqResult?.ok === true;
+    const payload = {
+      ready: groqReady,
+      rootCause: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed"),
+      provider: groqReady ? "groq" : "",
+      retryAfterSec: 0,
+      fallbackReady: false,
+      generatedAt: String(diagnostics?.generatedAt || new Date().toISOString()),
+      neurobot: diagnostics,
+    };
+    chatbotHealthCache = {
+      expiresAt: Date.now() + CHATBOT_HEALTH_CACHE_MS,
+      payload,
+    };
+    return payload;
+  })().finally(() => {
+    chatbotHealthProbeInFlight = null;
+  });
 
   return chatbotHealthProbeInFlight;
 };
@@ -527,6 +526,7 @@ export const createApp = () => {
       summary,
       retryAfterSec: llmHealth.retryAfterSec,
       generatedAt: llmHealth.generatedAt,
+      neurobot: llmHealth.neurobot,
     });
   });
   app.get("/api/ping", (req, res) => {

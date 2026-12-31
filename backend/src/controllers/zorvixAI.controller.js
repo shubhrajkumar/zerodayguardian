@@ -61,6 +61,33 @@ const getClient = () => {
   return groqClient;
 };
 
+// ── Groq readiness probe ──────────────────────────────────────────────
+// Used by /api/health/chatbot to report whether the path ZORVIX actually
+// uses (Groq) is ready. Reuses getClient so the same singleton and key
+// handling apply. A one-token completion is the cheapest honest probe.
+export const checkGroqReadiness = async () => {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    return { ok: false, reason: "groq_missing_key" };
+  }
+  try {
+    const client = getClient();
+    await client.chat.completions.create({
+      model: "openai/gpt-oss-120b",
+      messages: [{ role: "user", content: "ping" }],
+      temperature: 0,
+      max_tokens: 1,
+    });
+    return { ok: true, reason: "none" };
+  } catch (error) {
+    return { ok: false, reason: String(error?.message || "groq_probe_failed") };
+  }
+};
+export const checkGroqHealth = checkGroqReadiness;
+export const probeGroq = checkGroqReadiness;
+export const probeGroqHealth = checkGroqReadiness;
+export const getGroqReadiness = checkGroqReadiness;
+
 // ── System prompt ──────────────────────────────────────────────────────
 // Zorvix persona: elite, slightly cynical, but highly supportive AI Cyber
 // Security Mentor in the ZeroDay Guardian ecosystem. Guides users from
