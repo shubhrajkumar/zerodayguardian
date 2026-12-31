@@ -270,7 +270,7 @@ const readChatbotLlmHealth = async () => {
         groq: { ready: groqReady, reason: groqReady ? "none" : String(groqResult?.reason || "groq_probe_failed"), route: "/api/ai/zorvix" },
         neurobot: {
           ready: neurobotReady,
-          reason: String(diagnostics?.rootCause?.code || diagnostics?.rootCause || "local_fallback_available"),
+          reason: neurobotReady ? "none" : String(diagnostics?.rootCause?.code || diagnostics?.rootCause || "local_fallback_available"),
           route: "/api/neurobot/chat and /api/neurobot/chat/stream",
           providerOrder: neurobotProviderOrder,
           lastAnsweredProvider,

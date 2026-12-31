@@ -741,9 +741,8 @@ env.configuredProviders = [
   ...(env.hasOllamaBackup ? ["ollama_backup"] : []),
 ];
 env.activeProviderOrder = uniqueList([
-  ...[env.primaryProvider, env.fallbackProvider].filter((provider) => env.configuredProviders.includes(provider)),
   ...env.providerPriority.filter((provider) => env.configuredProviders.includes(provider)),
-  ...env.configuredProviders,
+  ...env.configuredProviders.filter((provider) => !env.providerPriority.includes(provider)),
 ]);
 
 const openrouterEnabled = env.llmMode === "openrouter" && env.hasOpenRouter;
