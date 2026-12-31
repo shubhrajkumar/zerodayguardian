@@ -952,3 +952,151 @@ img:not([width]):not([height]) {
 body[data-consent-banner="open"] .zorvix-launcher {
   display: none;
 }
+
+/* ── Light theme: accent contrast ──
+   The accent shades in this palette (emerald-400, amber-300, cyan-300, rose-400
+   …) are picked to glow on a near-black surface. On the white light-mode
+   surface they measure 1.3–2.0:1, so highlights read as invisible text rather
+   than as emphasis. In light mode each hue is remapped to a shade of the same
+   hue that clears 4.5:1 on white. Every rule is scoped to [data-theme="light"],
+   so dark mode is untouched; .theme-keep-dark subtrees, which stay dark in both
+   themes, are restored at the end of the block. */
+
+[data-theme="light"] :is(
+  [class*="text-emerald-2"], [class*="text-emerald-3"], [class*="text-emerald-4"], [class*="text-emerald-5"],
+  [class*="text-green-3"], [class*="text-green-4"], [class*="text-teal-3"], [class*="text-teal-4"]
+) {
+  color: #047857 !important;
+}
+
+[data-theme="light"] :is(
+  [class*="text-cyan-2"], [class*="text-cyan-3"], [class*="text-cyan-4"], [class*="text-cyan-5"], [class*="text-cyan-6"],
+  [class*="text-sky-3"], [class*="text-sky-4"], [class*="text-teal-5"]
+) {
+  color: #0e7490 !important;
+}
+
+[data-theme="light"] :is(
+  [class*="text-blue-2"], [class*="text-blue-3"], [class*="text-blue-4"], [class*="text-blue-5"],
+  [class*="text-indigo-3"], [class*="text-indigo-4"]
+) {
+  color: #1d4ed8 !important;
+}
+
+[data-theme="light"] :is(
+  [class*="text-amber-2"], [class*="text-amber-3"], [class*="text-amber-4"], [class*="text-amber-5"],
+  [class*="text-yellow-3"], [class*="text-yellow-4"], [class*="text-orange-3"], [class*="text-orange-4"]
+) {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] :is(
+  [class*="text-rose-2"], [class*="text-rose-3"], [class*="text-rose-4"], [class*="text-rose-5"],
+  [class*="text-red-3"], [class*="text-red-4"], [class*="text-red-5"]
+) {
+  color: #be123c !important;
+}
+
+[data-theme="light"] :is(
+  [class*="text-purple-2"], [class*="text-purple-3"], [class*="text-purple-4"], [class*="text-purple-5"],
+  [class*="text-violet-3"], [class*="text-violet-4"], [class*="text-fuchsia-3"], [class*="text-fuchsia-4"]
+) {
+  color: #6d28d9 !important;
+}
+
+/* Dark accent chips (bg-emerald-900/90 and friends) become light tints in light
+   mode, so the darker text above lands on a surface it can be read against. */
+[data-theme="light"] :is(
+  [class*="bg-emerald-8"], [class*="bg-emerald-9"],
+  [class*="bg-green-8"], [class*="bg-green-9"]
+) {
+  background-color: rgba(4, 120, 87, 0.12) !important;
+}
+
+[data-theme="light"] :is(
+  [class*="bg-cyan-8"], [class*="bg-cyan-9"],
+  [class*="bg-sky-8"], [class*="bg-sky-9"],
+  [class*="bg-blue-8"], [class*="bg-blue-9"]
+) {
+  background-color: rgba(14, 116, 144, 0.12) !important;
+}
+
+[data-theme="light"] :is(
+  [class*="bg-amber-8"], [class*="bg-amber-9"],
+  [class*="bg-orange-8"], [class*="bg-orange-9"]
+) {
+  background-color: rgba(180, 83, 9, 0.12) !important;
+}
+
+[data-theme="light"] :is(
+  [class*="bg-rose-8"], [class*="bg-rose-9"],
+  [class*="bg-red-8"], [class*="bg-red-9"]
+) {
+  background-color: rgba(190, 18, 60, 0.12) !important;
+}
+
+[data-theme="light"] :is(
+  [class*="bg-purple-8"], [class*="bg-purple-9"],
+  [class*="bg-violet-8"], [class*="bg-violet-9"]
+) {
+  background-color: rgba(109, 40, 217, 0.12) !important;
+}
+
+/* Surfaces that deliberately stay dark in both themes keep their glow accents. */
+[data-theme="light"] .theme-keep-dark :is(
+  [class*="text-emerald-2"], [class*="text-emerald-3"], [class*="text-emerald-4"], [class*="text-emerald-5"]
+) { color: #34d399 !important; }
+
+[data-theme="light"] .theme-keep-dark :is(
+  [class*="text-cyan-2"], [class*="text-cyan-3"], [class*="text-cyan-4"], [class*="text-cyan-5"]
+) { color: #22d3ee !important; }
+
+[data-theme="light"] .theme-keep-dark :is(
+  [class*="text-amber-2"], [class*="text-amber-3"], [class*="text-amber-4"]
+) { color: #fbbf24 !important; }
+
+[data-theme="light"] .theme-keep-dark :is(
+  [class*="text-rose-2"], [class*="text-rose-3"], [class*="text-rose-4"]
+) { color: #fb7185 !important; }
+
+[data-theme="light"] .theme-keep-dark :is(
+  [class*="text-purple-2"], [class*="text-purple-3"], [class*="text-purple-4"], [class*="text-violet-3"], [class*="text-violet-4"]
+) { color: #c4b5fd !important; }
+
+/* ── Light theme: shared accent tokens ──
+   index.html sets pre-hydration defaults for --theme-accent-blue and
+   --theme-accent-green as neon cyan/green. They are used as link colours in
+   the footer, where neon on white measures 1.7:1. The sector and roadmap
+   accents below are consumed by inline styles (SECTOR_COLORS on /program,
+   TRACK_STYLES on /roadmap), which CSS class remapping cannot reach, so the
+   colours are exposed as variables that flip with the theme. */
+:root {
+  --sector-emerald: #34d399;
+  --sector-cyan: #22d3ee;
+  --sector-purple: #a78bfa;
+  --sector-amber: #fbbf24;
+  --sector-rose: #fb7185;
+  --rm-cyan: #00f0ff;
+  --rm-green: #00ff88;
+  --rm-purple: #a124ff;
+}
+
+[data-theme="light"] {
+  --theme-accent-blue: #0e7490;
+  --theme-accent-green: #047857;
+
+  --sector-emerald: #047857;
+  --sector-cyan: #0e7490;
+  --sector-purple: #6d28d9;
+  --sector-amber: #b45309;
+  --sector-rose: #be123c;
+  --rm-cyan: #0e7490;
+  --rm-green: #047857;
+  --rm-purple: #6d28d9;
+}
+
+[data-theme="light"] .shell-command-chip {
+  color: #0e7490;
+  background: rgba(14, 116, 144, 0.10);
+  border-color: rgba(14, 116, 144, 0.22);
+}

@@ -51,11 +51,11 @@ const SECTORS: SectorDef[] = [
 ];
 
 const SECTOR_COLORS: Record<string, { border: string; bg: string; text: string; glow: string; badge: string; bar: string; barBg: string; barText: string; barShadow: string }> = {
-  emerald: { border: "border-emerald-500/30", bg: "bg-emerald-500/8", text: "text-emerald-300", glow: "rgba(52,211,153,0.35)", badge: "bg-emerald-500/12 text-emerald-300", bar: "rgba(52,211,153,0.8)", barBg: "rgba(52,211,153,0.3)", barText: "rgb(52,211,153)", barShadow: "rgba(52,211,153,0.4)" },
-  cyan: { border: "border-cyan-500/30", bg: "bg-cyan-500/8", text: "text-cyan-300", glow: "rgba(34,211,238,0.35)", badge: "bg-cyan-500/12 text-cyan-300", bar: "rgba(34,211,238,0.8)", barBg: "rgba(34,211,238,0.3)", barText: "rgb(34,211,238)", barShadow: "rgba(34,211,238,0.4)" },
-  purple: { border: "border-purple-500/30", bg: "bg-purple-500/8", text: "text-purple-300", glow: "rgba(167,139,250,0.35)", badge: "bg-purple-500/12 text-purple-300", bar: "rgba(167,139,250,0.8)", barBg: "rgba(167,139,250,0.3)", barText: "rgb(167,139,250)", barShadow: "rgba(167,139,250,0.4)" },
-  amber: { border: "border-amber-500/30", bg: "bg-amber-500/8", text: "text-amber-300", glow: "rgba(251,191,36,0.35)", badge: "bg-amber-500/12 text-amber-300", bar: "rgba(251,191,36,0.8)", barBg: "rgba(251,191,36,0.3)", barText: "rgb(251,191,36)", barShadow: "rgba(251,191,36,0.4)" },
-  rose: { border: "border-rose-500/30", bg: "bg-rose-500/8", text: "text-rose-300", glow: "rgba(251,113,133,0.35)", badge: "bg-rose-500/12 text-rose-300", bar: "rgba(251,113,133,0.8)", barBg: "rgba(251,113,133,0.3)", barText: "rgb(251,113,133)", barShadow: "rgba(251,113,133,0.4)" },
+  emerald: { border: "border-emerald-500/30", bg: "bg-emerald-500/8", text: "text-emerald-300", glow: "rgba(52,211,153,0.35)", badge: "bg-emerald-500/12 text-emerald-300", bar: "rgba(52,211,153,0.8)", barBg: "rgba(52,211,153,0.3)", barText: "var(--sector-emerald)", barShadow: "rgba(52,211,153,0.4)" },
+  cyan: { border: "border-cyan-500/30", bg: "bg-cyan-500/8", text: "text-cyan-300", glow: "rgba(34,211,238,0.35)", badge: "bg-cyan-500/12 text-cyan-300", bar: "rgba(34,211,238,0.8)", barBg: "rgba(34,211,238,0.3)", barText: "var(--sector-cyan)", barShadow: "rgba(34,211,238,0.4)" },
+  purple: { border: "border-purple-500/30", bg: "bg-purple-500/8", text: "text-purple-300", glow: "rgba(167,139,250,0.35)", badge: "bg-purple-500/12 text-purple-300", bar: "rgba(167,139,250,0.8)", barBg: "rgba(167,139,250,0.3)", barText: "var(--sector-purple)", barShadow: "rgba(167,139,250,0.4)" },
+  amber: { border: "border-amber-500/30", bg: "bg-amber-500/8", text: "text-amber-300", glow: "rgba(251,191,36,0.35)", badge: "bg-amber-500/12 text-amber-300", bar: "rgba(251,191,36,0.8)", barBg: "rgba(251,191,36,0.3)", barText: "var(--sector-amber)", barShadow: "rgba(251,191,36,0.4)" },
+  rose: { border: "border-rose-500/30", bg: "bg-rose-500/8", text: "text-rose-300", glow: "rgba(251,113,133,0.35)", badge: "bg-rose-500/12 text-rose-300", bar: "rgba(251,113,133,0.8)", barBg: "rgba(251,113,133,0.3)", barText: "var(--sector-rose)", barShadow: "rgba(251,113,133,0.4)" },
 };
 
 // ── Fallback Generator ──
