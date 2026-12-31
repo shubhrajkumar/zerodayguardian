@@ -522,8 +522,32 @@ interface OnboardingCeremonyProps {
 
 export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyProps) {
   const { operatorName, setOperatorName, completeCeremony, skipCeremony } = useOnboarding();
-  const [step, setStep] = useState<CeremonyStep>("boot");
-  const [operatorNameFinal, setOperatorNameFinal] = useState("");
+  const [step, setStep] = useState<CeremonyStep>(() => {
+    try {
+      const saved = localStorage.getItem("zdg_onboarding_step");
+      if (saved === "boot" || saved === "identity" || saved === "rank" || saved === "zorvix" || saved === "briefing") {
+        return saved as CeremonyStep;
+      }
+    } catch {
+      // ignore
+    }
+    return "boot";
+  });
+  const [operatorNameFinal, setOperatorNameFinal] = useState(() => {
+    try {
+      return localStorage.getItem("zdg_onboarding_callsign") || "";
+    } catch {
+      return "";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("zdg_onboarding_step", step);
+    } catch {
+      // ignore
+    }
+  }, [step]);
 
   const goToNext = useCallback(() => {
     switch (step) {
@@ -541,6 +565,12 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
         break;
       case "briefing":
         // Final — ceremony is complete
+        try {
+          localStorage.removeItem("zdg_onboarding_step");
+          localStorage.removeItem("zdg_onboarding_callsign");
+        } catch {
+          // ignore
+        }
         completeCeremony(operatorNameFinal || operatorName);
         onComplete?.();
         break;
@@ -550,10 +580,21 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
   const handleIdentityComplete = useCallback((name: string) => {
     setOperatorNameFinal(name);
     setOperatorName(name);
+    try {
+      localStorage.setItem("zdg_onboarding_callsign", name);
+    } catch {
+      // ignore
+    }
     setStep("rank");
   }, [setOperatorName]);
 
   const handleSkip = useCallback(() => {
+    try {
+      localStorage.removeItem("zdg_onboarding_step");
+      localStorage.removeItem("zdg_onboarding_callsign");
+    } catch {
+      // ignore
+    }
     skipCeremony();
     onComplete?.();
   }, [skipCeremony, onComplete]);
