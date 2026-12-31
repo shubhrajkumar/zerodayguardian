@@ -180,10 +180,11 @@ describe("chatWithZorvix", () => {
     await chatWithZorvix(req, res);
 
     // getClient() throws status:500 → catch block routes to 502 (upstream_error)
-    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        code: "upstream_error",
+        offline: true,
+        offlineReason: "upstream_error",
       })
     );
     expect(mockChatCompletionsCreate).not.toHaveBeenCalled();
@@ -268,9 +269,9 @@ describe("chatWithZorvix", () => {
 
     await chatWithZorvix(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "upstream_error" })
+      expect.objectContaining({ offline: true, offlineReason: "upstream_error" })
     );
   });
 
@@ -289,9 +290,9 @@ describe("chatWithZorvix", () => {
 
     await chatWithZorvix(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "network_error" })
+      expect.objectContaining({ offline: true, offlineReason: "network_error" })
     );
   });
 
@@ -309,9 +310,9 @@ describe("chatWithZorvix", () => {
 
     await chatWithZorvix(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "empty_response" })
+      expect.objectContaining({ offline: true, offlineReason: "empty_response" })
     );
   });
 
