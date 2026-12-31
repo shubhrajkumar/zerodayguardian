@@ -440,6 +440,7 @@ const ZorvixIntro = ({ onComplete }: { onComplete: () => void }) => {
 /** Step 5: Mission Briefing — final redirect */
 const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
   const navigate = useNavigate();
+  const { completeCeremony } = useOnboarding();
 
   const briefingLines = [
     { icon: Terminal, text: "Day 1: Foundational Reconnaissance & OPSEC Setup", desc: "Environment setup, OPSEC verification, and passive DNS", color: "text-cyan-400" },
@@ -447,7 +448,17 @@ const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
     { icon: Shield, text: "Command Center", desc: "Monitor your progress", color: "text-purple-400" },
   ];
 
-  const handleEnter = () => navigate("/program/day/1", { replace: true });
+  const handleEnter = () => {
+    try {
+      localStorage.removeItem("zdg_onboarding_step");
+      localStorage.removeItem("zdg_onboarding_callsign");
+      localStorage.setItem("zdg_onboarding_done", "true");
+    } catch {
+      // ignore
+    }
+    completeCeremony(operatorName || "Operator");
+    navigate("/program/day/1", { replace: true });
+  };
 
   useEffect(() => {
     // no auto-redirect; the visitor chooses when to enter
@@ -524,6 +535,7 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
   const { operatorName, setOperatorName, completeCeremony, skipCeremony } = useOnboarding();
   const [step, setStep] = useState<CeremonyStep>(() => {
     try {
+      if (localStorage.getItem("zdg_onboarding_done") === "true") return "boot";
       const saved = localStorage.getItem("zdg_onboarding_step");
       if (saved === "boot" || saved === "identity" || saved === "rank" || saved === "zorvix" || saved === "briefing") {
         return saved as CeremonyStep;
@@ -543,6 +555,7 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
 
   useEffect(() => {
     try {
+      if (localStorage.getItem("zdg_onboarding_done") === "true") return;
       localStorage.setItem("zdg_onboarding_step", step);
     } catch {
       // ignore
@@ -614,6 +627,15 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
     zorvix: 4,
     briefing: 5,
   };
+
+  // Once commissioning is complete, never render the ceremony again.
+  let onboardingComplete = false;
+  try {
+    onboardingComplete = localStorage.getItem("zdg_onboarding_done") === "true";
+  } catch {
+    onboardingComplete = false;
+  }
+  if (onboardingComplete) return null;
 
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col bg-[#050508] overflow-hidden">
