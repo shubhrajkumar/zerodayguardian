@@ -242,7 +242,6 @@ const LessonBody = ({ body }: { body: string }) => {
           <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">
             Section {current} of {sections.length}
           </p>
-          <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">{progress}%</p>
         </div>
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/8">
           <div
