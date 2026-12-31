@@ -72,7 +72,6 @@ const BlogDetail = lazy(() => import("./pages/BlogDetail"));
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
 const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const MissionsPage = lazy(() => import("./pages/MissionsPage"));
-const RoadmapPage = lazy(() => import("./pages/RoadmapPage"));
 const LabPage = lazy(() => import("./pages/LabPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -163,13 +162,13 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/labs", "/labs/demo-nmap"],
     title: "Interactive Cyber Labs | ZeroDay Guardian",
-    description: "Explore hands-on cybersecurity labs including the free Nmap port scanner demo. Experience ZeroDay Guardian's interactive learning environment.",
-    keywords: "cyber labs, nmap demo, free scan lab, cybersecurity labs, hands-on security",
+    description: "Explore hands-on cybersecurity labs including a free TCP port check against 23 common ports. No account needed.",
+    keywords: "cyber labs, free port scan, tcp port check, cybersecurity labs, hands-on security",
   },
   {
     patterns: ["/demo/assessment", "/demo/roadmap", "/roadmap"],
-    title: "60-Day Cyber Roadmap | ZeroDay Guardian",
-    description: "Follow a structured 60-day cybersecurity learning path — from recon fundamentals to binary exploitation. Track your progress and unlock each day.",
+    title: "The 60-Day Program | ZeroDay Guardian",
+    description: "The 60-day ZeroDay Guardian program: every day's title and objective, Day 1 readable in full, and honest status for the days still being written.",
     keywords: "cybersecurity roadmap, 60-day plan, ethical hacking path, cyber learning journey",
   },
   {
@@ -391,12 +390,18 @@ const RouteBoundary = ({ children }: { children: ReactNode }) => {
 };
 
 // ── Route Definitions ──
-type AppPageComponent = LazyExoticComponent<ComponentType<object>>;
+type AppPageComponent = LazyExoticComponent<ComponentType<object>> | ComponentType<object>;
 type AppRouteDefinition = {
   path: string;
   component: AppPageComponent;
   requiresAuth?: boolean;
 };
+
+// /roadmap published a second, contradicting syllabus for the same 60 days
+// (three phases of twenty, with topic lists the program does not teach). The
+// program page is the one that tells the truth, so /roadmap sends visitors
+// there. The topics it used to show are kept in docs/roadmap-topics.md.
+const RoadmapRedirect = () => <Navigate to="/program" replace />;
 
 const appRoutes: AppRouteDefinition[] = [
   { path: "/", component: IndexPage },
@@ -407,7 +412,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/program", component: ProgramPage },
   { path: "/program/day/1", component: ProgramDay1Page, requiresAuth: true },
   { path: "/program/day/:day", component: ProgramLabPage, requiresAuth: true },
-  { path: "/roadmap", component: RoadmapPage },
+  { path: "/roadmap", component: RoadmapRedirect },
   { path: "/blog", component: BlogPage },
   { path: "/blog/:slug", component: BlogDetail },
   { path: "/resources", component: ResourcesPage },

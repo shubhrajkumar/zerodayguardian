@@ -557,7 +557,7 @@ export default function DemoAssessmentPage() {
           <h3 className="text-sm font-semibold text-white">Recommended First Steps</h3>
           <div className="mt-4 space-y-3">
             {[
-              { icon: Terminal, text: "Complete the free Nmap demo lab — it's the same first mission our registered users start with" },
+              { icon: Terminal, text: "Run the free TCP port check on a host you own — Day 1 of the program itself is environment setup, OPSEC verification and passive DNS" },
               { icon: Target, text: `Follow the ${path.title} path — ${result.skillLevel === "beginner" ? "start with Recon Initiation" : result.skillLevel === "intermediate" ? "skip ahead to Web Attack Surface Discovery" : "begin with advanced exploitation missions"}` },
               { icon: Eye, text: "Create a free account to unlock all 60 missions, AI mentorship, and full sandbox access" },
             ].map((step) => (
