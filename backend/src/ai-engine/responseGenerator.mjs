@@ -137,51 +137,11 @@ const deriveLocalActionSteps = ({ request = "", modules = [] }) => {
 };
 
 export const buildLocalFallbackReply = ({ payload = {}, modules = [] } = {}) => {
-  const request = trimText(lastUserMessage(payload.messages || []), 320);
-  const topic = trimText(payload.topic?.title || "", 120);
-  const findings = uniqueItems(
-    modules
-      .flatMap((module) => listFromSummary(module?.summary))
-      .map((line) => trimText(line, 180))
-  ).slice(0, 5);
-  const actionSteps = deriveLocalActionSteps({ request, modules });
-
-  const intro = request
-    ? "The live provider is unavailable, so this answer uses local workspace context only."
-    : "The live provider is unavailable, so this answer uses local workspace context only.";
-
-  const contextLines = [
-    topic ? `- Active topic: ${topic}` : "",
-    request ? `- Request focus: ${request}` : "",
-    !findings.length ? "- Local modules did not return a specialized match, so this response is based on the active prompt context." : "",
-  ].filter(Boolean);
-
-  const raw = [
-    "ZORVIX Local Fallback",
-    "",
-    intro,
-    "",
-    "Current context",
-    ...contextLines,
-    "",
-    "Operational signals",
-    ...(findings.length ? findings.map((item) => `- ${item}`) : ["- No verified module findings were available for this request."]),
-    "",
-    "Next Action",
-    actionSteps[0] ? `- ${actionSteps[0]}` : "- Clarify the exact outcome you want before acting.",
-    "",
-    "Validation",
-    actionSteps[1] ? `- ${actionSteps[1]}` : "- Confirm the decision against the strongest available evidence.",
-    "",
-    "Follow-through",
-    ...(actionSteps.slice(2).length ? actionSteps.slice(2).map((item) => `- ${item}`) : ["- Ask for a narrower follow-up if you want a more precise fallback answer."]),
-  ]
-    .filter(Boolean)
-    .join("\n")
-    .trim();
-  return formatAssistantResponse({ text: raw, mode: payload.aiRoute?.mode || "operator" });
+  return formatAssistantResponse({
+    text: "The Zorvix mentor cannot reach the AI model right now. Please try again in a moment. Next step: retry your request after a short wait.",
+    mode: "general",
+  });
 };
-
 export const normalizeAssistantReply = (text = "", fallbackText = "", mode = "general") => {
   const cleaned = String(text || "").replace(/\0/g, "").trim();
   if (cleaned) return formatAssistantResponse({ text: cleaned, mode, variantSeed: cleaned.slice(0, 120) });

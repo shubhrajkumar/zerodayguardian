@@ -466,44 +466,8 @@ const buildLlmFailureState = (error = null) => {
   };
 };
 const buildEmergencyAssistantReply = (message = "", topic = null, llmError = null) => {
-  const clean = String(message || "").trim();
-  const topicTitle = String(topic?.title || "").trim();
-  const topicHint = topicTitle ? `Mission context: ${topicTitle}.` : "";
-  if (llmError) {
-    return formatAssistantResponse({
-      text: [
-        llmError.title || "ZORVIX recovery mode",
-        clean ? "Your request reached ZORVIX." : "The request reached ZORVIX.",
-        topicHint,
-        "Next action",
-        `- ${llmError.detail || "The live provider is unavailable right now."}`,
-        "Validation",
-        `- ${llmError.retryHint || "Retry in a moment."}`,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      mode: "general",
-    });
-  }
-  if (!clean) {
-    return formatAssistantResponse({
-      text: ["Temporary issue", "- Zorvix could not reach the AI service.", "- Please retry in a moment."].join("\n"),
-      mode: "general",
-    });
-  }
   return formatAssistantResponse({
-    text: [
-      "ZORVIX recovery mode",
-      "Your request was received.",
-      topicHint,
-      "Next action",
-      "- The live provider is temporarily unavailable, so a full answer could not be generated.",
-      "Validation",
-      "- Retry in a moment.",
-      "- If this keeps happening, check provider connectivity, API key settings, and quota status.",
-    ]
-      .filter(Boolean)
-      .join("\n"),
+    text: "The Zorvix mentor cannot reach the AI model right now. Please try again in a moment. Next step: retry your request after a short wait.",
     mode: "general",
   });
 };
