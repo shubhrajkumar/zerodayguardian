@@ -395,6 +395,7 @@ export const prepareAiRequest = async (payload = {}) => {
     payload: {
       ...payload,
       messages: payload.messages || [],
+      providerMessages: patchedMessages,
       aiRoute,
       attachmentAnalysis,
     },
