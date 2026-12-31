@@ -547,7 +547,7 @@ const LearnPage = () => {
             </div>
             {filteredTracks.length > 0 ? (
               <div className="cyber-badge">
-                {filteredTracks.length} tracks visible
+                {filteredTracks.length} {filteredTracks.length === 1 ? "track" : "tracks"} visible
               </div>
             ) : learningReady ? (
               <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/8 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-300/80">

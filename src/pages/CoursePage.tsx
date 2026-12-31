@@ -4,7 +4,7 @@
  * Reads GET /api/courses/:slug. Degrades honestly: a course whose lessons have
  * no written body yet says so instead of rendering empty sections.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { apiGetJson } from "@/lib/apiClient";
@@ -48,11 +48,215 @@ type CourseDetail = {
   modules?: CourseModule[];
 };
 
-const paragraphs = (body: string) =>
-  String(body || "")
+const PARAGRAPH_TARGET_CHARS = 350;
+
+type LessonBlock =
+  | { kind: "heading"; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "code"; lines: string[] };
+
+// Split an over-long paragraph at sentence boundaries so a lesson reads as short
+// paragraphs instead of one wall of text. Never cuts mid-sentence.
+const splitParagraph = (text: string): string[] => {
+  if (text.length <= PARAGRAPH_TARGET_CHARS) return [text];
+  const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [text];
+  const chunks: string[] = [];
+  let current = "";
+  for (const sentence of sentences) {
+    const next = `${current}${sentence}`;
+    if (current.trim() && next.trim().length > PARAGRAPH_TARGET_CHARS) {
+      chunks.push(current.trim());
+      current = sentence;
+    } else {
+      current = next;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks.length > 0 ? chunks : [text];
+};
+
+const toBlocks = (body: string): LessonBlock[] => {
+  const parts = String(body || "")
+    .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
     .map((part) => part.trim())
     .filter(Boolean);
+
+  const blocks: LessonBlock[] = [];
+  for (const part of parts) {
+    const lines = part.split("\n").filter((line) => line.trim().length > 0);
+
+    if (part.startsWith("```")) {
+      blocks.push({ kind: "code", lines: lines.filter((line) => !line.startsWith("```")) });
+      continue;
+    }
+    if (lines.length > 1 && lines.every((line) => /^(?:\s{2,}|\t)\S/.test(line))) {
+      blocks.push({ kind: "code", lines: lines.map((line) => line.replace(/^(?:\s{2,}|\t)/, "")) });
+      continue;
+    }
+    if (/^#{1,6}\s+/.test(part)) {
+      blocks.push({ kind: "heading", text: part.replace(/^#{1,6}\s+/, "") });
+      continue;
+    }
+    if (lines.every((line) => /^[-*]\s+/.test(line))) {
+      blocks.push({ kind: "list", ordered: false, items: lines.map((line) => line.replace(/^[-*]\s+/, "")) });
+      continue;
+    }
+    if (lines.every((line) => /^\d+[.)]\s+/.test(line))) {
+      blocks.push({ kind: "list", ordered: true, items: lines.map((line) => line.replace(/^\d+[.)]\s+/, "")) });
+      continue;
+    }
+
+    for (const chunk of splitParagraph(part.replace(/\n/g, " "))) {
+      blocks.push({ kind: "paragraph", text: chunk });
+    }
+  }
+  return blocks;
+};
+
+// Inline **bold** and `code` only. No markdown library, no HTML injection.
+const renderInline = (text: string): ReactNode[] => {
+  const nodes: ReactNode[] = [];
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
+    const token = match[0];
+    if (token.startsWith("**")) {
+      nodes.push(
+        <strong key={`strong-${key++}`} className="font-semibold text-white">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else {
+      nodes.push(
+        <code key={`code-${key++}`} className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.85em] text-cyan-100">
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    lastIndex = match.index + token.length;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes;
+};
+
+const renderBlock = (block: LessonBlock, key: string) => {
+  if (block.kind === "heading") {
+    return (
+      <h3 key={key} className="text-base font-semibold text-white">
+        {renderInline(block.text)}
+      </h3>
+    );
+  }
+  if (block.kind === "code") {
+    return (
+      <pre
+        key={key}
+        className="overflow-x-auto rounded-xl border border-white/8 bg-black/40 p-3 font-mono text-[12px] leading-6 text-cyan-100"
+      >
+        <code>{block.lines.join("\n")}</code>
+      </pre>
+    );
+  }
+  if (block.kind === "list") {
+    const items = block.items.map((item, index) => (
+      <li key={`${key}-item-${index}`}>{renderInline(item)}</li>
+    ));
+    return block.ordered ? (
+      <ol key={key} className="list-decimal space-y-1 pl-5 text-sm leading-7 text-slate-200">
+        {items}
+      </ol>
+    ) : (
+      <ul key={key} className="list-disc space-y-1 pl-5 text-sm leading-7 text-slate-200">
+        {items}
+      </ul>
+    );
+  }
+  return (
+    <p key={key} className="text-sm leading-7 text-slate-200">
+      {renderInline(block.text)}
+    </p>
+  );
+};
+
+// Two blocks per section, with a position label and a thin progress line, so a
+// reader can see where they are in a lesson instead of facing one long scroll.
+const LessonBody = ({ body }: { body: string }) => {
+  const blocks = useMemo(() => toBlocks(body), [body]);
+  const sections = useMemo(() => {
+    const grouped: LessonBlock[][] = [];
+    for (let index = 0; index < blocks.length; index += 2) {
+      grouped.push(blocks.slice(index, index + 2));
+    }
+    return grouped.length > 0 ? grouped : [[]];
+  }, [blocks]);
+  const [activeSection, setActiveSection] = useState(1);
+  const sectionRefs = useRef<Array<HTMLElement | null>>([]);
+
+  useEffect(() => {
+    const updateActive = () => {
+      let next = 1;
+      sectionRefs.current.forEach((node, index) => {
+        if (!node) return;
+        if (node.getBoundingClientRect().top <= 160) next = index + 1;
+      });
+      setActiveSection(next);
+    };
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive);
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
+  }, [sections.length]);
+
+  const current = Math.min(activeSection, sections.length);
+  const progress = Math.round((current / sections.length) * 100);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            Section {current} of {sections.length}
+          </p>
+          <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">{progress}%</p>
+        </div>
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/8">
+          <div
+            className="h-1 rounded-full bg-emerald-400/80 transition-all duration-300"
+            style={{ width: `${Math.max(progress, 6)}%` }}
+          />
+        </div>
+      </div>
+      {sections.map((section, sectionIndex) => (
+        <section
+          key={`lesson-section-${sectionIndex}`}
+          data-section-index={sectionIndex}
+          ref={(node) => {
+            sectionRefs.current[sectionIndex] = node;
+          }}
+          className="space-y-3"
+        >
+          {sectionIndex > 0 ? (
+            <div className="flex items-center gap-3 pt-1">
+              <span className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                Section {sectionIndex + 1}
+              </span>
+              <span className="h-px flex-1 bg-white/10" />
+            </div>
+          ) : null}
+          {section.map((block, blockIndex) => renderBlock(block, `s${sectionIndex}-b${blockIndex}`))}
+        </section>
+      ))}
+    </div>
+  );
+};
 
 const levelLabel = (value?: string) => {
   const normalized = String(value || "").trim();
@@ -206,11 +410,7 @@ const CoursePage = () => {
                               </p>
                             ) : null}
 
-                            {paragraphs(lesson.body || "").map((paragraph, index) => (
-                              <p key={`${lesson.slug}-p-${index}`} className="text-sm leading-7 text-slate-200">
-                                {paragraph}
-                              </p>
-                            ))}
+                            <LessonBody body={lesson.body || ""} />
 
                             {lesson.practice ? (
                               <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
