@@ -117,7 +117,7 @@ export default function DashboardPage() {
 
   const telemetryStats = [
     { label: "Total XP", value: xp.toLocaleString(), icon: <TrendingUp className="h-5 w-5" />, color: "from-cyan-500 to-blue-600" },
-    { label: "Streak", value: `${streak} days`, icon: <Zap className="h-5 w-5" />, color: "from-emerald-500 to-teal-600" },
+    { label: "Streak", value: streak === 1 ? "1 day" : `${streak} days`, icon: <Zap className="h-5 w-5" />, color: "from-emerald-500 to-teal-600" },
     { label: "Badges", value: badges.toString(), icon: <Shield className="h-5 w-5" />, color: "from-purple-500 to-pink-600" },
     { label: "Rank", value: rankLabel, icon: <span className="text-lg">{rankIcon}</span>, color: "from-amber-500 to-orange-600" },
   ] as const;
