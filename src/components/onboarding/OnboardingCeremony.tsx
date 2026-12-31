@@ -334,7 +334,7 @@ const RankAssignment = ({ operatorName, onComplete }: { operatorName: string; on
 };
 
 /** Step 4: ZORVIX AI Introduction */
-const ZorvixIntro = ({ operatorName, onComplete }: { operatorName: string; onComplete: () => void }) => {
+const ZorvixIntro = ({ onComplete }: { onComplete: () => void }) => {
   const [showMessage, setShowMessage] = useState(false);
   const [showButton, setShowButton] = useState(false);
 
@@ -700,7 +700,7 @@ export default function OnboardingCeremony({ onComplete }: OnboardingCeremonyPro
               <RankAssignment operatorName={operatorNameFinal || operatorName} onComplete={goToNext} />
             )}
             {step === "zorvix" && (
-              <ZorvixIntro operatorName={operatorNameFinal || operatorName} onComplete={goToNext} />
+              <ZorvixIntro onComplete={goToNext} />
             )}
             {step === "briefing" && (
               <MissionBriefing operatorName={operatorNameFinal || operatorName} />
