@@ -150,13 +150,20 @@ export const buildLocalFallbackReply = ({ payload = {}, modules = [], request = 
     mode: "general",
   });
 };
-export const stripInjectedContextBlocks = (value = "") => {
+export const stripInjectedContextBlocks = (value = "", role = "user") => {
+  let content = value;
+  let resolvedRole = role;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    content = value.content ?? value.text ?? "";
+    resolvedRole = value.role ?? role;
+  }
+  const isAssistant = String(resolvedRole ?? "").toLowerCase() === "assistant";
   const injectedPairs = [
     ["[System context for assistant]", "[/System context for assistant]"],
     ["[Response guide]", "[/Response guide]"],
     ["[Attachment context]", "[/Attachment context]"],
   ];
-  let text = String(value ?? "");
+  let text = String(content ?? "");
   let changed = false;
   for (const [openTag, closeTag] of injectedPairs) {
     let cursor = 0;
@@ -165,6 +172,12 @@ export const stripInjectedContextBlocks = (value = "") => {
       if (openIndex === -1) break;
       const closeIndex = text.indexOf(closeTag, openIndex + openTag.length);
       if (closeIndex === -1) {
+        if (isAssistant) {
+          text = text.slice(0, openIndex);
+          changed = true;
+          cursor = text.length;
+          break;
+        }
         // Incomplete or user-authored marker: leave it untouched.
         cursor = openIndex + openTag.length;
         continue;
@@ -174,7 +187,27 @@ export const stripInjectedContextBlocks = (value = "") => {
       cursor = openIndex;
     }
   }
-  return changed ? text : String(value ?? "");
+  if (isAssistant) {
+    let cutIndex = -1;
+    for (const [openTag, closeTag] of injectedPairs) {
+      let search = 0;
+      while (search < text.length) {
+        const openIndex = text.indexOf(openTag, search);
+        if (openIndex === -1) break;
+        const closeIndex = text.indexOf(closeTag, openIndex + openTag.length);
+        if (closeIndex === -1) {
+          if (cutIndex === -1 || openIndex < cutIndex) cutIndex = openIndex;
+          break;
+        }
+        search = closeIndex + closeTag.length;
+      }
+    }
+    if (cutIndex !== -1) {
+      text = text.slice(0, cutIndex);
+      changed = true;
+    }
+  }
+  return changed ? text : String(content ?? "");
 };
 
 export const normalizeAssistantReply = (text = "", fallbackText = "", mode = "general") => {

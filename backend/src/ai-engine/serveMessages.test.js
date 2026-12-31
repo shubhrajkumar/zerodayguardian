@@ -32,4 +32,29 @@ describe("served session messages", () => {
     expect(normalizeConversation(conversation).messages[0].content).toBe(literal);
     expect(stripInjectedContextBlocks(literal)).toBe(literal);
   });
+
+  it("strips an unpaired injected marker from an assistant message to the end", () => {
+    const content = "Mentor answer. [System context for assistant]\nWorkspace intelligence: leaked";
+    const conversation = { messages: [{ role: "assistant", content }] };
+
+    expect(normalizeConversation(conversation).messages[0].content).toBe("Mentor answer. ");
+    expect(stripInjectedContextBlocks(content, "assistant")).toBe("Mentor answer. ");
+  });
+
+  it("strips a complete injected pair from an assistant message", () => {
+    const content =
+      "Mentor answer. [System context for assistant]\n" +
+      "Workspace intelligence: leaked\n" +
+      "[/System context for assistant]";
+    const conversation = { messages: [{ role: "assistant", content }] };
+    const served = normalizeConversation(conversation).messages[0].content;
+    expect(served).not.toContain("System context for assistant");
+    expect(served).not.toContain("Workspace intelligence");
+  });
+
+  it("keeps a bare marker byte-identical in a user message", () => {
+    const literal = "[System context for assistant] my own words";
+    const conversation = { messages: [{ role: "user", content: literal }] };
+    expect(normalizeConversation(conversation).messages[0].content).toBe(literal);
+  });
 });

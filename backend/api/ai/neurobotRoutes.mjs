@@ -554,7 +554,7 @@ const markRecoveryRestore = (source) => {
 const slimConversation = (conversation, fallback = false) => ({
   messages: (conversation?.messages ?? []).map((message) => ({
     ...message,
-    content: stripInjectedContextBlocks(message?.content ?? ""),
+    content: stripInjectedContextBlocks(message?.content ?? "", message?.role),
   })),
   activeTopic: conversation?.activeTopic ?? null,
   assistantProfile: conversation?.assistantProfile ?? null,

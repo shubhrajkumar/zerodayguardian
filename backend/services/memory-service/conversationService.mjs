@@ -31,7 +31,7 @@ export const normalizeConversation = (conversation) => ({
   messages: Array.isArray(conversation?.messages)
     ? conversation.messages.map((message) => ({
         ...message,
-        content: stripInjectedContextBlocks(message?.content ?? ""),
+        content: stripInjectedContextBlocks(message?.content ?? "", message?.role),
       }))
     : conversation?.messages,
   assistantProfile: normalizeAssistantProfile(conversation?.assistantProfile),
