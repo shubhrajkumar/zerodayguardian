@@ -5,6 +5,7 @@ import GlassCard from "@/components/ui/GlassCard";
 import { useAuth } from "@/context/AuthContext";
 import { useUserProgress } from "@/context/UserProgressContext";
 import { useGamificationSystem, getLevelLabel, getRankIcon } from "@/lib/gamificationSystem";
+import { useZdg } from "@/context/ZdgContext";
 import XPBar from "@/components/gamification/XPBar";
 import StreakCounter from "@/components/gamification/StreakCounter";
 import BadgeDisplay from "@/components/gamification/BadgeDisplay";
@@ -30,13 +31,14 @@ export default function ProfilePage() {
   const { user, logout } = useAuth();
   const { progress } = useUserProgress();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
+  const { streakCount } = useZdg();
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const displayName = profile?.name || user?.name || user?.email?.split("@")[0] || "Guardian";
   const email = profile?.email || user?.email || "";
   const handle = profile?.handle || displayName.toLowerCase().replace(/\s+/g, ".");
   const xp = progress?.xp ?? snapshot.totalXp;
-  const streak = progress?.streak ?? snapshot.streakDays;
+  const streak = streakCount > 0 ? streakCount : snapshot.streakDays;
   const rankLabel = progress?.rank || getLevelLabel(snapshot.level);
   const rankIcon = getRankIcon(snapshot.level);
   const labsCompleted = progress?.completedLabs ?? 0;
