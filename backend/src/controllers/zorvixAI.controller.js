@@ -168,7 +168,7 @@ export const chatWithZorvix = async (req, res) => {
       model: "openai/gpt-oss-120b",
       messages,
       temperature: 0.7,
-      max_tokens: 1024,
+      max_tokens: 2048,
     });
 
     const reply =
