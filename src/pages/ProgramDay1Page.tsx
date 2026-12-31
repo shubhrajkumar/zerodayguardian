@@ -40,7 +40,7 @@ type DayNode = {
   status: "locked" | "unlocked" | "active" | "completed";
 };
 
-interface TaskItem {
+export interface TaskItem {
   id: string;
   number: number;
   title: string;
@@ -82,7 +82,7 @@ const PHASE_COLORS: Record<string, { border: string; bg: string; text: string; g
 const getPhaseColor = (track: string) => PHASE_COLORS[track] || PHASE_COLORS.RECON;
 
 // ── Day 1 Task Data ──
-const DAY1_TASKS: TaskItem[] = [
+export const DAY1_TASKS: TaskItem[] = [
   {
     id: "task-1",
     number: 1,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, PlayCircle, Shield, Swords, Zap } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import GlassCard from "@/components/ui/GlassCard";
 import UnlockAnimation from "@/components/gamification/UnlockAnimation";
 import { apiGetJson } from "@/lib/apiClient";
@@ -12,7 +12,10 @@ import {
   getMissionFocus,
   getMissionDifficulty,
   getMissionXp,
+  getMissionObjective,
+  getMissionMinutes,
 } from "@/data/missionCatalog";
+import { DAY1_TASKS } from "@/pages/ProgramDay1Page";
 
 // ── Types ──
 type DayOverviewItem = {
@@ -70,6 +73,120 @@ const generateFallbackOverview = (): DayOverviewResponse => {
   }));
   return { items, recommended_day: 1, streak_message: "Start with Mission 01 to begin your 60-day journey." };
 };
+
+// ── Visitor view ──
+// /program is a public route, but until now a signed-out visitor got the same
+// screen a learner sees: 0/60 counters, a sign-in wall and sixty locked tiles.
+// That tells a visitor nothing about what the program is. This view shows the
+// program as it actually stands - which days are written, which are outlines,
+// and Day 1 in full - without inventing content for the days that are not
+// written yet.
+const WRITTEN_DAYS = 15;
+const ProgramVisitorView = () => (
+  <div className="container mx-auto max-w-5xl px-4 py-10">
+    <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-500">The 60-day program</p>
+    <h1 className="mt-3 text-3xl font-bold text-slate-100">A guided path from recruit to operator</h1>
+    <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-400">
+      Sixty days across six sectors. {WRITTEN_DAYS} of the 60 are written in full today; every day below shows its
+      real title and objective, and the rest are marked as outlines while they are being written, in order. Day 1 is
+      open here in full, so you can judge the work before you sign up for anything.
+    </p>
+    <section className="mt-8 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="rounded-full bg-emerald-500/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-300">
+          Day 1 - written in full
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
+          {getMissionFocus(1)} - {getMissionDifficulty(1)} - {getMissionMinutes(1)} min
+        </span>
+      </div>
+      <h2 className="mt-3 text-2xl font-bold text-slate-100">{getMissionTitle(1)}</h2>
+      <p className="mt-2 text-sm text-slate-400">{getMissionObjective(1)}</p>
+      <ol className="mt-6 space-y-6">
+        {DAY1_TASKS.map((task) => (
+          <li key={task.id}>
+            <h3 className="text-sm font-semibold text-slate-200">
+              {task.number}. {task.title}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-slate-400">{task.description}</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-400">
+              {task.steps.slice(0, 4).map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ul>
+            {task.steps.length > 4 ? (
+              <p className="mt-1 text-xs text-slate-500">
+                + {task.steps.length - 4} more steps once you sign in
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-6 text-sm text-slate-400">
+        Signing in lets you work the tasks, save progress and open Day 2. Nothing here needs an account to read.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link
+          to="/auth?redirect=%2Fprogram%2Fday%2F1"
+          className="inline-flex min-h-[40px] items-center rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600"
+        >
+          Sign in to work Day 1
+        </Link>
+        <Link
+          to="/learn"
+          className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-700 px-5 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500"
+        >
+          Start with the free courses
+        </Link>
+      </div>
+    </section>
+    <section className="mt-10">
+      <h2 className="text-xl font-bold text-slate-100">Every day, exactly as it stands</h2>
+      <p className="mt-2 text-sm text-slate-400">
+        Days 1-{WRITTEN_DAYS} have a page written for them. Days {WRITTEN_DAYS + 1}-60 have a title, an objective and a
+        task structure, and are being written in order.
+      </p>
+      <div className="mt-5 space-y-4">
+        {SECTORS.map((sector) => {
+          const days = Array.from({ length: sector.end - sector.start + 1 }, (_, i) => sector.start + i);
+          const written = days.filter((d) => d <= WRITTEN_DAYS).length;
+          return (
+            <div key={sector.id} className="rounded-xl border border-slate-800/60 bg-slate-900/30 p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-200">{sector.label}</h3>
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                  {sector.days} - {written}/10 written
+                </span>
+              </div>
+              <ul className="mt-3 divide-y divide-slate-800/60">
+                {days.map((day) => (
+                  <li key={day} className="flex items-start gap-3 py-2">
+                    <span className="mt-0.5 w-7 shrink-0 font-mono text-[11px] text-slate-500">
+                      {String(day).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-slate-300">{getMissionTitle(day)}</span>
+                      <span className="block text-xs text-slate-500">{getMissionObjective(day)}</span>
+                    </span>
+                    <span
+                      className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] ${
+                        day <= WRITTEN_DAYS
+                          ? "bg-emerald-500/12 text-emerald-300"
+                          : "bg-slate-700/40 text-slate-400"
+                      }`}
+                    >
+                      {day <= WRITTEN_DAYS ? "Written" : "Outline"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  </div>
+);
 
 // ── ProgramPage Component ──
 const ProgramPage = () => {
@@ -152,7 +269,7 @@ const ProgramPage = () => {
   return (
     <div className="relative min-h-screen">
       {/* ── Cyberpunk Background Overlay ── */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <div className="cyber-ambient pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         {/* Dark base */}
         <div className="absolute inset-0 bg-[#050508]" />
         {/* Green digital grid */}
@@ -184,6 +301,9 @@ const ProgramPage = () => {
         <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.6) 100%)" }} />
       </div>
 
+      {!isAuthenticated ? (
+        <ProgramVisitorView />
+      ) : (
       <div className="container mx-auto px-4 py-8 page-shell">
         <div className="mx-auto max-w-7xl space-y-5">
 
@@ -450,6 +570,7 @@ const ProgramPage = () => {
         </div>
       </div>
 
+      )}
       {/* Confetti burst on deploy */}
       <UnlockAnimation trigger={confettiTrigger > 0} onDone={handleConfettiDone} />
     </div>
