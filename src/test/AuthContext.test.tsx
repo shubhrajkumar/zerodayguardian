@@ -122,3 +122,48 @@ describe("AuthContext session probing", () => {
     expect(sessionPaths().length).toBeLessThanOrEqual(3);
   });
 });
+
+describe("AuthContext verification routing", () => {
+  it("does not navigate when already on /verify-email", async () => {
+    const replaceSpy = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { pathname: "/verify-email", search: "", replace: replaceSpy },
+      writable: true,
+    });
+    getSpy.mockResolvedValue({
+      data: {
+        status: "ok",
+        authenticated: false,
+        verificationRequired: true,
+        email: "ada@example.com",
+      },
+    });
+
+    await mountProvider();
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("unauthenticated"));
+    expect(replaceSpy).not.toHaveBeenCalled();
+  });
+
+  it("navigates once to /verify-email with the email param on other paths", async () => {
+    const replaceSpy = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { pathname: "/dashboard", search: "", replace: replaceSpy },
+      writable: true,
+    });
+    getSpy.mockResolvedValue({
+      data: {
+        status: "ok",
+        authenticated: false,
+        verificationRequired: true,
+        email: "ada@example.com",
+      },
+    });
+
+    await mountProvider();
+
+    await waitFor(() =>
+      expect(replaceSpy).toHaveBeenCalledWith("/verify-email?email=ada%40example.com")
+    );
+  });
+});

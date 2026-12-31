@@ -57,6 +57,14 @@ const fetchSession = async (): Promise<AuthUser | null> => {
     });
     if (response.data?.verificationRequired) {
       const email = String(response.data.email || "").trim().toLowerCase();
+      // Do not redirect when already on the rescue page, or when the URL already
+      // carries the same email, so a repeat probe cannot loop or reload.
+      const alreadyOnVerifyPage = window.location.pathname === "/verify-email";
+      const currentEmail = new URLSearchParams(window.location.search).get("email");
+      const sameEmailPresent = Boolean(email) && currentEmail === email;
+      if (alreadyOnVerifyPage || sameEmailPresent) {
+        return null;
+      }
       const target = email
         ? `/verify-email?email=${encodeURIComponent(email)}`
         : "/verify-email";
