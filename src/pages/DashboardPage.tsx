@@ -4,8 +4,8 @@ import { motion } from "framer-motion";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
-import { useZdg } from "@/context/ZdgContext";
-import { useGamificationSystem, getLevelLabel, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
+import { useGamificationSystem, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
 import AnimatedCyberBackground from "@/components/AnimatedCyberBackground";
 import ThreatRadar from "@/components/ThreatRadar";
 import LiveClock from "@/components/ui/LiveClock";
@@ -100,15 +100,15 @@ export default function DashboardPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { globalXp, streakCount } = useZdg();
+  const { summary: progressSummary } = useProgressSummary();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const displayName = user?.name || user?.email?.split("@")[0] || "Guardian";
-  const xp = globalXp > 0 ? globalXp : snapshot.totalXp;
-  const streak = streakCount > 0 ? streakCount : snapshot.streakDays;
+  const xp = progressSummary.xp;
+  const streak = progressSummary.streak;
+  const rankLabel = progressSummary.rank;
   const badges = snapshot.badges.length;
   const nextRank = getNextRank(snapshot.level);
-  const rankLabel = getLevelLabel(snapshot.level);
   const rankIcon = getRankIcon(snapshot.level);
 
   // XP progress toward next rank (each rank bracket is 1000 XP)

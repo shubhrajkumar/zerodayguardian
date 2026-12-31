@@ -244,6 +244,21 @@ router.post("/:id/complete",
         return res.status(404).json({ success: false, error: "Mission not started" });
       }
 
+      const completionSignal =
+        req.body?.completed === true ||
+        req.body?.done === true ||
+        req.body?.completionSignal === true ||
+        req.body?.signal === "complete";
+
+      if (!completionSignal) {
+        return res.status(409).json({
+          success: false,
+          error: "Missing completion signal",
+          code: "missing_completion_signal",
+          missing: ["completionSignal"],
+        });
+      }
+
       progress.status = "completed";
       progress.completedAt = new Date();
       progress.xpEarned = mission.xpReward || 0;

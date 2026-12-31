@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useReferralRecord } from "@/hooks/useGrowthFeatures";
-import { useUserProgress } from "@/context/UserProgressContext";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
 import { useGamificationSystem } from "@/lib/gamificationSystem";
 import { useZdg } from "@/context/ZdgContext";
 
@@ -11,7 +11,7 @@ const SecuritySettingsPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { logout, user } = useAuth();
-  const { progress } = useUserProgress();
+  const { summary: progressSummary } = useProgressSummary();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
   const { streakCount } = useZdg();
   const streak = streakCount > 0 ? streakCount : snapshot.streakDays;
@@ -41,8 +41,8 @@ const SecuritySettingsPage = () => {
           <div>Name: {loading ? "Loading..." : profile?.name || "-"}</div>
           <div>Email: {loading ? "Loading..." : profile?.email || "-"}</div>
           <div>Role: {loading ? "Loading..." : profile?.role || "-"}</div>
-          <div>Level: {progress.level}</div>
-          <div>XP: {progress.points}</div>
+          <div>Rank: {progressSummary.rank}</div>
+          <div>XP: {progressSummary.xp}</div>
           <div>Streak: {streak === 1 ? "1 day" : `${streak} days`}</div>
           <div>Referral code: {referral?.code || "Loading..."}</div>
         </div>

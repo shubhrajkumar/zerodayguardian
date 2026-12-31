@@ -35,6 +35,7 @@ import labsRoutes from "./routes/labsRoutes.js";
 import recommendationsRoutes from "./routes/recommendationsRoutes.js";
 import missionControlRoutes from "./routes/missionControlRoutes.js";
 import missionsRoutes from "./routes/missionsRoutes.js";
+import progressRoutes from "./routes/progressRoutes.mjs";
 import coursesRoutes from "./routes/coursesRoutes.js";
 import learningRoutes from "./routes/learningRoutes.js";
 import productUserRoutes from "../api/users/productUserRoutes.mjs";
@@ -721,6 +722,7 @@ export const createApp = () => {
   app.use("/labs", labsRoutes);
   app.use("/api/labs", labsRoutes);
   app.use("/api/missions", requireCsrf, requireAuth, intelligenceRateLimit, missionsRoutes);
+app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progressRoutes);
   // Course catalog and learning tracks are public, read-only content: no user
   // data is returned, and the Learn page has to work for signed-out visitors.
   // The route files apply optionalAuth so a session is still read when present.

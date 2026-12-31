@@ -25,6 +25,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useUserProgress } from "@/context/UserProgressContext";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
+import api from "@/lib/api";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { getMissionTitle } from "@/data/missionCatalog";
 import { SYLLABUS_PHASES, TOTAL_DAYS, resolvePhase } from "@/lib/syllabusShared";
@@ -220,6 +222,11 @@ export default function ProgramDay1Page() {
   const navigate = useNavigate();
   const { trackAction } = useUserProgress();
   const { recordAction } = useMissionSystem();
+  const { summary, refresh: refreshSummary } = useProgressSummary();
+  const [vmDescription, setVmDescription] = useState("");
+  const [opsecAnswer, setOpsecAnswer] = useState("");
+  const [portTarget, setPortTarget] = useState("example.com");
+  const [submitting, setSubmitting] = useState<string | null>(null);
 
   const [tasks, setTasks] = useState<TaskItem[]>(DAY1_TASKS);
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
@@ -232,11 +239,9 @@ export default function ProgramDay1Page() {
   });
   const [showConfetti, setShowConfetti] = useState(false);
 
-  const completedTaskCount = useMemo(
-    () => tasks.filter((t) => t.status === "completed").length,
-    [tasks],
-  );
-  const allTasksComplete = completedTaskCount === tasks.length;
+  const completedTaskCount = summary.day1.filter((t: any) => t.completed).length;
+  const allTasksComplete = completedTaskCount === (summary.day1.length || tasks.length);
+  const totalReward = summary.day1.reduce((sum: number, t: any) => sum + (t.xp || 0), 0) || 60;
 
   // ── Build 60-day timeline nodes ──
   const dayNodes: DayNode[] = useMemo(
@@ -506,7 +511,7 @@ export default function ProgramDay1Page() {
                 { label: "Phase", value: "Recon & Network Core", accent: "cyan" },
                 { label: "Focus", value: "OPSEC / Passive Recon", accent: "emerald" },
                 { label: "Progress", value: `${completedTaskCount}/${tasks.length} tasks`, accent: completedTaskCount === tasks.length ? "emerald" : "slate" },
-                { label: "XP Reward", value: allTasksComplete ? "+40 ✓" : "40 XP", accent: allTasksComplete ? "emerald" : "amber" },
+                { label: "XP Reward", value: allTasksComplete ? `+${totalReward} ✓` : `${totalReward} XP`, accent: allTasksComplete ? "emerald" : "amber" },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -590,9 +595,16 @@ export default function ProgramDay1Page() {
             </div>
 
             {tasks.map((task) => {
-              const isComplete = task.status === "completed";
-              const isActive = task.status === "active";
-              const isLocked = task.status === "locked";
+              const backendId =
+                task.id === "task-1" ? "dns-recon" : task.id === "task-2" ? "opsec-setup" : "port-check";
+              const backendTask = summary.day1.find((t: any) => t.taskId === backendId);
+              const isComplete = Boolean(backendTask?.completed);
+              const prereqId =
+                task.id === "task-2" ? "dns-recon" : task.id === "task-3" ? "opsec-setup" : null;
+              const isLocked = prereqId
+                ? !summary.day1.find((t: any) => t.taskId === prereqId)?.completed
+                : false;
+              const isActive = !isComplete && !isLocked;
 
               return (
                 <div
@@ -722,6 +734,110 @@ export default function ProgramDay1Page() {
                               </pre>
                             </div>
                           ))}
+                        </div>
+                      )}
+
+                      {/* Task controls */}
+                      {!isLocked && (
+                        <div className="mt-4 rounded-lg border border-slate-800/60 bg-slate-900/40 p-4">
+                          {isComplete ? (
+                            <p className="font-mono text-xs text-emerald-300">
+                              Completed · {backendTask?.xp ?? 0} XP earned
+                            </p>
+                          ) : task.id === "task-1" ? (
+                            <div className="space-y-2">
+                              <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                                VM setup description (self-reported)
+                              </label>
+                              <textarea
+                                value={vmDescription}
+                                onChange={(e) => setVmDescription(e.target.value)}
+                                className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm text-slate-200"
+                                rows={3}
+                              />
+                              <button
+                                type="button"
+                                disabled={submitting === "task-1"}
+                                onClick={async () => {
+                                  setSubmitting("task-1");
+                                  try {
+                                    await api.post("/api/progress/tasks/dns-recon/complete", { description: vmDescription });
+                                    await refreshSummary();
+                                  } finally {
+                                    setSubmitting(null);
+                                  }
+                                }}
+                                className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950"
+                              >
+                                Submit self-report
+                              </button>
+                            </div>
+                          ) : task.id === "task-2" ? (
+                            <div className="space-y-2">
+                              <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                                OPSEC answer
+                              </label>
+                              <textarea
+                                value={opsecAnswer}
+                                onChange={(e) => setOpsecAnswer(e.target.value)}
+                                className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm text-slate-200"
+                                rows={3}
+                              />
+                              <button
+                                type="button"
+                                disabled={submitting === "task-2"}
+                                onClick={async () => {
+                                  setSubmitting("task-2");
+                                  try {
+                                    await api.post("/api/progress/tasks/opsec-setup/complete", { answer: opsecAnswer });
+                                    await refreshSummary();
+                                  } finally {
+                                    setSubmitting(null);
+                                  }
+                                }}
+                                className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950"
+                              >
+                                Submit answer for grading
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                                Port check target
+                              </label>
+                              <input
+                                value={portTarget}
+                                onChange={(e) => setPortTarget(e.target.value)}
+                                className="w-full rounded border border-slate-700 bg-slate-950 p-2 text-sm text-slate-200"
+                              />
+                              <button
+                                type="button"
+                                disabled={submitting === "task-3"}
+                                onClick={async () => {
+                                  setSubmitting("task-3");
+                                  try {
+                                    const scanRes = await api.post("/api/scan/port", { target: portTarget });
+                                    const openPorts = (scanRes.data?.results || [])
+                                      .filter((r: any) => r.state === "open")
+                                      .map((r: any) => r.port);
+                                    await api.post("/api/progress/tasks/port-check/complete", {
+                                      evidence: {
+                                        target: scanRes.data.target,
+                                        openPorts,
+                                        scannedAt: new Date().toISOString(),
+                                      },
+                                    });
+                                    await refreshSummary();
+                                  } finally {
+                                    setSubmitting(null);
+                                  }
+                                }}
+                                className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950"
+                              >
+                                Run port scan and submit
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
 

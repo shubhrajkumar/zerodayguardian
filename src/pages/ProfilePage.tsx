@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Flame, Zap, Settings, LogOut } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import { useAuth } from "@/context/AuthContext";
-import { useUserProgress } from "@/context/UserProgressContext";
-import { useGamificationSystem, getLevelLabel, getRankIcon } from "@/lib/gamificationSystem";
-import { useZdg } from "@/context/ZdgContext";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
+import { useGamificationSystem, getRankIcon } from "@/lib/gamificationSystem";
 import XPBar from "@/components/gamification/XPBar";
 import StreakCounter from "@/components/gamification/StreakCounter";
 import BadgeDisplay from "@/components/gamification/BadgeDisplay";
@@ -29,19 +28,18 @@ interface ActivityItem {
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { progress } = useUserProgress();
+  const { summary: progressSummary } = useProgressSummary();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
-  const { streakCount } = useZdg();
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const displayName = profile?.name || user?.name || user?.email?.split("@")[0] || "Guardian";
   const email = profile?.email || user?.email || "";
   const handle = profile?.handle || displayName.toLowerCase().replace(/\s+/g, ".");
-  const xp = progress?.xp ?? snapshot.totalXp;
-  const streak = streakCount > 0 ? streakCount : snapshot.streakDays;
-  const rankLabel = progress?.rank || getLevelLabel(snapshot.level);
+  const xp = progressSummary.xp;
+  const streak = progressSummary.streak;
+  const rankLabel = progressSummary.rank;
   const rankIcon = getRankIcon(snapshot.level);
-  const labsCompleted = progress?.completedLabs ?? 0;
+  const labsCompleted = 0;
 
   useEffect(() => {
     let mounted = true;

@@ -16,6 +16,7 @@ import WakeUpLoader from "./components/ui/WakeUpLoader";
 import ServerWakeUpBanner from "./components/ui/ServerWakeUpBanner";
 import { clearAnonymousClientState } from "./lib/apiClient";
 import { UserProgressProvider, useUserProgress } from "./context/UserProgressContext";
+import { ProgressSummaryProvider } from "./context/ProgressSummaryContext";
 import { useAuth } from "./context/AuthContext";
 import { useGamificationSystem } from "./lib/gamificationSystem";
 import { LearningModeProvider } from "./context/LearningModeContext";
@@ -467,6 +468,7 @@ export default function AppShell() {
 
   return (
     <UserProgressProvider>
+      <ProgressSummaryProvider>
       <MissionSystemProvider>
         <LearningModeProvider>
           <AdaptiveMentorProvider>
@@ -522,6 +524,7 @@ export default function AppShell() {
           </AdaptiveMentorProvider>
         </LearningModeProvider>
       </MissionSystemProvider>
+      </ProgressSummaryProvider>
     </UserProgressProvider>
   );
 }

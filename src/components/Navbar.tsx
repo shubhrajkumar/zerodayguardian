@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/AuthContext";
-import { useZdg } from "@/context/ZdgContext";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
 import NotificationBell from "@/components/NotificationBell";
 import ThemeToggle from "@/components/ThemeToggle";
 import { hoverScale, tapScale, navbarReveal } from "@/lib/animations";
@@ -32,7 +32,7 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, logout, user } = useAuth();
-  const { globalXp, streakCount } = useZdg();
+  const { summary: progressSummary } = useProgressSummary();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -181,12 +181,12 @@ const Navbar = () => {
             {isUserAuthenticated ? (
               <div className="flex items-center gap-3 px-3 py-1.5 rounded-lg border border-slate-800/50 bg-slate-900/50">
                 <span className="text-[10px] font-mono font-medium text-emerald-400">
-                  {globalXp.toLocaleString()} XP
+                  {progressSummary.xp.toLocaleString()} XP
                 </span>
-                {streakCount > 0 && (
+                {progressSummary.streak > 0 && (
                   <span className="text-[10px] font-mono text-amber-400 flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                    {streakCount}d
+                    {progressSummary.streak}d
                   </span>
                 )}
               </div>
