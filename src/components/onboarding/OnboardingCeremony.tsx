@@ -442,16 +442,15 @@ const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
   const navigate = useNavigate();
 
   const briefingLines = [
-    { icon: Terminal, text: "Mission 01: Recon Initiation", desc: "Perform your first SYN scan", color: "text-cyan-400" },
+    { icon: Terminal, text: "Day 1: Foundational Reconnaissance & OPSEC Setup", desc: "Environment setup, OPSEC verification, and passive DNS", color: "text-cyan-400" },
     { icon: Zap, text: "AI Mentor Access", desc: "ZORVIX is standing by", color: "text-emerald-400" },
     { icon: Shield, text: "Command Center", desc: "Monitor your progress", color: "text-purple-400" },
   ];
 
+  const handleEnter = () => navigate("/program/day/1", { replace: true });
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      navigate("/program/day/1", { replace: true });
-    }, 4000);
-    return () => clearTimeout(timer);
+    // no auto-redirect; the visitor chooses when to enter
   }, [navigate]);
 
   return (
@@ -499,24 +498,15 @@ const MissionBriefing = ({ operatorName }: { operatorName: string }) => {
           })}
         </div>
 
-        <motion.p
-          className="text-xs text-slate-500 font-mono"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-        >
-          Redirecting to your first operation...
-        </motion.p>
-
-        <div className="mt-3 flex justify-center gap-1">
-          {[0, 1, 2].map((i) => (
-            <motion.span
-              key={i}
-              className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 1, delay: i * 0.2, repeat: Infinity }}
-            />
-          ))}
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={handleEnter}
+            className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-8 py-3 text-sm font-bold uppercase tracking-[0.16em] text-white shadow-lg shadow-emerald-500/20 transition-all duration-200 hover:shadow-[0_0_30px_rgba(52,211,153,0.3)] active:scale-[0.98]"
+          >
+            Enter Day 1
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       </motion.div>
     </div>
