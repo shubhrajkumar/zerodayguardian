@@ -17,7 +17,7 @@ vi.mock("../models/TaskCompletion.mjs", () => ({
   },
 }));
 
-import { gradeOpsecAnswer, rankForXp, computeSummary, DAY1_TASKS, verifyPortCheckEvidence } from "./progressService.mjs";
+import { gradeOpsecAnswer, rankForXp, computeSummary, DAY1_TASKS, DAY2_TASKS, verifyPortCheckEvidence, verifyDnsRecordsEvidence, verifyWhoisFootprintEvidence } from "./progressService.mjs";
 import { TaskCompletion } from "../models/TaskCompletion.mjs";
 
 describe("progressService", () => {
@@ -88,6 +88,27 @@ describe("progressService", () => {
   it("defines three Day 1 tasks", () => {
     expect(DAY1_TASKS).toHaveLength(3);
   });
+
+  it("defines three Day 2 tasks", () => {
+    expect(DAY2_TASKS).toHaveLength(3);
+  });
+
+  it("accepts the correct DNS name servers for example.com", async () => {
+    const result = await verifyDnsRecordsEvidence("user-1", {
+      target: "example.com",
+      nameServers: ["hera.ns.cloudflare.com", "elliott.ns.cloudflare.com"],
+    });
+    expect(result.ok).toBe(true);
+  }, 15000);
+
+  it("rejects wrong DNS name servers and names the expected ones", async () => {
+    const result = await verifyDnsRecordsEvidence("user-1", {
+      target: "example.com",
+      nameServers: ["ns1.wrong.example"],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain("hera.ns.cloudflare.com");
+  }, 15000);
 
   it("rejects port-check evidence without a scanId", async () => {
     const result = await verifyPortCheckEvidence("user-1", {});

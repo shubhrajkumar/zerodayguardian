@@ -24,6 +24,7 @@ export type ProgressSummary = {
   streak: number;
   completedTasks: number;
   day1: ProgressTask[];
+  day2?: ProgressTask[];
   rankTable?: ProgressRank[];
   ranks?: ProgressRank[];
   rankLadder?: ProgressRank[];
@@ -41,6 +42,7 @@ const EMPTY_SUMMARY: ProgressSummary = {
   streak: 0,
   completedTasks: 0,
   day1: [],
+  day2: [],
   rankTable: [],
   ranks: [],
   rankLadder: [],

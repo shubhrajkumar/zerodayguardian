@@ -1,8 +1,10 @@
 import { TaskCompletion } from "../models/TaskCompletion.mjs";
 import { getDb } from "../config/db.mjs";
 import { ObjectId } from "mongodb";
+import dns from "node:dns";
 
 export const DAY1_DAY_ID = "day-1";
+export const DAY2_DAY_ID = "day-2";
 
 export const DAY1_TASKS = [
   {
@@ -31,6 +33,36 @@ export const DAY1_TASKS = [
     label: "self-reported",
   },
 ];
+
+export const DAY2_TASKS = [
+  {
+    taskId: "day2-dns-records",
+    dayId: DAY2_DAY_ID,
+    title: "DNS Record Enumeration",
+    xp: 20,
+    evidenceType: "machine",
+    selfReported: false,
+  },
+  {
+    taskId: "day2-whois-footprint",
+    dayId: DAY2_DAY_ID,
+    title: "WHOIS Footprint",
+    xp: 25,
+    evidenceType: "machine",
+    selfReported: false,
+  },
+  {
+    taskId: "day2-footprint-map",
+    dayId: DAY2_DAY_ID,
+    title: "Footprint Map",
+    xp: 15,
+    evidenceType: "self_report",
+    selfReported: true,
+    label: "self-reported",
+  },
+];
+
+export const ALL_DAY_TASKS = [...DAY1_TASKS, ...DAY2_TASKS];
 
 export const RANK_TABLE = [
   { name: "Recruit", min: 0 },
@@ -218,14 +250,177 @@ export async function computeSummary(userId) {
     };
   });
 
+  const day2 = DAY2_TASKS.map((task) => {
+    const completion = completionMap.get(task.taskId);
+    return {
+      taskId: task.taskId,
+      title: task.title,
+      xp: task.xp,
+      evidenceType: task.evidenceType,
+      selfReported: task.selfReported,
+      ...(task.selfReported ? { label: "self-reported" } : {}),
+      completed: Boolean(completion),
+      completedAt: completion?.completedAt || null,
+    };
+  });
+
   return {
     xp,
     rank: rankForXp(xp),
     streak,
     completedTasks: completions.length,
     day1,
+    day2,
     rankTable: RANK_TABLE,
     ranks: RANK_TABLE,
     rankLadder: RANK_TABLE,
+  };
+}
+
+function normalizeName(value) {
+  return String(value || "").trim().toLowerCase().replace(/\.$/, "");
+}
+
+function normalizeNameList(value) {
+  if (Array.isArray(value)) {
+    return value.map(normalizeName).filter(Boolean);
+  }
+  return String(value || "")
+    .split(/[\n,]+/)
+    .map(normalizeName)
+    .filter(Boolean);
+}
+
+function sameNameSet(a, b) {
+  const left = [...a].map(normalizeName).sort();
+  const right = [...b].map(normalizeName).sort();
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function toBoolean(value) {
+  if (typeof value === "boolean") return value;
+  const text = String(value ?? "").trim().toLowerCase();
+  if (["true", "yes", "1", "exists", "has mx", "mx exists"].includes(text)) return true;
+  if (["false", "no", "0", "none", "no mx"].includes(text)) return false;
+  return null;
+}
+
+export async function verifyDnsRecordsEvidence(userId, evidence) {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
+    return { ok: false, reason: "missing_evidence" };
+  }
+
+  const target = String(evidence.target || "").trim().toLowerCase();
+  if (!target) {
+    return { ok: false, reason: "missing_target" };
+  }
+
+  const submitted = normalizeNameList(
+    evidence.nameServers ?? evidence.nameservers ?? evidence.ns ?? evidence.answer
+  );
+  if (submitted.length === 0) {
+    return { ok: false, reason: "missing_name_servers" };
+  }
+
+  let resolvedNs = [];
+  let resolvedAddresses = [];
+  try {
+    resolvedNs = await dns.promises.resolveNs(target);
+  } catch (error) {
+    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+  }
+  try {
+    resolvedAddresses = await dns.promises.resolve4(target);
+  } catch {
+    resolvedAddresses = [];
+  }
+
+  const expected = resolvedNs.map(normalizeName);
+  if (!sameNameSet(submitted, expected)) {
+    return {
+      ok: false,
+      reason: `name_server_mismatch: expected ${expected.join(", ")}`,
+      expectedNameServers: expected,
+      resolvedAddresses,
+    };
+  }
+
+  return { ok: true, expectedNameServers: expected, resolvedAddresses };
+}
+
+export async function verifyWhoisFootprintEvidence(userId, evidence) {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
+    return { ok: false, reason: "missing_evidence" };
+  }
+
+  const target = String(evidence.target || "").trim().toLowerCase();
+  if (!target) {
+    return { ok: false, reason: "missing_target" };
+  }
+
+  const submittedNs = normalizeNameList(
+    evidence.nameServers ?? evidence.nameservers ?? evidence.ns
+  );
+  const submittedSoa = evidence.soaPrimary ?? evidence.soa ?? evidence.primaryNameServer;
+  const submittedMx = evidence.mxExists ?? evidence.mx ?? evidence.hasMx;
+
+  let resolvedNs = [];
+  let resolvedSoa = null;
+  let resolvedMx = [];
+  try {
+    resolvedNs = await dns.promises.resolveNs(target);
+  } catch (error) {
+    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+  }
+  try {
+    resolvedSoa = await dns.promises.resolveSoa(target);
+  } catch (error) {
+    return { ok: false, reason: `dns_lookup_failed: ${error?.message || error}` };
+  }
+  try {
+    resolvedMx = await dns.promises.resolveMx(target);
+  } catch {
+    resolvedMx = [];
+  }
+
+  const expectedNs = resolvedNs.map(normalizeName);
+  const expectedSoa = normalizeName(resolvedSoa?.nsname);
+  const expectedMxExists = Array.isArray(resolvedMx) && resolvedMx.length > 0;
+
+  const mismatches = [];
+  if (submittedNs.length > 0 && !sameNameSet(submittedNs, expectedNs)) {
+    mismatches.push(`name servers expected ${expectedNs.join(", ")}`);
+  }
+  if (submittedSoa !== undefined && submittedSoa !== null && String(submittedSoa).trim() !== "") {
+    if (normalizeName(submittedSoa) !== expectedSoa) {
+      mismatches.push(`SOA primary expected ${expectedSoa}`);
+    }
+  }
+  const submittedMxBool = toBoolean(submittedMx);
+  if (submittedMx !== undefined && submittedMx !== null && String(submittedMx).trim() !== "") {
+    if (submittedMxBool === null || submittedMxBool !== expectedMxExists) {
+      mismatches.push(`MX exists expected ${expectedMxExists ? "yes" : "no"}`);
+    }
+  }
+
+  if (mismatches.length > 0) {
+    return {
+      ok: false,
+      reason: mismatches.join("; "),
+      expectedNameServers: expectedNs,
+      expectedSoaPrimary: expectedSoa,
+      expectedMxExists,
+    };
+  }
+
+  if (submittedNs.length === 0 && (submittedSoa === undefined || submittedSoa === null || String(submittedSoa).trim() === "") && (submittedMx === undefined || submittedMx === null || String(submittedMx).trim() === "")) {
+    return { ok: false, reason: "missing_evidence" };
+  }
+
+  return {
+    ok: true,
+    expectedNameServers: expectedNs,
+    expectedSoaPrimary: expectedSoa,
+    expectedMxExists,
   };
 }

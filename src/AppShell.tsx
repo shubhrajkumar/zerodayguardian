@@ -69,6 +69,7 @@ const CoursePage = lazyWithRetry(() => import("./pages/CoursePage"));
 const ProgramPage = lazyWithRetry(() => import("./pages/ProgramPage"));
 const ProgramLabPage = lazyWithRetry(() => import("./pages/ProgramLabPage"));
 const ProgramDay1Page = lazyWithRetry(() => import("./pages/ProgramDay1Page"));
+const ProgramDay2Page = lazyWithRetry(() => import("./pages/ProgramDay2Page"));
 const BlogPage = lazyWithRetry(() => import("./pages/BlogPage"));
 const BlogDetail = lazyWithRetry(() => import("./pages/BlogDetail"));
 const ResourcesPage = lazyWithRetry(() => import("./pages/ResourcesPage"));
@@ -414,6 +415,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/learn/:courseSlug", component: CoursePage },
   { path: "/program", component: ProgramPage },
   { path: "/program/day/1", component: ProgramDay1Page, requiresAuth: true },
+  { path: "/program/day/2", component: ProgramDay2Page, requiresAuth: true },
   { path: "/program/day/:day", component: ProgramLabPage, requiresAuth: true },
   { path: "/roadmap", component: RoadmapRedirect },
   { path: "/blog", component: BlogPage },

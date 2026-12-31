@@ -23,6 +23,8 @@ vi.mock("../services/progressService.mjs", () => ({
   computeSummary: vi.fn().mockResolvedValue({ xp: 20, rank: "Recruit", streak: 1, completedTasks: 1, day1: [] }),
   gradeOpsecAnswer: vi.fn().mockReturnValue({ passed: false, matched: [], missing: [{ key: "firewall", label: "a firewall rule" }], required: 3 }),
   verifyPortCheckEvidence: vi.fn().mockResolvedValue({ ok: false, reason: "missing_evidence" }),
+  verifyDnsRecordsEvidence: vi.fn().mockResolvedValue({ ok: false, reason: "missing_evidence" }),
+  verifyWhoisFootprintEvidence: vi.fn().mockResolvedValue({ ok: false, reason: "missing_evidence" }),
 }));
 
 vi.mock("../models/TaskCompletion.mjs", () => ({

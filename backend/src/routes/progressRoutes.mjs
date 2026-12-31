@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.mjs";
 import { requireCsrf } from "../middleware/csrf.mjs";
-import { DAY1_TASKS, computeSummary, gradeOpsecAnswer, verifyPortCheckEvidence } from "../services/progressService.mjs";
+import { DAY1_TASKS, DAY2_TASKS, computeSummary, gradeOpsecAnswer, verifyPortCheckEvidence, verifyDnsRecordsEvidence, verifyWhoisFootprintEvidence } from "../services/progressService.mjs";
 import { TaskCompletion } from "../models/TaskCompletion.mjs";
 
 const router = Router();
@@ -17,7 +17,8 @@ router.get("/summary", requireAuth, async (req, res) => {
 
 router.post("/tasks/:taskId/complete", requireAuth, requireCsrf, async (req, res) => {
   try {
-    const task = DAY1_TASKS.find((item) => item.taskId === req.params.taskId);
+    const ALL_TASKS = [...DAY1_TASKS, ...DAY2_TASKS];
+    const task = ALL_TASKS.find((item) => item.taskId === req.params.taskId);
     if (!task) {
       return res.status(404).json({ success: false, error: "Unknown task", code: "unknown_task" });
     }
@@ -76,10 +77,52 @@ router.post("/tasks/:taskId/complete", requireAuth, requireCsrf, async (req, res
           code: "invalid_evidence",
         });
       }
-    } else if (task.taskId === "dns-recon") {
+    } else if (task.taskId === "day2-dns-records") {
+      evidence =
+        body.evidence && typeof body.evidence === "object"
+          ? body.evidence
+          : {
+              target: body.target,
+              nameServers: body.nameServers ?? body.nameservers ?? body.ns,
+            };
+
+      const verification = await verifyDnsRecordsEvidence(req.user.sub, evidence);
+      if (!verification.ok) {
+        return res.status(400).json({
+          success: false,
+          error: verification.reason,
+          code: "invalid_evidence",
+          expectedNameServers: verification.expectedNameServers,
+          resolvedAddresses: verification.resolvedAddresses,
+        });
+      }
+    } else if (task.taskId === "day2-whois-footprint") {
+      evidence =
+        body.evidence && typeof body.evidence === "object"
+          ? body.evidence
+          : {
+              target: body.target,
+              nameServers: body.nameServers ?? body.nameservers ?? body.ns,
+              soaPrimary: body.soaPrimary ?? body.soa ?? body.primaryNameServer,
+              mxExists: body.mxExists ?? body.mx ?? body.hasMx,
+            };
+
+      const verification = await verifyWhoisFootprintEvidence(req.user.sub, evidence);
+      if (!verification.ok) {
+        return res.status(400).json({
+          success: false,
+          error: verification.reason,
+          code: "invalid_evidence",
+          expectedNameServers: verification.expectedNameServers,
+          expectedSoaPrimary: verification.expectedSoaPrimary,
+          expectedMxExists: verification.expectedMxExists,
+        });
+      }
+    } else if (task.taskId === "dns-recon" || task.taskId === "day2-footprint-map") {
       evidence = body.description ?? body.evidence ?? null;
       const text = String(evidence || "").trim();
-      if (text.length < 10) {
+      const minLength = task.taskId === "day2-footprint-map" ? 40 : 10;
+      if (text.length < minLength) {
         return res.status(400).json({
           success: false,
           error: "written_description_required",
