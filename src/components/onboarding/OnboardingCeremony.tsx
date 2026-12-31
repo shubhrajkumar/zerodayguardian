@@ -190,12 +190,10 @@ const RankAssignment = ({ operatorName, onComplete }: { operatorName: string; on
       setShowConfetti(true);
     }, 1200);
     const t3 = setTimeout(() => setShowDetails(true), 2200);
-    const t4 = setTimeout(() => onComplete(), 5500);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
-      clearTimeout(t4);
     };
   }, [onComplete]);
 
@@ -260,14 +258,16 @@ const RankAssignment = ({ operatorName, onComplete }: { operatorName: string; on
           </div>
 
           <h2 className="text-3xl font-bold text-slate-100 mb-2">
-            Welcome, {operatorName}
+            {operatorName}, you start at Recruit
           </h2>
           <p className="text-lg font-mono text-cyan-300 mb-2">
             Rank: <span className="text-emerald-400 font-bold">🪖 Recruit</span>
           </p>
           <p className="text-sm text-slate-400 max-w-md mx-auto">
-            You have been officially commissioned as a ZeroDay Guardian operator.
-            Your journey from Recruit to Elite Guardian begins now.
+            Recruit is the rank you start at. It means you are at the bottom of the
+            ladder and have the most to learn. The ranks above you run from Operator
+            through Analyst, Hunter, Specialist, Guardian and Elite Guardian, earned
+            by completing missions and gaining XP.
           </p>
         </motion.div>
 
@@ -316,6 +316,18 @@ const RankAssignment = ({ operatorName, onComplete }: { operatorName: string; on
             </motion.div>
           )}
         </AnimatePresence>
+        {showDetails && (
+          <div className="mt-6 flex justify-center">
+            <button
+              type="button"
+              onClick={onComplete}
+              className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-8 py-3 text-sm font-bold uppercase tracking-[0.16em] text-white shadow-lg shadow-emerald-500/20 transition-all duration-200 hover:shadow-[0_0_30px_rgba(52,211,153,0.3)] active:scale-[0.98]"
+            >
+              Continue
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </motion.div>
     </div>
   );
