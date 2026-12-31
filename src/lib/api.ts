@@ -142,7 +142,12 @@ api.interceptors.response.use(
     // session probe to /auth — multiplies requests against the 120/15min
     // session bucket that /me, /status, /verify and /refresh all share.
     const requestPath = String(originalRequest?.url || '');
-    const isAuthLifecycleRequest = /\/api\/auth\/(me|status|session|verify|refresh|logout)\b/.test(requestPath);
+    // Credential calls belong in this list too. A wrong password is a 401 like
+    // any other, and without this it entered the refresh cascade: the refresh
+    // failed, and the catch below hard-redirected to /auth, reloading the page
+    // and wiping the error the sign-in form had just set. The user saw an empty
+    // form and no reason for it.
+    const isAuthLifecycleRequest = /\/api\/auth\/(me|status|session|verify|refresh|logout|login|signup|forgot-password|reset-password)\b/.test(requestPath);
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthLifecycleRequest) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
