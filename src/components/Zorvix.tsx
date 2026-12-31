@@ -1764,7 +1764,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                     const isPendingAssistant = isAssistant && isStreaming && !message.content.trim();
                     return (
                       <article key={message.id} className={`flex w-full ${isAssistant ? "justify-start" : "justify-end"}`}>
-                        <div className={`min-w-0 max-w-[92%] rounded-[22px] px-4 py-3 text-[15px] leading-7 text-[var(--theme-text)] sm:max-w-[78%] sm:px-5 ${isAssistant ? "border-l-[3px] border-[#00ff88] bg-[var(--theme-surface)]" : "bg-[var(--theme-card)]"}`}>
+                        <div className={`min-w-0 max-w-full rounded-[22px] px-4 py-3 text-[15px] leading-7 text-[var(--theme-text)] sm:max-w-full sm:px-5 ${isAssistant ? "border-l-[3px] border-[#00ff88] bg-[var(--theme-surface)]" : "bg-[var(--theme-card)]"}`}>
                           {isPendingAssistant ? (
                             <HackerSpinner />
                           ) : (
@@ -1940,7 +1940,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                   const isPendingAssistant = isAssistant && isStreaming && !message.content.trim();
                   return (
                     <article key={message.id} className={`flex w-full ${isAssistant ? "justify-start" : "justify-end"}`}>
-                      <div className={`min-w-0 max-w-[92%] rounded-[20px] px-3.5 py-2.5 text-[14px] leading-6 text-[var(--theme-text)] sm:max-w-[82%] ${isAssistant ? "border-l-[3px] border-[#00ff88] bg-[var(--theme-surface)]" : "bg-[var(--theme-card)]"}`}>
+                      <div className={`min-w-0 max-w-full rounded-[20px] px-3.5 py-2.5 text-[14px] leading-6 text-[var(--theme-text)] sm:max-w-full ${isAssistant ? "border-l-[3px] border-[#00ff88] bg-[var(--theme-surface)]" : "bg-[var(--theme-card)]"}`}>
                         {isPendingAssistant ? (
                           <HackerSpinner />
                         ) : (
