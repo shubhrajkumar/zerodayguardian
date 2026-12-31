@@ -363,7 +363,7 @@ const ProgramPage = () => {
                       ? getMissionLabel(activeItem.day) === activeItem.title
                         ? activeItem.title
                         : `${getMissionLabel(activeItem.day)} — ${activeItem.title}`
-                      : "Mission 01 — Recon Initiation"}
+                      : "Day 01 — Foundational Reconnaissance & OPSEC Setup"}
                   </p>
                 </div>
               </div>

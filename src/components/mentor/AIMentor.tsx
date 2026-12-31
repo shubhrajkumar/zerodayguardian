@@ -618,7 +618,7 @@ export default function AIMentor() {
         {
           id: "rec-start-1",
           title: "🔍 Recon Initiation",
-          detail: "Reconnaissance — beginner • Perform your first SYN scan and identify open ports",
+          detail: "OPSEC / Passive Recon — beginner • Environment setup, OPSEC verification, and passive DNS",
           action: "Start → Mission 01",
           route: "/program/day/1",
           xp: 100,

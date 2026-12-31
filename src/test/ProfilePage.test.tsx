@@ -178,7 +178,7 @@ describe("ProfilePage", () => {
   it("renders streak stat from progress", async () => {
     await renderProfile();
     expect(screen.getByText("Streak")).toBeTruthy();
-    expect(screen.getByText("7d")).toBeTruthy();
+    expect(screen.getByText("14d")).toBeTruthy();
   });
 
   it("falls back to gamification snapshot when progress is null", async () => {

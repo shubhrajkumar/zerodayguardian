@@ -47,15 +47,15 @@ const MISSION_CATALOG: MissionEntry[] = [
   // ═══ Phase 1: Reconnaissance & Foundations (Missions 01-20) ═══
   {
     number: 1,
-    title: "Recon Initiation",
-    label: "Mission 01: Recon Initiation",
-    objective: "Perform your first SYN scan, identify 3 open ports, and classify the services.",
+    title: "Foundational Reconnaissance & OPSEC Setup",
+    label: "Day 01: Foundational Reconnaissance & OPSEC Setup",
+    objective: "Set up an isolated research environment, harden OPSEC, and execute passive DNS reconnaissance.",
     focus: "Reconnaissance",
     difficulty: "beginner",
     xp: 100,
     estimatedMinutes: 15,
     prerequisite: 0,
-    description: "Learn the fundamentals of network reconnaissance. Deploy Nmap, interpret port states, and understand how attackers map targets before engagement.",
+    description: "Master your first day of cybersecurity training: set up an isolated research environment, harden OPSEC, and execute passive DNS reconnaissance.",
   },
   {
     number: 2,
