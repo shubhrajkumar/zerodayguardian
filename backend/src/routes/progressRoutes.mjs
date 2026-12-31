@@ -123,9 +123,13 @@ router.post("/tasks/:taskId/complete", requireAuth, requireCsrf, async (req, res
       const text = String(evidence || "").trim();
       const minLength = task.taskId === "day2-footprint-map" ? 40 : 10;
       if (text.length < minLength) {
+        const message =
+          task.taskId === "day2-footprint-map"
+            ? "Your footprint map needs at least 40 characters describing what you found."
+            : "Your description needs at least 10 characters.";
         return res.status(400).json({
           success: false,
-          error: "written_description_required",
+          error: message,
           code: "invalid_evidence",
         });
       }

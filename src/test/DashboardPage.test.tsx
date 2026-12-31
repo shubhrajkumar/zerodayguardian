@@ -99,14 +99,33 @@ vi.mock("@/lib/gamificationSystem", () => ({
 }));
 
 vi.mock("@/components/gamification/XPBar", () => ({
-  default: ({ snapshot }: { snapshot: { totalXp: number; level: number } }) => (
-    <div data-testid="xp-bar">XPBar: Lv.{snapshot.level}</div>
-  ),
+  default: () => <div data-testid="xp-bar">XPBar</div>,
+}));
+
+vi.mock("@/context/ProgressSummaryContext", () => ({
+  useProgressSummary: () => ({
+    summary: {
+      xp: 1500,
+      rank: "Operator",
+      streak: 5,
+      activeDays: 12,
+      activeDayCount: 12,
+      daysActive: 12,
+      completedTasks: 1,
+      day1: [],
+      day2: [],
+      rankTable: [],
+      ranks: [],
+      rankLadder: [],
+    },
+    loading: false,
+    refresh: vi.fn(),
+  }),
 }));
 
 vi.mock("@/components/gamification/StreakCounter", () => ({
-  default: ({ snapshot }: { snapshot: { streakDays: number } }) => (
-    <div data-testid="streak-counter">StreakCounter: {snapshot.streakDays}</div>
+  default: ({ currentStreak }: { currentStreak?: number }) => (
+    <div data-testid="streak-counter">StreakCounter: {currentStreak}</div>
   ),
 }));
 

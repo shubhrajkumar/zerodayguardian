@@ -264,10 +264,14 @@ export async function computeSummary(userId) {
     };
   });
 
+  const activeDays = distinctDates.size;
   return {
     xp,
     rank: rankForXp(xp),
     streak,
+    activeDays,
+    activeDayCount: activeDays,
+    daysActive: activeDays,
     completedTasks: completions.length,
     day1,
     day2,

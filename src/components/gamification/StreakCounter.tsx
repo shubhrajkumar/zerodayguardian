@@ -16,6 +16,8 @@ export interface StreakCounterProps {
   currentStreak?: number;
   /** Longest streak ever achieved by the learner. */
   longestStreak?: number;
+  /** Active-day count sourced from the progress summary. */
+  activeDays?: number;
 }
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -71,15 +73,22 @@ const normalizeStoredStreak = (fallbackCurrent: number, fallbackLongest: number)
  * Direct props are supported for standalone use; `snapshot` keeps existing
  * dashboard/profile integrations working.
  */
-export default function StreakCounter({ snapshot, currentStreak, longestStreak }: StreakCounterProps) {
+export default function StreakCounter({ snapshot, currentStreak, longestStreak, activeDays }: StreakCounterProps) {
   const explicitCurrent = Math.max(0, Number(currentStreak ?? snapshot?.streakDays ?? 0));
-  const explicitLongest = Math.max(explicitCurrent, Number(longestStreak ?? snapshot?.completedDays ?? explicitCurrent));
-  const [stored, setStored] = useState<StoredStreak>(() => normalizeStoredStreak(explicitCurrent, explicitLongest));
+  const resolvedActiveDays =
+    activeDays !== undefined ? Math.max(0, Number(activeDays)) : snapshot ? Math.max(0, Number(snapshot.completedDays || 0)) : explicitCurrent;
+  const hasLongest = longestStreak !== undefined || !!snapshot;
+  const explicitLongest = hasLongest
+    ? Math.max(explicitCurrent, Number(longestStreak ?? snapshot?.completedDays ?? explicitCurrent))
+    : undefined;
+  const [stored, setStored] = useState<StoredStreak>(() =>
+    normalizeStoredStreak(explicitCurrent, explicitLongest ?? explicitCurrent)
+  );
 
   useEffect(() => {
     const next = {
       currentStreak: explicitCurrent,
-      longestStreak: Math.max(explicitLongest, explicitCurrent, stored.longestStreak),
+      longestStreak: Math.max(explicitLongest ?? explicitCurrent, explicitCurrent, stored.longestStreak),
       lastActivityDate: todayKey(),
     };
     setStored(next);
@@ -88,8 +97,8 @@ export default function StreakCounter({ snapshot, currentStreak, longestStreak }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [explicitCurrent, explicitLongest]);
 
-  const current = currentStreak !== undefined || snapshot ? explicitCurrent : stored.currentStreak;
-  const best = longestStreak !== undefined || snapshot ? explicitLongest : stored.longestStreak;
+  const current = currentStreak !== undefined || snapshot || activeDays !== undefined ? explicitCurrent : stored.currentStreak;
+  const best = hasLongest ? explicitLongest : undefined;
   const active = current > 0;
   const isOnFire = current >= 7;
 
@@ -146,12 +155,14 @@ export default function StreakCounter({ snapshot, currentStreak, longestStreak }
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 px-3 py-2">
           <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Total Days</p>
-          <p className="mt-0.5 text-sm font-semibold text-slate-100">{snapshot?.completedDays ?? current}</p>
+          <p className="mt-0.5 text-sm font-semibold text-slate-100">{resolvedActiveDays}</p>
         </div>
-        <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 px-3 py-2">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Best Streak</p>
-          <p className="mt-0.5 text-sm font-semibold text-slate-100">{best}</p>
-        </div>
+        {best !== undefined ? (
+          <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 px-3 py-2">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Best Streak</p>
+            <p className="mt-0.5 text-sm font-semibold text-slate-100">{best}</p>
+          </div>
+        ) : null}
       </div>
     </section>
   );

@@ -106,6 +106,7 @@ export default function DashboardPage() {
   const displayName = user?.name || user?.email?.split("@")[0] || "Guardian";
   const xp = progressSummary.xp;
   const streak = progressSummary.streak;
+  const activeDays = progressSummary.activeDays ?? progressSummary.activeDayCount ?? progressSummary.daysActive ?? 0;
   const rankLabel = progressSummary.rank;
   const badges = snapshot.badges.length;
   const nextRank = getNextRank(snapshot.level);
@@ -523,7 +524,7 @@ export default function DashboardPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 mb-4">
               <XPBar currentXP={xp} level={1} xpToNextLevel={remainingToNextRank} />
-              <StreakCounter snapshot={snapshot} />
+              <StreakCounter currentStreak={streak} activeDays={activeDays} />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               <BadgeDisplay badges={snapshot.badges} />

@@ -134,7 +134,7 @@ export default function ProgramDay2Page() {
           <h2 className="text-lg font-semibold text-slate-100">
             {dnsTask?.title || "DNS Record Enumeration"}
           </h2>
-          <span className="text-xs font-mono text-slate-400">20 XP</span>
+          <span className="text-xs font-mono text-slate-400">{dnsTask?.xp ?? 20} XP</span>
         </div>
         {dnsTask?.completed && (
           <p className="mb-3 text-xs text-emerald-300 flex items-center gap-1">
@@ -181,7 +181,7 @@ export default function ProgramDay2Page() {
           <h2 className="text-lg font-semibold text-slate-100">
             {whoisTask?.title || "WHOIS Footprint"}
           </h2>
-          <span className="text-xs font-mono text-slate-400">25 XP</span>
+          <span className="text-xs font-mono text-slate-400">{whoisTask?.xp ?? 25} XP</span>
         </div>
         {whoisTask?.completed && (
           <p className="mb-3 text-xs text-emerald-300 flex items-center gap-1">
@@ -250,7 +250,7 @@ export default function ProgramDay2Page() {
             {mapTask?.title || "Footprint Map"}
           </h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-slate-400">15 XP</span>
+            <span className="text-xs font-mono text-slate-400">{mapTask?.xp ?? 15} XP</span>
             <span className="text-[10px] font-mono text-amber-300">self-reported</span>
           </div>
         </div>
