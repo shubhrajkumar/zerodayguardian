@@ -215,14 +215,6 @@ export default function AuthPage() {
       }
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
-      if (mode === "login" && axiosErr?.response?.data?.code === "email_not_verified") {
-        // Backward-compatible path for older backends: continue on /verify-email.
-        navigate("/verify-email", {
-          replace: true,
-          state: { email: email.trim().toLowerCase() },
-        });
-        return;
-      }
       const message = axiosErr?.response?.data?.message || "Authentication failed. Please try again.";
       setError(message);
     } finally {
