@@ -14,6 +14,15 @@ type LessonKnowledgeCheck = {
   options?: string[];
   answer?: string;
   explanation?: string;
+  correctIndex?: number | null;
+};
+
+type LessonReference = { title?: string; url?: string };
+
+type VersionSpecificEntry = {
+  tool?: string;
+  version?: string;
+  checkedOn?: string;
 };
 
 type Lesson = {
@@ -25,6 +34,14 @@ type Lesson = {
   practice?: string;
   knowledgeCheck?: LessonKnowledgeCheck;
   estimatedMinutes?: number;
+  objectives?: string[];
+  deepDive?: string;
+  demonstration?: { text?: string; expectedOutput?: string };
+  guidedPractice?: { steps?: string[]; expectedResult?: string; ifItFails?: string };
+  mission?: string;
+  reflection?: string;
+  versionSpecific?: VersionSpecificEntry[];
+  references?: LessonReference[];
 };
 
 type CourseModule = {
@@ -274,6 +291,20 @@ const LessonBody = ({ body }: { body: string }) => {
   );
 };
 
+const LESSON_EYEBROW = "terminal-font text-[10px] uppercase tracking-[0.16em] text-[var(--theme-text-muted)]";
+
+const formatDate = (value?: string | Date | null) => {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+};
+
+const ProseBlocks = ({ text }: { text: string }) => {
+  const blocks = useMemo(() => toBlocks(text), [text]);
+  return <div className="space-y-3">{blocks.map((block, index) => renderBlock(block, `prose-${index}`))}</div>;
+};
+
 const levelLabel = (value?: string) => {
   const normalized = String(value || "").trim();
   if (!normalized) return "";
@@ -408,6 +439,9 @@ const CoursePage = () => {
                 <div className="mt-4 space-y-3">
                   {lessons.map((lesson, lessonIndex) => {
                     const written = (lesson.body || "").trim().length > 0;
+                    const practicalMission = (lesson.mission || lesson.practice || "").trim();
+                    const versionSpecific = (lesson.versionSpecific || []).filter((entry) => entry && (entry.tool || entry.version));
+                    const referenceLinks = (lesson.references || []).filter((ref) => ref && ref.url);
                     return (
                       <details key={lesson.slug} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3">
                         <summary className="cursor-pointer text-sm font-semibold text-white">
@@ -419,25 +453,81 @@ const CoursePage = () => {
 
                         {written ? (
                           <div className="mt-4 space-y-4">
-                            {lesson.objective ? (
-                              <p className="text-sm leading-6 text-slate-300/85">
-                                <span className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Objective </span>
-                                {lesson.objective}
-                              </p>
+                            {lesson.objective || lesson.objectives?.length ? (
+                              <div>
+                                <p className={LESSON_EYEBROW}>Learning objectives</p>
+                                {lesson.objective ? (
+                                  <p className="mt-2 text-sm leading-6 text-slate-300/85">{lesson.objective}</p>
+                                ) : null}
+                                {lesson.objectives?.length ? (
+                                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-7 text-slate-200">
+                                    {lesson.objectives.map((item, index) => (
+                                      <li key={`${lesson.slug}-objective-${index}`}>{renderInline(item)}</li>
+                                    ))}
+                                  </ul>
+                                ) : null}
+                              </div>
                             ) : null}
 
-                            <LessonBody body={lesson.body || ""} />
+                            <div>
+                              <p className={LESSON_EYEBROW}>Concept</p>
+                              <div className="mt-2">
+                                <LessonBody body={lesson.body || ""} />
+                              </div>
+                            </div>
 
-                            {lesson.practice ? (
-                              <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
-                                <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practice</p>
-                                <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.practice}</p>
+                            {lesson.deepDive?.trim() ? (
+                              <div>
+                                <p className={LESSON_EYEBROW}>Technical deep dive</p>
+                                <div className="mt-2">
+                                  <ProseBlocks text={lesson.deepDive} />
+                                </div>
+                              </div>
+                            ) : null}
+
+                            {lesson.demonstration?.text?.trim() ? (
+                              <div>
+                                <p className={LESSON_EYEBROW}>Demonstration</p>
+                                <div className="mt-2">
+                                  <ProseBlocks text={lesson.demonstration.text} />
+                                </div>
+                                {lesson.demonstration.expectedOutput?.trim() ? (
+                                  <div className="mt-3">
+                                    <p className={LESSON_EYEBROW}>Expected output</p>
+                                    <pre className="mt-2 overflow-x-auto rounded-xl border border-white/8 bg-black/40 p-3 font-mono text-[12px] leading-6 text-cyan-100">
+                                      <code>{lesson.demonstration.expectedOutput}</code>
+                                    </pre>
+                                  </div>
+                                ) : null}
+                              </div>
+                            ) : null}
+
+                            {lesson.guidedPractice?.steps?.length ? (
+                              <div>
+                                <p className={LESSON_EYEBROW}>Guided practice</p>
+                                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-7 text-slate-200">
+                                  {lesson.guidedPractice.steps.map((step, index) => (
+                                    <li key={`${lesson.slug}-step-${index}`}>{renderInline(step)}</li>
+                                  ))}
+                                </ol>
+                                {lesson.guidedPractice.expectedResult?.trim() ? (
+                                  <p className="mt-3 text-sm leading-6 text-slate-200">
+                                    <span className={LESSON_EYEBROW}>Expected result </span>
+                                    {lesson.guidedPractice.expectedResult}
+                                  </p>
+                                ) : null}
+                                {lesson.guidedPractice.ifItFails?.trim() ? (
+                                  <p className="mt-2 text-sm leading-6 text-slate-200">
+                                    <span className={LESSON_EYEBROW}>If it fails </span>
+                                    {lesson.guidedPractice.ifItFails}
+                                  </p>
+                                ) : null}
                               </div>
                             ) : null}
 
                             {lesson.knowledgeCheck?.question ? (
                               <div className="rounded-2xl border border-white/8 bg-black/20 px-4 py-3">
-                                <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Knowledge check</p>
+                                <p className={LESSON_EYEBROW}>Knowledge check</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.knowledgeCheck.question}</p>
                                 {lesson.knowledgeCheck.options?.length ? (
                                   <ul className="mt-2 space-y-1 text-sm text-slate-300/85">
@@ -457,6 +547,54 @@ const CoursePage = () => {
                                     ) : null}
                                   </details>
                                 ) : null}
+                              </div>
+                            ) : null}
+
+                            {practicalMission ? (
+                              <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
+                                <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practical mission</p>
+                                <div className="mt-2">
+                                  <ProseBlocks text={practicalMission} />
+                                </div>
+                              </div>
+                            ) : null}
+
+                            {lesson.reflection?.trim() ? (
+                              <div>
+                                <p className={LESSON_EYEBROW}>Review and reflection</p>
+                                <div className="mt-2">
+                                  <ProseBlocks text={lesson.reflection} />
+                                </div>
+                              </div>
+                            ) : null}
+
+                            {versionSpecific.length ? (
+                              <div className="flex flex-wrap gap-2">
+                                {versionSpecific.map((entry, index) => (
+                                  <span
+                                    key={`${lesson.slug}-version-${index}`}
+                                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-[var(--theme-text-muted)]"
+                                  >
+                                    <span className={LESSON_EYEBROW}>Version-specific</span>
+                                    <span>{[entry.tool, entry.version].filter(Boolean).join(" ")}</span>
+                                    {formatDate(entry.checkedOn) ? <span>· checked {formatDate(entry.checkedOn)}</span> : null}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+
+                            {referenceLinks.length > 0 ? (
+                              <div className="pt-2">
+                                <p className={LESSON_EYEBROW}>References</p>
+                                <ul className="mt-2 space-y-1">
+                                  {referenceLinks.map((ref, index) => (
+                                    <li key={`${ref.url}-${index}`} className="text-sm leading-6">
+                                      <a href={ref.url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 hover:underline">
+                                        {ref.title || ref.url}
+                                      </a>
+                                    </li>
+                                  ))}
+                                </ul>
                               </div>
                             ) : null}
                           </div>

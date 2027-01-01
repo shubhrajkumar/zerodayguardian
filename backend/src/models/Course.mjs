@@ -12,8 +12,24 @@ const LessonSchema = new mongoose.Schema({
     options: [{ type: String }],
     answer: { type: String, default: "" },
     explanation: { type: String, default: "" },
+    correctIndex: { type: Number, default: null },
   },
   estimatedMinutes: { type: Number, default: 10, min: 1 },
+  objectives: [{ type: String }],
+  deepDive: { type: String, default: "" },
+  demonstration: {
+    text: { type: String, default: "" },
+    expectedOutput: { type: String, default: "" },
+  },
+  guidedPractice: {
+    steps: [{ type: String }],
+    expectedResult: { type: String, default: "" },
+    ifItFails: { type: String, default: "" },
+  },
+  mission: { type: String, default: "" },
+  reflection: { type: String, default: "" },
+  versionSpecific: [{ tool: String, version: String, checkedOn: Date }],
+  references: [{ title: String, url: String }],
 });
 
 const CourseModuleSchema = new mongoose.Schema({

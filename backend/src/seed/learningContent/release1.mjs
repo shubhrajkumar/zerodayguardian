@@ -67,20 +67,59 @@ export const RELEASE1_COURSES = [
             "slug": "input-process-output-store",
             "order": 1,
             "objective": "name the four jobs every computer does and place a real example in each.",
-            "body": "Every computer, from a phone to a server, does four things in a loop. It takes **input** from the outside world, **processes** that input with a set of instructions, produces **output**, and **stores** what it needs to keep. A calculator is the cleanest example: you press keys (input), the chip adds (process), the screen shows a number (output), and the memory key keeps a value for later (store).\n\nSecurity work is mostly about the gap between what a system is supposed to do and what it actually does. To find that gap you have to know which of the four jobs is happening where. When a login form is attacked, the input is the username and password, the process is the comparison against stored data, the output is a session, and the store is the database that holds the account. Attackers aim at the input, the process, or the store, and defenders have to cover all three.\n\nA file server does the same four jobs at scale: the input is a request from another machine, the process is a lookup and a permission check, the output is the file, and the store is the disk array behind it. Security work adds a fifth question at each step: who decided that this input was allowed to reach this process? Most real incidents turn out to be a missing check at exactly that point rather than a clever trick. The attacker does not usually break the lock. They find the door nobody remembered to fit one to.",
-            "practice": "open any app on your computer and write one sentence for each of the four jobs it performs.",
+            "objectives": [
+              "Name the four jobs every computer does: input, process, output and store.",
+              "Place a real example from your own computer into each of the four jobs.",
+              "Explain why memory and storage are different, and what that means for your data.",
+              "Point at the boundary where data can enter a system unchecked."
+            ],
+            "body": "Every computer, from a phone to a server, does the same four jobs in a loop. It takes **input** from the outside world, **processes** that input with a set of instructions, produces **output**, and **stores** what it needs to keep. A calculator is the cleanest example: you press keys (input), the chip adds (process), the screen shows a number (output), and the memory key keeps a value for later (store).\n\nThat list does not change when the hardware or the software changes. A laptop, a phone, a web server and the controller in a car all take in data, change it by following rules, send a result somewhere, and keep some of it for later. You can describe any of them with the same four words.\n\nThe loop repeats many times per second. While you type a sentence, input arrives one key at a time, processing updates the text, output redraws the screen, and storage saves the file when you press Save.\n\nSecurity work is mostly about the gap between what a system is supposed to do and what it actually does. To find that gap, you first have to say which of the four jobs is happening at a given moment. When a login form is submitted, the input is the username and password, the process is the comparison against stored data, the output is a session, and the store is the account record.",
+            "deepDive": "When data moves through a computer, it is copied. A key press is turned into a value and copied from the keyboard into memory. Input from a network arrives as bytes, is copied into memory, and only then does a program look at it. The processor works on values in memory: it reads them, follows instructions, and writes a new value back. Output is the same movement in the other direction, a copy from memory to a screen, a file or another machine. Storage is where a copy goes when it has to survive a power loss.\n\nMemory and storage do different jobs for the same reason. Memory is fast and temporary. It holds the programs and values in use, and it forgets everything when the power goes off. Storage is slower and permanent. It keeps data on a device and does not lose it when the power goes off. A document lives in memory while you edit it, which is why unsaved work disappears on a crash. When you save, the program copies the document from memory to storage. That copy takes longer, and it can be refused if the space is full or the location is read-only.\n\nA boundary is any place where data leaves one job and enters another. At the input boundary, data can arrive in an unexpected shape: a field that should hold a number holds letters, text arrives in an encoding the program does not expect, or a name contains characters the system later treats as an instruction. At the process boundary, the program can act on a value it never checked, or write a secret from memory into a log. At the output boundary, a value can be shown to the wrong person. At the storage boundary, a read or a write can touch data the caller has no right to see or change. Most incidents are a missing decision at one of those boundaries.",
+            "demonstration": {
+              "text": "Open a terminal in a folder where you can create files, then run these two commands in order.\n\n```\nprintf 'banana\\napple\\ncherry\\n' > fruit.txt\nsort fruit.txt | tee sorted.txt\n```\n\nThe first command is input: you put three lines into a file. The second reads that file into memory, compares the lines, prints them in order, and copies the same output into sorted.txt. That is process, output and store in one line.",
+              "expectedOutput": "apple\nbanana\ncherry"
+            },
+            "guidedPractice": {
+              "steps": [
+                "In the same terminal, create your own input file called notes.txt with three short lines in an unsorted order. Copy the `printf` command above and change the lines inside the quotes.",
+                "Send the sorted result to a file instead of the screen: `sort notes.txt > sorted-notes.txt`.",
+                "Close the terminal, open a new one in the same folder, and read the file with `cat sorted-notes.txt`."
+              ],
+              "expectedResult": "The new terminal shows your three lines in sorted order, one per line. The file is still there because it was stored, not only shown on a screen.",
+              "ifItFails": "If you see `No such file or directory`, check which folder you are in and that the file name is spelled the same, including capitals. If you see `command not found`, your shell does not have the tool; use a text editor or spreadsheet instead. If you see `Permission denied`, move to your home folder and run the steps there. If the output is empty, your file had no lines or no line breaks."
+            },
             "knowledgeCheck": {
-              "question": "a website saves your shopping cart after you close the tab. Which of the four jobs is that?",
+              "question": "A text editor opens report.txt, changes one word, and copies the file back to the disk when you press Save. Which job is copying the file back to disk?",
               "options": [
                 "A. Input",
                 "B. Process",
                 "C. Output",
                 "D. Store"
               ],
-              "answer": "D. The cart is kept for later, which is storage. If it vanished on close, the site would be doing only the first three.",
-              "explanation": ""
+              "answer": "D. Store. The file is being kept for later, after the editor closes and after the power goes off. The change itself was processing, but saving is storage.",
+              "explanation": "Why the others are wrong: A. Input is the keystroke that entered the new word, not the save. B. Process is the editor changing the text in memory, which already happened before you pressed Save. C. Output is what the computer sends out, such as the screen redrawing the text; a file kept on disk for later is storage.",
+              "correctIndex": 3
             },
-            "estimatedMinutes": 15
+            "mission": "Pick one app you use today. Write four lines in your notes: one for the input, one for the process, one for the output and one for the store. Then find one place where the app accepts input and do one small, safe thing it does not expect, such as typing a letter in a field that asks for a number. Record what happens. Do not try to break anything.",
+            "reflection": "Beginners make the same handful of mistakes with these four jobs. The most common is treating memory and storage as one thing, then being surprised when unsaved work disappears. Another is thinking output means only what appears on a screen; a file written to disk, a network reply and a printed page are output too. And almost everyone at first pictures the four jobs as a straight line that runs once, instead of a loop that keeps repeating. When something goes wrong, ask where the wrong value first appears, and which boundary it crossed just before that.",
+            "versionSpecific": [
+              {
+                "tool": "GNU coreutils (printf, sort, tee, cat)",
+                "version": "8.32",
+                "checkedOn": "2027-01-01T00:00:00.000Z"
+              }
+            ],
+            "references": [
+              {
+                "title": "Von Neumann architecture — Wikipedia",
+                "url": "https://en.wikipedia.org/wiki/Von_Neumann_architecture"
+              },
+              {
+                "title": "GNU Coreutils manual",
+                "url": "https://www.gnu.org/software/coreutils/manual/coreutils.html"
+              }
+            ],
+            "estimatedMinutes": 20
           },
           {
             "title": "Bits, bytes and why size matters",
