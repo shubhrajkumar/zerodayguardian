@@ -8,7 +8,7 @@ import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { useUserProgress } from "@/context/UserProgressContext";
 import { safeArray } from "@/utils/safeData";
 import UnlockAnimation from "@/components/gamification/UnlockAnimation";
-import { getMissionLabel } from "@/data/missionCatalog";
+import { getMission, getMissionLabel } from "@/data/missionCatalog";
 
 type LabTask = {
   id: string;
@@ -382,6 +382,7 @@ const ProgramLabPage = () => {
   const debriefPoints = safeArray(detail?.module?.debrief_points);
   const consoleBootLines = safeArray(detail?.module?.console_boot_lines);
   const terminalLog = safeArray(detail?.state?.terminal_log);
+  const catalogMission = getMission(day);
   const isDayOne = day === 1;
   const isDayTwo = day === 2;
   const isDayThree = day === 3;
@@ -851,46 +852,28 @@ const ProgramLabPage = () => {
     <div className="container mx-auto px-4 py-12 page-shell">
       <div className="mx-auto max-w-5xl space-y-6">
           <PlatformHero
-            eyebrow={getMissionLabel(day)}
+            eyebrow={catalogMission ? getMissionLabel(day) : `Day ${day}`}
             title={
-              <>
-                {isDayOne ? "Think like a hacker. " : isDayTwo ? "Recon like an analyst. " : isDayThree ? "Map the surface. " : isDayFour ? "Spot the weakness. " : isDayFive ? "Break the chain safely. " : isDaySix ? "Defend the breach. " : isDaySeven ? "Chain the mission. " : isDayEight ? "Choose the path. " : isDayNine ? "Run the incident. " : isDayTen ? "Enter the arena. " : isDayEleven ? "Think under uncertainty. " : isDayThirteen ? "Control the data path. " : isDayFourteen ? "Chain every vector. " : isDayFifteen ? "Win the board. " : "Do the task. "}
-                <span className="brand-gradient-text-animated">{isDayOne || isDayTwo || isDayThree || isDayFour || isDayFive || isDaySix || isDaySeven || isDayEight || isDayNine || isDayTen || isDayEleven || isDayThirteen || isDayFourteen || isDayFifteen ? "Validate the signal" : "Get validated"}</span>
-                {isDayOne ? ". Unlock Day 2." : isDayTwo ? ". Unlock Day 3." : isDayThree ? ". Unlock Day 4." : isDayFour ? ". Unlock Day 5." : isDayFive ? ". Unlock Day 6." : isDaySix ? ". Unlock Day 7." : isDaySeven ? ". Unlock Day 8." : isDayEight ? ". Unlock Day 9." : isDayNine ? ". Unlock Day 10." : isDayTen ? ". Unlock Day 11." : isDayEleven ? ". Unlock Day 12." : isDayTwelve ? ". Unlock Day 13." : isDayThirteen ? ". Unlock Day 14." : isDayFourteen ? ". Unlock Day 15." : isDayFifteen ? ". Unlock Day 16." : ". Unlock next."}
-              </>
+              isDayOne ? (
+                <>
+                  Think like a hacker. <span className="brand-gradient-text-animated">Validate the signal</span>. Unlock Day 2.
+                </>
+              ) : isDayTwo ? (
+                <>
+                  Recon like an analyst. <span className="brand-gradient-text-animated">Validate the signal</span>. Unlock Day 3.
+                </>
+              ) : catalogMission ? (
+                catalogMission.title
+              ) : (
+                `Day ${day}`
+              )
             }
             description={
               isDayOne
                 ? "Day 1 teaches the hacker mindset in a calm, human way: understand what failed, connect it to CIA, run one safe command for context, and explain the evidence before the system unlocks Day 2."
                 : isDayTwo
                   ? "Day 2 is a premium reconnaissance mission: learn why attackers gather quiet external facts first, practice `whois` and `nslookup` like a real operator, follow a subdomain clue, and unlock Day 3 only after strict backend validation."
-                  : isDayThree
-                    ? "Day 3 is a premium web attack-surface mission: learn how hidden endpoints work like hidden doors in a building, simulate `dirsearch`-style discovery, prioritize the routes that matter, and unlock Day 4 only after strict backend validation."
-                  : isDayFour
-                    ? "Day 4 is a premium vulnerability lesson: learn how broken trust shows up in auth, inputs, and misconfiguration, inspect safe evidence with command simulation, and unlock Day 5 only after strict backend validation."
-                  : isDayFive
-                    ? "Day 5 is a controlled exploitation simulation: step through breach logic, run a safe proof command, analyze impact, and unlock Day 6 only after strict backend validation."
-                  : isDaySix
-                    ? "Day 6 is a defense-thinking drill: detect the breach sequence, inspect live telemetry, choose the first response action, and unlock Day 7 only after strict backend validation."
-                  : isDaySeven
-                    ? "Day 7 is a full attack-chain simulation: turn recon into entry, turn entry into exploit impact, and unlock Day 8 only after strict backend validation."
-                  : isDayEight
-                    ? "Day 8 is a branching decision lab: choose attack or defense paths, evaluate risk, and unlock Day 9 only after strict backend validation."
-                  : isDayNine
-                    ? "Day 9 is a live incident response drill: investigate the timeline, contain the attack, define recovery, and unlock Day 10 only after strict backend validation."
-                  : isDayTen
-                    ? "Day 10 is the elite arena: clear SIGMA, APEX, and OMEGA under strict countdowns and cold evaluation."
-                  : isDayEleven
-                    ? "Day 11 is an active threat simulation: observe partial signals, decide under uncertainty, and let ZORVIX judge how you think after each move."
-                  : isDayTwelve
-                    ? "Day 12 is a lateral movement simulation: choose the right node, validate the credential path, explain the privilege gain, and unlock Day 13 only after strict backend validation."
-                  : isDayThirteen
-                    ? "Day 13 is a data exfiltration-versus-defense mission: identify the sensitive path, act under a timed window, accept hint penalties if needed, and let ZORVIX score the quality of your judgment."
-                  : isDayFourteen
-                    ? "Day 14 is a multi-vector attack simulation: identify the web, network, and logic flaws, prove the shortest credible chain under a timer, and let ZORVIX grade the tactical quality of the exploit path."
-                  : isDayFifteen
-                    ? "Day 15 is a strategic cyber battle arena: balance attack and defense decisions across multiple stages, spend limited resources under pressure, and let ZORVIX grade the whole sequence only after the board is settled."
-                : "Every day lab is a strict product loop: read the scenario, complete the active task, submit for backend validation, and unlock the next stage only when the result is real."
+                  : catalogMission?.objective ?? ""
             }
           pills={[
             detail?.module.difficulty || "guided",
