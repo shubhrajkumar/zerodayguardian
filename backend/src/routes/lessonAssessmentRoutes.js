@@ -6,6 +6,7 @@ import { LessonReviewEvent } from "../models/LessonReviewEvent.mjs";
 import { optionalAuth, requireAuth } from "../middleware/auth.mjs";
 import { requireCsrf } from "../middleware/csrf.mjs";
 import { LABEL_TEXT } from "../services/lessonReadiness.mjs";
+import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
 
 const router = Router();
 
@@ -31,6 +32,42 @@ const loadLesson = async (courseSlug, lessonSlug) => {
   return { course, lesson: null };
 };
 
+// The database is the source of truth once a lesson is there. Until it is, the
+// lessons the server itself ships in src/data/lessonScreens.mjs are graded from
+// that file, so a lesson that says CHECKED BY THE SITE can actually be checked.
+// This is a static lookup by course slug and lesson slug: an arbitrary slug finds
+// nothing and the route still answers lesson_not_found. Answer keys stay on the
+// server on both paths and are never returned to the client.
+export const resolveLessonScreens = async (courseSlug, lessonSlug) => {
+  const wanted = { courseSlug: String(courseSlug || "").toLowerCase(), lessonSlug: String(lessonSlug || "").toLowerCase() };
+  const { course, lesson } = await loadLesson(wanted.courseSlug, wanted.lessonSlug);
+
+  if (course && lesson) {
+    // Answer keys are select:false, so they are fetched deliberately here.
+    const withKey = await Course.findOne({ slug: course.slug })
+      .select("+modules.lessons.screens.questions.correctOptionIds +modules.lessons.screens.questions.acceptedAnswers")
+      .lean();
+    const keyedLesson = (withKey?.modules || []).flatMap((m) => m.lessons || []).find((l) => l.slug === lesson.slug);
+    return {
+      source: "database",
+      courseSlug: course.slug,
+      lessonSlug: lesson.slug,
+      contentVersion: lesson.contentVersion || "",
+      screens: (keyedLesson || lesson).screens || {},
+    };
+  }
+
+  const bundled = lessonScreensBySlug[wanted.lessonSlug];
+  if (!bundled || String(bundled.courseSlug || "").toLowerCase() !== wanted.courseSlug) return null;
+  return {
+    source: "bundled",
+    courseSlug: bundled.courseSlug,
+    lessonSlug: bundled.lessonSlug,
+    contentVersion: bundled.contentVersion || "",
+    screens: bundled.screens || {},
+  };
+};
+
 // Grading happens here and only here. The client never receives the answer key.
 router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (req, res) => {
   const parsed = answerSchema.safeParse(req.body || {});
@@ -41,12 +78,12 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
   const { courseSlug, lessonSlug } = req.params;
   const { questionId, response } = parsed.data;
 
-  const { course, lesson } = await loadLesson(String(courseSlug).toLowerCase(), String(lessonSlug).toLowerCase());
-  if (!course || !lesson) {
+  const resolved = await resolveLessonScreens(courseSlug, lessonSlug);
+  if (!resolved) {
     return res.status(404).json({ success: false, error: "lesson_not_found" });
   }
 
-  const question = (lesson.screens?.questions || []).find((item) => item.id === questionId);
+  const question = (resolved.screens.questions || []).find((item) => item.id === questionId);
   if (!question) {
     return res.status(400).json({ success: false, error: "unknown_question" });
   }
@@ -60,26 +97,19 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
     });
   }
 
-  // Answer keys are select:false, so they are fetched deliberately here.
-  const withKey = await Course.findOne({ slug: course.slug }).select("+modules.lessons.screens.questions.correctOptionIds +modules.lessons.screens.questions.acceptedAnswers").lean();
-  const keyedLesson = (withKey?.modules || []).flatMap((m) => m.lessons || []).find((l) => l.slug === lesson.slug);
-  const keyedQuestion = (keyedLesson?.screens?.questions || []).find((item) => item.id === questionId);
-
-  if (!keyedQuestion) {
-    return res.status(500).json({ success: false, error: "answer_key_unavailable" });
-  }
-
+  // The answer key is already in hand: the database path selected it explicitly and
+  // the bundled path carries it in the server-side file. It is never sent back.
   let correct = false;
   if (question.type === "short_answer") {
     const given = normalize(response);
-    correct = given.length > 0 && (keyedQuestion.acceptedAnswers || []).some((answer) => normalize(answer) === given);
+    correct = given.length > 0 && (question.acceptedAnswers || []).some((answer) => normalize(answer) === given);
   } else if (question.type === "multi_choice") {
     const given = Array.isArray(response) ? [...new Set(response.map(String))].sort() : [];
-    const expected = [...new Set((keyedQuestion.correctOptionIds || []).map(String))].sort();
+    const expected = [...new Set((question.correctOptionIds || []).map(String))].sort();
     correct = given.length === expected.length && given.every((value, index) => value === expected[index]);
   } else {
     const given = Array.isArray(response) ? String(response[0] || "") : String(response || "");
-    correct = (keyedQuestion.correctOptionIds || []).map(String).includes(given);
+    correct = (question.correctOptionIds || []).map(String).includes(given);
   }
 
   const feedback = correct
@@ -88,9 +118,9 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
 
   await LessonSubmission.create({
     userId: req.user?.sub || null,
-    courseSlug: course.slug,
-    lessonSlug: lesson.slug,
-    contentVersion: lesson.contentVersion || "",
+    courseSlug: resolved.courseSlug,
+    lessonSlug: resolved.lessonSlug,
+    contentVersion: resolved.contentVersion,
     type: "answer",
     questionId,
     response: Array.isArray(response) ? response.join(",") : String(response),
@@ -105,6 +135,7 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
     feedback,
     explanation: question.explanation || "",
     label: LABEL_TEXT.checked_by_site,
+    gradedFrom: resolved.source,
   });
 });
 
@@ -115,19 +146,20 @@ router.post("/:courseSlug/:lessonSlug/evidence", requireAuth, requireCsrf, async
   }
 
   const { courseSlug, lessonSlug } = req.params;
-  const { course, lesson } = await loadLesson(String(courseSlug).toLowerCase(), String(lessonSlug).toLowerCase());
-  if (!course || !lesson) {
+
+  const resolved = await resolveLessonScreens(courseSlug, lessonSlug);
+  if (!resolved) {
     return res.status(404).json({ success: false, error: "lesson_not_found" });
   }
 
-  const evidence = lesson.screens?.evidence || {};
+  const evidence = resolved.screens.evidence || {};
   const label = evidence.label || "your_own_word";
 
   const submission = await LessonSubmission.create({
     userId: req.user?.sub || null,
-    courseSlug: course.slug,
-    lessonSlug: lesson.slug,
-    contentVersion: lesson.contentVersion || "",
+    courseSlug: resolved.courseSlug,
+    lessonSlug: resolved.lessonSlug,
+    contentVersion: resolved.contentVersion,
     type: "evidence",
     response: parsed.data.response,
     label,
