@@ -162,7 +162,7 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/labs", "/labs/demo-nmap"],
     title: "Interactive Cyber Labs | ZeroDay Guardian",
-    description: "Cybersecurity labs at ZeroDay Guardian. Interactive labs are not available yet and are being built. No account needed.",
+    description: "Cybersecurity labs at ZeroDay Guardian. Interactive labs are not available yet and are being built.",
     keywords: "cyber labs, cybersecurity labs, hands-on security",
   },
   {

@@ -31,6 +31,7 @@ import IpGeolocationTool from "@/components/IpGeolocationTool";
 import CryptoEncoder from "@/components/CryptoEncoder";
 import WhoIsTool from "@/components/WhoIsTool";
 import DnsLookupTool from "@/components/DnsLookupTool";
+import PortScanTool from "@/components/PortScanTool";
 import SubdomainTool from "@/components/SubdomainTool";
 import HttpHeaderTool from "@/components/HttpHeaderTool";
 import TlsCertTool from "@/components/TlsCertTool";
@@ -44,6 +45,7 @@ const TOOL_MODES = [
   { id: "crypto", label: "Crypto Codec", color: "bg-amber-400" },
   { id: "whois", label: "WhoIs", color: "bg-violet-400" },
   { id: "dns", label: "DNS Lookup", color: "bg-sky-400" },
+  { id: "portscan", label: "Port Scan", color: "bg-rose-400" },
   { id: "subdomain", label: "Subdomains", color: "bg-teal-400" },
   { id: "headers", label: "Headers", color: "bg-orange-400" },
   { id: "tlscert", label: "TLS Cert", color: "bg-violet-400" },
@@ -339,6 +341,8 @@ const OsintPage = () => {
               <WhoIsTool />
             ) : toolMode === "dns" ? (
               <DnsLookupTool />
+            ) : toolMode === "portscan" ? (
+              <PortScanTool />
             ) : toolMode === "subdomain" ? (
               <SubdomainTool />
             ) : toolMode === "headers" ? (
