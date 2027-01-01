@@ -125,7 +125,7 @@ export const lessonScreens = [
     "courseSlug": "computing-fundamentals",
     "lessonSlug": "bits-bytes-and-why-size-matters",
     "title": "Bits, bytes and why size matters",
-    "contentVersion": "2.0",
+    "contentVersion": "2.1",
     "screens": {
       "objective": "Read a file size and say whether it is plausible for what the file claims to be.",
       "tryIt": "Open your file manager and sort a folder by size.\n\nFind the largest file and the smallest file you can see, and write down both sizes exactly as the file manager shows them.\n\nThen answer two questions in writing: how many bytes are in one kilobyte as your computer counts it, and how many as the company that sold you the drive counts it? Guess if you are not sure. You will check both answers on the next screen.",
@@ -204,9 +204,15 @@ export const lessonScreens = [
       "independentTask": "Produce one file whose size and name disagree, and describe it.\n\nIf you already have such a file, use it. If not, make one: copy any small text file and rename the copy so it ends in .jpg.\n\nWrite four lines: the full path, the size in bytes, what a hex view of the first bytes shows if you can open one (or say plainly that you could not), and one sentence on what the size told you before you opened it.",
       "evidence": {
         "required": true,
-        "kind": "written_response",
-        "rubric": "Four lines. The path must be a real one you can reopen, the size must match what the file manager shows, and the last line must be your own reading of the mismatch rather than a definition. Saying you could not open a hex view is acceptable; inventing one is not.",
-        "label": "your_own_word"
+        "kind": "computed_value",
+        "rubric": "Make a text file that contains exactly this text and nothing else: zerodayguardian - then read its size in bytes and submit the number. On Windows, right-click in a folder, New, Text Document, type the text, save, then right-click the file, Properties, and read Size. The server recomputes the size from the text itself, so it checks the number rather than taking your word for it. If your editor adds a line break at the end, that is allowed.",
+        "label": "checked_by_site",
+        "check": {
+          "operation": "byte_length",
+          "input": "zerodayguardian",
+          "acceptTrailingNewline": true,
+          "normalise": "trim"
+        }
       },
       "mistakes": [
         {
