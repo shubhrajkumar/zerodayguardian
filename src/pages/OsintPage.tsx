@@ -15,6 +15,10 @@ import DnsLookupTool from "@/components/DnsLookupTool";
 import PortScanTool from "@/components/PortScanTool";
 import HttpHeaderTool from "@/components/HttpHeaderTool";
 import PasswordCheckTool from "@/components/PasswordCheckTool";
+import CertTransparencyTool from "@/components/CertTransparencyTool";
+import RobotsSitemapTool from "@/components/RobotsSitemapTool";
+import ReverseDnsTool from "@/components/ReverseDnsTool";
+import EmailHeaderTool from "@/components/EmailHeaderTool";
 import SEOManager from "@/components/SEOManager";
 const TOOL_MODES = [
   { id: "dns", label: "DNS Lookup" },
@@ -24,6 +28,10 @@ const TOOL_MODES = [
   { id: "headers", label: "Headers" },
   { id: "crypto", label: "Crypto Codec" },
   { id: "password", label: "Password Check" },
+  { id: "certs", label: "Certificate History" },
+  { id: "robots", label: "Robots and Sitemap" },
+  { id: "revdns", label: "Reverse DNS" },
+  { id: "emailheaders", label: "Email Headers" },
 ] as const;
 type ToolMode = (typeof TOOL_MODES)[number]["id"];
 // Tools we link to but do not run. Shown under one heading so nobody mistakes
@@ -45,15 +53,16 @@ const OsintPage = () => {
     <div className="page-shell">
       <SEOManager
         title="OSINT tools | ZeroDay Guardian"
-        description="Look up a domain, an IP address, an HTTP header or a password against live sources: DNS, WHOIS, RDAP, geolocation and a port check."
+        description="Look up a domain, an IP address, a certificate history, robots.txt or the headers of an email against live sources: DNS, WHOIS, RDAP, geolocation, certificate transparency and a port check."
         path="/osint"
-        keywords="OSINT tools, dns lookup, whois, rdap, ip geolocation, port scan, http headers, password check"
+        keywords="OSINT tools, dns lookup, whois, rdap, ip geolocation, port scan, http headers, password check, certificate transparency, crt.sh, robots.txt, sitemap, reverse dns, email header analysis"
       />
       <section className="mx-auto max-w-5xl px-4 py-8">
         <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">OSINT tools</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-300">
-          Look up a domain, an IP address or a password. Every result comes from a live
-          source: DNS, the domain registry, or the provider named in the panel.
+          Look up a domain, an IP address, a certificate history or a password. Every result
+          comes from a live source: DNS, the domain registry, the public certificate logs, or
+          the provider named in the panel.
         </p>
         <div className="mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="OSINT tools">
           {TOOL_MODES.map((mode) => (
@@ -86,8 +95,16 @@ const OsintPage = () => {
             <HttpHeaderTool />
           ) : toolMode === "crypto" ? (
             <CryptoEncoder />
-          ) : (
+          ) : toolMode === "password" ? (
             <PasswordCheckTool />
+          ) : toolMode === "certs" ? (
+            <CertTransparencyTool />
+          ) : toolMode === "robots" ? (
+            <RobotsSitemapTool />
+          ) : toolMode === "revdns" ? (
+            <ReverseDnsTool />
+          ) : (
+            <EmailHeaderTool />
           )}
         </div>
         <div className="mt-10 border-t border-slate-800 pt-6">
