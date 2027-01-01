@@ -9,10 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
-  AlertTriangle,
   Copy,
-  ExternalLink,
-  Globe,
   Search,
   Shield,
   Upload,
@@ -32,23 +29,21 @@ import CryptoEncoder from "@/components/CryptoEncoder";
 import WhoIsTool from "@/components/WhoIsTool";
 import DnsLookupTool from "@/components/DnsLookupTool";
 import PortScanTool from "@/components/PortScanTool";
-import SubdomainTool from "@/components/SubdomainTool";
 import HttpHeaderTool from "@/components/HttpHeaderTool";
 import TlsCertTool from "@/components/TlsCertTool";
+import PasswordCheckTool from "@/components/PasswordCheckTool";
 import SEOManager from "@/components/SEOManager";
-import OsintServiceStatus from "@/components/OsintServiceStatus";
 
 // ── Tool Mode Definitions ──
 const TOOL_MODES = [
-  { id: "osint", label: "OSINT", color: "bg-cyan-400" },
-  { id: "geoip", label: "IP Geolocation", color: "bg-emerald-400" },
-  { id: "crypto", label: "Crypto Codec", color: "bg-amber-400" },
-  { id: "whois", label: "WhoIs", color: "bg-violet-400" },
   { id: "dns", label: "DNS Lookup", color: "bg-sky-400" },
+  { id: "whois", label: "WHOIS", color: "bg-violet-400" },
+  { id: "geoip", label: "IP Geolocation", color: "bg-emerald-400" },
   { id: "portscan", label: "Port Scan", color: "bg-rose-400" },
-  { id: "subdomain", label: "Subdomains", color: "bg-teal-400" },
   { id: "headers", label: "Headers", color: "bg-orange-400" },
   { id: "tlscert", label: "TLS Cert", color: "bg-violet-400" },
+  { id: "crypto", label: "Crypto Codec", color: "bg-amber-400" },
+  { id: "password", label: "Password Check", color: "bg-rose-400" },
 ] as const;
 
 type ToolMode = (typeof TOOL_MODES)[number]["id"];
@@ -68,115 +63,11 @@ const GOOGLE_DORKS = [
   { query: 'intitle:"phpinfo()" intext:"PHP Version"', description: "Locate exposed phpinfo() pages" },
 ];
 
-// ── Professional Resources ──
-interface ResourceLink {
-  name: string;
-  url: string;
-  description: string;
-  category: string;
-  icon: string;
-}
-
-const RESOURCE_LINKS: ResourceLink[] = [
-  {
-    name: "OSINT Framework",
-    url: "https://osintframework.com/",
-    description: "Comprehensive tree of OSINT tools categorized by data type — from DNS to social media",
-    category: "OSINT",
-    icon: "globe",
-  },
-  {
-    name: "Bellingcat Toolkit",
-    url: "https://www.bellingcat.com/resources/how-tos/",
-    description: "Open-source investigation playbooks for geolocation, chronolocation, and digital forensics",
-    category: "Investigation",
-    icon: "search",
-  },
-  {
-    name: "MITRE ATT&CK — Reconnaissance (TA0043)",
-    url: "https://attack.mitre.org/tactics/TA0043/",
-    description: "Adversary behavioral mapping for Active Scanning, Search Victim-Owned Websites, and DNS/Passive DNS",
-    category: "Threat Mapping",
-    icon: "target",
-  },
-  {
-    name: "Shodan",
-    url: "https://www.shodan.io/",
-    description: "Search engine for internet-connected devices — discover exposed services and ICS/SCADA systems",
-    category: "Surface Discovery",
-    icon: "globe",
-  },
-  {
-    name: "Censys",
-    url: "https://search.censys.io/",
-    description: "Attack surface mapping via continuous internet-wide TLS and IPv4/IPv6 scans",
-    category: "Surface Discovery",
-    icon: "globe",
-  },
-  {
-    name: "URLScan.io",
-    url: "https://urlscan.io/",
-    description: "Free website scanner and screenshot capture for phishing analysis and infrastructure association",
-    category: "Investigation",
-    icon: "search",
-  },
-  {
-    name: "Have I Been Pwned",
-    url: "https://haveibeenpwned.com/",
-    description: "Breach database — check email addresses and domains against aggregated credential leaks",
-    category: "Breach Intel",
-    icon: "shield",
-  },
-  {
-    name: "DeHashed",
-    url: "https://dehashed.com/",
-    description: "Deep breach search engine — query by email, username, password hash, IP, or name",
-    category: "Breach Intel",
-    icon: "shield",
-  },
-  {
-    name: "BGP.HE.NET",
-    url: "https://bgp.he.net/",
-    description: "BGP routing, ASN ownership, and IP prefix lookup — essential for infrastructure mapping",
-    category: "Network Intel",
-    icon: "globe",
-  },
-  {
-    name: "DNSDumpster",
-    url: "https://dnsdumpster.com/",
-    description: "DNS recon and domain research tool — visual mapping of DNS records and subdomains",
-    category: "DNS",
-    icon: "globe",
-  },
-  {
-    name: "SecurityTrails",
-    url: "https://securitytrails.com/",
-    description: "Historical DNS data, WHOIS history, and subdomain discovery via passive DNS database",
-    category: "DNS",
-    icon: "globe",
-  },
-  {
-    name: "GreyNoise",
-    url: "https://viz.greynoise.io/",
-    description: "Filter internet noise — determine if an IP is scanning the internet or behaving maliciously",
-    category: "Threat Intel",
-    icon: "zap",
-  },
-];
-
-const RESOURCE_ICONS: Record<string, React.ReactNode> = {
-  globe: <Globe className="h-4 w-4" />,
-  search: <Search className="h-4 w-4" />,
-  target: <Target className="h-4 w-4" />,
-  shield: <Shield className="h-4 w-4" />,
-  zap: <Zap className="h-4 w-4" />,
-};
-
 // ── OsintPage Component ──
 const OsintPage = () => {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const [toolMode, setToolMode] = useState<ToolMode>("osint");
+  const [toolMode, setToolMode] = useState<ToolMode>("dns");
   const [dorkCopiedIdx, setDorkCopiedIdx] = useState<number | null>(null);
   const [breachInputType, setBreachInputType] = useState<"email" | "phone" | "domain">("email");
   const [breachInput, setBreachInput] = useState("");
@@ -229,10 +120,6 @@ const OsintPage = () => {
   }, []);
 
 
-  // ── Risk score from result ──
-  const riskScore = result?.insight?.score ?? null;
-  const riskLevel = result?.insight?.level ?? "unknown";
-
   return (
     <div className="page-shell">
       <SEOManager
@@ -264,53 +151,7 @@ const OsintPage = () => {
 
       {/* ── 3-Column Tactical Dashboard ── */}
       <section className="mx-auto max-w-7xl px-4 pb-8">
-        <div className="grid gap-4 lg:grid-cols-[280px_1fr_280px]">
-          {/* ═══ LEFT COLUMN: Threat Feeds & Intel Streams ═══ */}
-          <div className="space-y-3">
-            {/* ── Service Status Panel ── */}
-            <OsintServiceStatus />
-
-            <div className="flex items-center gap-2 mb-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">THREAT FEED</span>
-            </div>
-
-            {/* Honest empty state — no fake threats */}
-            <div className="rounded-lg border border-slate-800/40 bg-slate-900/20 p-4 text-center">
-              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800/40">
-                <AlertTriangle className="h-5 w-5 text-slate-500" />
-              </div>
-              <p className="font-mono text-xs font-medium text-slate-400">No live threat data available</p>
-              <p className="mt-1 font-mono text-[10px] text-slate-600 leading-relaxed">
-                A real threat intel feed will appear here once connected to a
-                live provider (e.g., CISA, AlienVault OTX, or GreyNoise API).
-              </p>
-            </div>
-
-            {/* Intel telemetry cards */}
-            <div className="space-y-2 mt-4">
-              <div className="rounded-lg border border-slate-800/40 bg-slate-900/30 p-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="h-1 w-1 rounded-full bg-cyan-400 shadow-[0_0_4px_rgba(34,211,238,0.5)]" />
-                  <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-slate-500">SIGNAL</span>
-                </div>
-                <div className="font-mono text-lg font-bold tracking-wider text-slate-100">{riskScore ?? "--"}</div>
-                <div className="font-mono text-[9px] text-slate-500">Level: {riskLevel}</div>
-              </div>
-              <div className="rounded-lg border border-slate-800/40 bg-slate-900/30 p-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="h-1 w-1 rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.5)]" />
-                  <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-slate-500">THREAT INTEL</span>
-                </div>
-                <div className="font-mono text-[10px] text-slate-400 leading-relaxed">
-                  {result?.insight?.highlights?.length > 0
-                    ? result.insight.highlights[0]
-                    : "Run an investigation to generate threat signals."}
-                </div>
-              </div>
-            </div>
-          </div>
-
+        <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
           {/* ═══ CENTER COLUMN: OSINT Tools & Workflows ═══ */}
           <div className="space-y-4">
             {/* Tool mode selector */}
@@ -343,12 +184,12 @@ const OsintPage = () => {
               <DnsLookupTool />
             ) : toolMode === "portscan" ? (
               <PortScanTool />
-            ) : toolMode === "subdomain" ? (
-              <SubdomainTool />
             ) : toolMode === "headers" ? (
               <HttpHeaderTool />
             ) : toolMode === "tlscert" ? (
               <TlsCertTool />
+            ) : toolMode === "password" ? (
+              <PasswordCheckTool />
             ) : (
               /* ── Main OSINT Investigation Panel ── */
               <div className="space-y-4">
@@ -612,45 +453,33 @@ const OsintPage = () => {
           <div className="space-y-3">
             <div className="flex items-center gap-2 mb-2">
               <BookOpen className="h-3.5 w-3.5 text-sky-400" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">OSINT RESOURCE HUB</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">EXTERNAL TOOLS WE DO NOT RUN</span>
             </div>
 
-            {/* Resources by category */}
-            {["OSINT", "Investigation", "Surface Discovery", "Threat Intel", "Breach Intel", "DNS", "Network Intel", "Threat Mapping"].map((category) => {
-              const catResources = RESOURCE_LINKS.filter((r) => r.category === category);
-              if (catResources.length === 0) return null;
-              return (
-                <div key={category} className="rounded-lg border border-slate-800/40 bg-slate-900/30 p-3">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-slate-500 mb-2">
-                    {category}
-                  </p>
-                  <div className="space-y-1.5">
-                    {catResources.map((resource) => (
-                      <a
-                        key={resource.name}
-                        href={resource.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex items-start gap-2 rounded px-2 py-1.5 transition hover:bg-slate-800/40"
-                      >
-                        <span className="mt-0.5 text-slate-500 group-hover:text-cyan-400 transition-colors">
-                          {RESOURCE_ICONS[resource.icon] || <Globe className="h-3.5 w-3.5" />}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-mono text-[10px] font-semibold text-slate-200 truncate group-hover:text-cyan-200 transition-colors">
-                            {resource.name}
-                          </p>
-                          <p className="font-mono text-[8px] text-slate-500 leading-relaxed mt-0.5">
-                            {resource.description}
-                          </p>
-                        </div>
-                        <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-slate-600 opacity-0 transition-opacity group-hover:opacity-100" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            {/* External tools we do not run */}
+            <div className="space-y-1">
+              {[
+                { name: "Shodan", url: "https://www.shodan.io/" },
+                { name: "Censys", url: "https://search.censys.io/" },
+                { name: "GreyNoise", url: "https://viz.greynoise.io/" },
+                { name: "Have I Been Pwned", url: "https://haveibeenpwned.com/" },
+                { name: "DeHashed", url: "https://dehashed.com/" },
+                { name: "SecurityTrails", url: "https://securitytrails.com/" },
+                { name: "DNSDumpster", url: "https://dnsdumpster.com/" },
+                { name: "BGP.HE.NET", url: "https://bgp.he.net/" },
+                { name: "Subdomains", url: "https://subdomains.whoisxmlapi.com/" },
+              ].map((tool) => (
+                <a
+                  key={tool.name}
+                  href={tool.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block font-mono text-[10px] text-slate-300 hover:text-cyan-300"
+                >
+                  {tool.name}
+                </a>
+              ))}
+            </div>
 
             {/* Quick reference — OSINT Playbooks */}
             <div className="rounded-lg border border-slate-800/40 bg-slate-900/30 p-3">
