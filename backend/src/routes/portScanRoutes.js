@@ -4,6 +4,7 @@ import net from "node:net";
 import dns from "node:dns";
 import rateLimit from "express-rate-limit";
 import { getDb } from "../config/db.mjs";
+import { logInfo } from "../utils/logger.mjs";
 
 const router = Router();
 
@@ -69,6 +70,34 @@ const portScanRateLimit = rateLimit({
   },
 });
 
+// Per-IP cap on scans running at the same time, in addition to the rate limits
+// above. One IP can run at most 2 scans at once.
+const activeScansByIp = new Map();
+const MAX_CONCURRENT_SCANS_PER_IP = 2;
+
+const scanIpKey = (req) => req.ip || req.connection?.remoteAddress || "unknown";
+
+const withConcurrentScanLimit = (handler) => async (req, res) => {
+  const ip = scanIpKey(req);
+  const active = activeScansByIp.get(ip) || 0;
+  if (active >= MAX_CONCURRENT_SCANS_PER_IP) {
+    res.status(429).json({
+      status: "error",
+      code: "portscan_concurrency_limited",
+      error: "Too many scans are already running from this IP. Wait for one to finish and try again.",
+    });
+    return;
+  }
+  activeScansByIp.set(ip, active + 1);
+  try {
+    await handler(req, res);
+  } finally {
+    const remaining = (activeScansByIp.get(ip) || 1) - 1;
+    if (remaining <= 0) activeScansByIp.delete(ip);
+    else activeScansByIp.set(ip, remaining);
+  }
+};
+
 export const DEFAULT_PORTS = [
   { port: 21, service: "FTP" },
   { port: 22, service: "SSH" },
@@ -103,7 +132,10 @@ export const PORT_GROUPS = {
   all: DEFAULT_PORTS.map((p) => p.port),
 };
 
-const scanPort = (target, port, timeoutMs = 1500) =>
+// Only an explicit ECONNREFUSED means the port is closed. Timeouts and every
+// other socket error mean the port is filtered, because the connection never
+// got a clear refusal from the host.
+const scanPort = (address, port, timeoutMs = 1500) =>
   new Promise((resolve) => {
     const socket = new net.Socket();
     const startMs = Date.now();
@@ -117,15 +149,18 @@ const scanPort = (target, port, timeoutMs = 1500) =>
 
     socket.on("timeout", () => {
       socket.destroy();
+      logInfo("Port scan port failed", { target: address, port, code: "TIMEOUT" });
       resolve({ port, state: "filtered", latencyMs: null });
     });
 
-    socket.on("error", () => {
+    socket.on("error", (error) => {
+      const code = String(error?.code || "UNKNOWN");
       socket.destroy();
-      resolve({ port, state: "closed", latencyMs: null });
+      logInfo("Port scan port failed", { target: address, port, code });
+      resolve({ port, state: code === "ECONNREFUSED" ? "closed" : "filtered", latencyMs: null });
     });
 
-    socket.connect(port, target);
+    socket.connect(port, address);
   });
 
 export const scanWithConcurrency = async (target, ports, concurrency = 5, deadlineMs = null) => {
@@ -196,7 +231,7 @@ const buildScanResponse = (cleanTarget, scanResults, scanDurationMs) => {
 // set, uses the strict demo rate limit and a 30 second hard deadline.
 export const demoRouter = Router();
 
-demoRouter.post("/", demoPortScanRateLimit, async (req, res) => {
+demoRouter.post("/", demoPortScanRateLimit, withConcurrentScanLimit(async (req, res) => {
   try {
     // Accept only the target field from the request body.
     const target = req.body?.target;
@@ -258,7 +293,7 @@ demoRouter.post("/", demoPortScanRateLimit, async (req, res) => {
     const portList = PORT_GROUPS.all;
     const scanStart = Date.now();
     const scanResults = await scanWithConcurrency(
-      cleanTarget,
+      resolvedIp,
       portList,
       5,
       scanStart + DEMO_SCAN_DEADLINE_MS
@@ -273,9 +308,9 @@ demoRouter.post("/", demoPortScanRateLimit, async (req, res) => {
       error: "Port scan failed. Check the target and try again.",
     });
   }
-});
+}));
 
-router.post("/", portScanRateLimit, async (req, res) => {
+router.post("/", portScanRateLimit, withConcurrentScanLimit(async (req, res) => {
   try {
     const { target, ports, group } = req.body;
 
@@ -350,7 +385,7 @@ router.post("/", portScanRateLimit, async (req, res) => {
     }
 
     const scanStart = Date.now();
-    const scanResults = await scanWithConcurrency(cleanTarget, portList, 5);
+    const scanResults = await scanWithConcurrency(resolvedIp, portList, 5);
     const scanDurationMs = Date.now() - scanStart;
 
     const openPorts = scanResults
@@ -381,6 +416,6 @@ router.post("/", portScanRateLimit, async (req, res) => {
       error: "Port scan failed. Check the target and try again.",
     });
   }
-});
+}));
 
 export default router;
