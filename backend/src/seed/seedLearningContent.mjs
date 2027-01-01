@@ -183,10 +183,58 @@ const writeMissing = async (Model, documents, label, { overwrite = false } = {})
   return { inserted, replaced, skipped, failed: errors.length, errors };
 };
 
+// Content fields a course carries. "sync-content" writes only these fields
+// onto an existing course document and leaves every other field alone.
+const COURSE_CONTENT_FIELDS = ["description", "shortDescription", "learningOutcomes", "tags", "modules", "moduleCount", "totalDuration", "totalPoints"];
+
+const plain = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
+
+const syncCourseContent = async (documents) => {
+  const result = { inserted: 0, updated: 0, skipped: 0, failed: 0, errors: [] };
+
+  for (const document of documents) {
+    try {
+      const existing = await Course.findOne({ slug: document.slug }).lean();
+      if (!existing) {
+        await Course.create(document);
+        result.inserted += 1;
+        log(`Course ${document.slug}: inserted`);
+        continue;
+      }
+      const changed = COURSE_CONTENT_FIELDS.some(
+        (field) => JSON.stringify(plain(existing[field])) !== JSON.stringify(plain(document[field]))
+      );
+      if (!changed) {
+        result.skipped += 1;
+        log(`Course ${document.slug}: skipped (content unchanged)`);
+        continue;
+      }
+      const update = {};
+      for (const field of COURSE_CONTENT_FIELDS) update[field] = document[field];
+      await Course.updateOne({ slug: document.slug }, { $set: update });
+      result.updated += 1;
+      log(`Course ${document.slug}: updated`);
+    } catch (error) {
+      result.failed += 1;
+      const message = String(error?.message || error);
+      result.errors.push({ slug: document.slug, message });
+      log(`Course ${document.slug}: failed`, { message });
+    }
+  }
+
+  log("Course content sync finished", {
+    inserted: result.inserted,
+    updated: result.updated,
+    skipped: result.skipped,
+    failed: result.failed,
+  });
+  return result;
+};
+
 /**
  * seedLearningContent({ mode, overwrite })
  *
- * @param {"if-empty"|"upsert-missing"} [options.mode="if-empty"]
+ * @param {"if-empty"|"upsert-missing"|"sync-content"} [options.mode="if-empty"]
  * @param {boolean} [options.overwrite=false] replace existing documents (destructive)
  */
 export const seedLearningContent = async ({ mode = "if-empty", overwrite = false } = {}) => {
@@ -210,6 +258,18 @@ export const seedLearningContent = async ({ mode = "if-empty", overwrite = false
   }
 
   const courses = COURSES.map(withCourseDefaults);
+
+  if (mode === "sync-content") {
+    const courseResult = await syncCourseContent(courses);
+    log("Content sync totals", {
+      inserted: courseResult.inserted,
+      updated: courseResult.updated,
+      skipped: courseResult.skipped,
+      failed: courseResult.failed,
+    });
+    return { skipped: false, mode, courses: courseResult };
+  }
+
   const courseMinutes = new Map(courses.map((course) => [course.slug, course.totalDuration]));
   const paths = LEARNING_PATHS.map((path) => withPathDefaults(path, courseMinutes));
 

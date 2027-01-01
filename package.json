@@ -16,6 +16,7 @@
     "seed:users": "node backend/scripts/seed-users.mjs",
     "seed:users:force": "node backend/scripts/seed-users.mjs --force",
     "seed:learning": "node backend/scripts/seed-learning.mjs",
+    "seed:learning:sync": "node backend/scripts/seed-learning.mjs --sync-content",
     "env:render:sync": "node scripts/render-env-sync.mjs",
     "start": "node backend/server.js",
     "health:stack": "node scripts/health-check.mjs",

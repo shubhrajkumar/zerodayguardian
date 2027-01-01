@@ -8,6 +8,7 @@
  * Usage:
  *   npm run seed:learning                 # add courses/paths whose slug is missing
  *   npm run seed:learning -- --overwrite  # DESTRUCTIVE: replace existing documents
+ *   npm run seed:learning -- --sync-content  # update only course content fields
  *
  * The server also runs the same seed at boot, but only when the collections are
  * empty. This script is for adding content later, or for a local database.
@@ -26,6 +27,8 @@ dotenv.config({ path: path.resolve(__scriptDir, "..", "..", ".env") });
 const main = async () => {
   const args = process.argv.slice(2);
   const overwrite = args.includes("--overwrite");
+  const syncContent = args.includes("--sync-content");
+  const mode = syncContent ? "sync-content" : "upsert-missing";
 
   if (!process.env.MONGODB_URI) {
     console.error("[seed-learning] FATAL: MONGODB_URI is not set. Point it at the database you want to seed.");
@@ -33,6 +36,9 @@ const main = async () => {
   }
   if (overwrite) {
     console.warn("[seed-learning] --overwrite is on: existing course and track documents will be replaced.");
+  }
+  if (syncContent) {
+    console.log("[seed-learning] --sync-content is on: only course content fields will be updated.");
   }
 
   try {
@@ -42,7 +48,7 @@ const main = async () => {
     process.exit(1);
   }
 
-  const result = await seedLearningContent({ mode: "upsert-missing", overwrite });
+  const result = await seedLearningContent({ mode, overwrite });
   await disconnectMongoose();
 
   const failed = Number(result?.courses?.failed || 0) + Number(result?.paths?.failed || 0);
