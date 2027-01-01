@@ -692,7 +692,7 @@ export default function AIMentor() {
   };
 
   return (
-    <div className="relative flex h-full flex-col" style={{ backgroundColor: "var(--theme-bg)" }}>
+    <div className="relative flex h-full flex-col pt-8" style={{ backgroundColor: "var(--theme-bg)" }}>
       {/* Mentor Header */}
       <header className="shrink-0 border-b border-white/8 bg-white/[0.02] px-4 py-3">
         <div className="flex items-center justify-between gap-3">
