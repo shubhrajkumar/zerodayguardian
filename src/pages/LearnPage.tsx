@@ -238,6 +238,9 @@ const LearnPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("All");
   const [learningReady, setLearningReady] = useState(false);
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [pathsStatus, setPathsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [selectedCourse, setSelectedCourse] = useState<CourseItem | null>(null);
   useScrollReveal([searchTerm, activeFilter, Boolean(adaptive)]);
 
@@ -247,17 +250,27 @@ const LearnPage = () => {
     let active = true;
 
     const load = async () => {
+      setCatalogStatus("loading");
+      setPathsStatus("loading");
       const deadline = new Promise<void>((resolve) => setTimeout(resolve, LOAD_DEADLINE_MS));
 
       // The course catalog and the learning tracks are public, so they load for
       // signed-out visitors too. Everything below them needs a session.
       const catalogRequests = [
         apiGetJson<CoursesResponse>("/api/courses")
-          .then((value) => { if (active) setLiveCourses(Array.isArray(value.courses) ? value.courses : []); })
-          .catch(() => { if (active) setLiveCourses([]); }),
+          .then((value) => {
+            if (!active) return;
+            setLiveCourses(Array.isArray(value.courses) ? value.courses : []);
+            setCatalogStatus("ready");
+          })
+          .catch(() => { if (active) setCatalogStatus("error"); }),
         apiGetJson<{ paths: LearningPathItem[] }>("/api/learning/paths")
-          .then((value) => { if (active) setLivePaths(Array.isArray(value.paths) ? value.paths : []); })
-          .catch(() => { if (active) setLivePaths([]); }),
+          .then((value) => {
+            if (!active) return;
+            setLivePaths(Array.isArray(value.paths) ? value.paths : []);
+            setPathsStatus("ready");
+          })
+          .catch(() => { if (active) setPathsStatus("error"); }),
       ];
 
       const memberRequests = isAuthenticated
@@ -294,7 +307,9 @@ const LearnPage = () => {
     return () => {
       active = false;
     };
-  }, [authState, isAuthenticated, recordAction]);
+  }, [authState, isAuthenticated, recordAction, catalogRetry]);
+
+  const retryCatalogue = () => setCatalogRetry((value) => value + 1);
 
   const highlightedRecommendation = adaptive?.recommendations?.[0] || null;
 
@@ -553,11 +568,15 @@ const LearnPage = () => {
             <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-2">
               <div className="cyber-card rounded-[24px] p-4">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Learning Tracks</p>
-                <p className="mt-3 text-2xl font-semibold text-white">{livePaths.length > 0 ? livePaths.length : "Soon"}</p>
+                <p className="mt-3 text-2xl font-semibold text-white">{livePaths.length > 0 ? livePaths.length : pathsStatus === "ready" ? "Soon" : "--"}</p>
                 <p className="mt-2 text-sm text-slate-300/85">
                   {livePaths.length > 0
                     ? "Structured routes you can search and start quickly."
-                    : "Tracks are not published yet. Start with one of the courses below."}
+                    : pathsStatus === "loading"
+                      ? "Loading the tracks..."
+                      : pathsStatus === "error"
+                        ? "Could not load the tracks right now."
+                        : "Tracks are not published yet. Start with one of the courses below."}
                 </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4">
@@ -611,7 +630,7 @@ const LearnPage = () => {
               <div className="cyber-badge">
                 {filteredTracks.length} {filteredTracks.length === 1 ? "track" : "tracks"}{activeFilter !== "All" || normalizedSearch ? " visible" : ""}
               </div>
-            ) : learningReady ? (
+            ) : pathsStatus === "ready" ? (
               <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/8 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
                 No tracks available
@@ -620,9 +639,23 @@ const LearnPage = () => {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {!learningReady ? Array.from({ length: 3 }).map((_, index) => (
+            {!learningReady || pathsStatus === "loading" ? Array.from({ length: 3 }).map((_, index) => (
               <div key={`track-skeleton-${index}`} className="skeleton-block min-h-[280px] rounded-[28px]" />
-            )) : filteredTracks.length > 0 ? filteredTracks.map((track) => {
+            )) : pathsStatus === "error" ? (
+              <div className="col-span-full rounded-[28px] border border-amber-400/20 bg-amber-400/5 p-6 text-center">
+                <p className="text-base font-semibold text-white">Could not load the tracks.</p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
+                  The tracks request failed. This does not mean the tracks are missing.
+                </p>
+                <button
+                  type="button"
+                  onClick={retryCatalogue}
+                  className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : filteredTracks.length > 0 ? filteredTracks.map((track) => {
               const Icon = track.icon;
 
               return (
@@ -709,7 +742,7 @@ const LearnPage = () => {
               <div className="cyber-badge">
                 {filteredCourses.length} courses visible
               </div>
-            ) : learningReady ? (
+            ) : catalogStatus === "ready" ? (
               <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/8 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
                 No courses available
@@ -718,10 +751,24 @@ const LearnPage = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {!learningReady ? (
+            {!learningReady || catalogStatus === "loading" ? (
               <p className="col-span-full rounded-[28px] border border-white/8 bg-white/[0.03] px-6 py-8 text-center text-sm text-slate-300/85">
-                Loading the course catalog...
+                Loading the catalogue...
               </p>
+            ) : catalogStatus === "error" ? (
+              <div className="col-span-full rounded-[28px] border border-amber-400/20 bg-amber-400/5 p-6 text-center">
+                <p className="text-base font-semibold text-white">Could not load the catalogue.</p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
+                  The catalogue request failed. This does not mean the courses are missing.
+                </p>
+                <button
+                  type="button"
+                  onClick={retryCatalogue}
+                  className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
+                >
+                  Retry
+                </button>
+              </div>
             ) : filteredCourses.length > 0 ? filteredCourses.map((course) => (
               <article
                 key={course.id}
