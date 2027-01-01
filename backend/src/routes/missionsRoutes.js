@@ -259,16 +259,20 @@ router.post("/:id/complete",
         });
       }
 
+      const alreadyCompleted = progress.status === "completed";
+
       progress.status = "completed";
-      progress.completedAt = new Date();
+      if (!progress.completedAt) progress.completedAt = new Date();
       progress.xpEarned = mission.xpReward || 0;
       progress.pointsEarned = mission.points || 0;
       progress.progress.objectivesCompleted = progress.progress.totalObjectives;
       progress.progress.currentObjective = progress.progress.totalObjectives;
       await progress.save();
 
-      // Increment mission completion count
-      await Mission.findByIdAndUpdate(req.params.id, { $inc: { completionCount: 1 } });
+      // One completion per learner: repeating the request does not inflate the count.
+      if (!alreadyCompleted) {
+        await Mission.findByIdAndUpdate(req.params.id, { $inc: { completionCount: 1 } });
+      }
 
       return res.json({
         success: true,

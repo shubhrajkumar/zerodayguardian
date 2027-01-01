@@ -244,7 +244,7 @@ router.post("/:id/complete",
   requireAuth,
   async (req, res) => {
     try {
-      const { score, timeSpent, flagsSubmitted } = req.body;
+      const { timeSpent, flagsSubmitted } = req.body;
 
       const progress = await LabProgress.findOne({
         userId: req.user.sub,
@@ -255,15 +255,21 @@ router.post("/:id/complete",
         return res.status(404).json({ success: false, error: "Lab progress not found" });
       }
 
+      // A score sent by the browser is the learner's own word, not a result, so it is
+      // not stored as earned. Until the platform can check a lab submission itself,
+      // the completion records that the lab was finished and nothing more.
+      const alreadyCompleted = progress.status === "completed";
+
       progress.status = "completed";
-      progress.completedAt = new Date();
-      if (score != null) progress.score = Math.max(0, Math.min(100, Number(score)));
+      if (!progress.completedAt) progress.completedAt = new Date();
       if (timeSpent != null) progress.timeSpent = Number(timeSpent);
       if (flagsSubmitted) progress.flagsSubmitted = flagsSubmitted;
       await progress.save();
 
-      // Increment lab completion count
-      await Lab.findByIdAndUpdate(req.params.id, { $inc: { completionCount: 1 } });
+      // One completion per learner: repeating the request does not inflate the count.
+      if (!alreadyCompleted) {
+        await Lab.findByIdAndUpdate(req.params.id, { $inc: { completionCount: 1 } });
+      }
 
       return res.json({ success: true, progress });
     } catch (err) {
