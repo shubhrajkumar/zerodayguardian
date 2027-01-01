@@ -61,6 +61,7 @@ import portScanRoutes, { demoRouter as portScanDemoRoutes } from "./routes/portS
 import subdomainRoutes from "./routes/subdomainRoutes.js";
 import httpHeaderRoutes from "./routes/httpHeaderRoutes.js";
 import tlsCertRoutes from "./routes/tlsCertRoutes.js";
+import certTransparencyRoutes from "./routes/certTransparencyRoutes.js";
 import debugRoutes from "../api/debug/debugRoutes.mjs";
 import { createSessionId, decryptSessionToken, encryptSessionToken } from "./utils/security.mjs";
 import { chatAbuseDetection } from "./middleware/abuseDetection.mjs";
@@ -760,6 +761,7 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   app.use("/api/tools/subdomains", requireAuth, subdomainRoutes);
   app.use("/api/tools/headers", requireAuth, httpHeaderRoutes);
   app.use("/api/tools/tlscert", requireAuth, tlsCertRoutes);
+  app.use("/api/tools/certtransparency", requireAuth, certTransparencyRoutes);
   app.use("/api/tools/dns", requireAuth, dnsRoutes);
   app.use("/api/tools/rdap", requireAuth, rdapRoutes);
   app.use("/api/tools/geoip", requireAuth, geoipRoutes);
