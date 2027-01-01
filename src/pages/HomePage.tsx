@@ -175,7 +175,7 @@ const CyberFeaturesSection = () => {
     {
       icon: Radar,
       title: "Operation Briefings",
-      description: "All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written.",
+      description: "All 60 days are planned with titles and objectives. Day 1 and Day 2 are completable today; the rest are being written.",
       tag: "60 OPS",
       route: "/program",
       accent: "purple",
