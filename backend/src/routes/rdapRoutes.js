@@ -87,6 +87,11 @@ const normalizeRdap = (data) => ({
 // IANA RDAP bootstrap for DNS (domain) queries. Cached in memory for 24 hours.
 const BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json";
 const BOOTSTRAP_TTL_MS = 24 * 60 * 60 * 1000;
+
+// IANA publishes no RDAP base for .io, so the TLD is missing from the bootstrap.
+// One explicit host, verified to answer for real .io domains, used only when the
+// bootstrap has nothing for the TLD. The host is never taken from the request.
+const TLD_ALLOWLIST = { io: "https://rdap.identitydigital.services/rdap/" };
 let bootstrapData = null;
 let bootstrapExpiresAt = 0;
 
@@ -194,7 +199,7 @@ router.get("/", rdapRateLimit, async (req, res) => {
     });
   }
 
-  const baseUrl = findBaseUrl(bootstrap, tld);
+  const baseUrl = findBaseUrl(bootstrap, tld) || TLD_ALLOWLIST[tld] || null;
   if (!baseUrl) {
     return res.status(503).json({
       status: "error",
