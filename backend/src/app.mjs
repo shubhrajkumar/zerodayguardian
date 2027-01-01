@@ -38,6 +38,15 @@ import missionsRoutes from "./routes/missionsRoutes.js";
 import progressRoutes from "./routes/progressRoutes.mjs";
 import coursesRoutes from "./routes/coursesRoutes.js";
 import lessonAssessmentRoutes from "./routes/lessonAssessmentRoutes.js";
+import { registerGrader } from "./services/lessonGrading.mjs";
+import { geminiGrader } from "./services/geminiGrader.mjs";
+
+// The Gemini grader is registered only when the server has a key. Without one the
+// lesson routes grade long answers by required-point matching, which needs no key
+// and no network. The key lives here on the server and is never sent to the browser.
+if (String(process.env.GEMINI_API_KEY || "").trim()) {
+  registerGrader("gemini", geminiGrader);
+}
 import learningRoutes from "./routes/learningRoutes.js";
 import productUserRoutes from "../api/users/productUserRoutes.mjs";
 import platformRoutes from "./routes/platformRoutes.mjs";

@@ -29,7 +29,45 @@ const pointFound = (response, point = {}) => {
  * @param {object} question the question with its answer key
  * @param {unknown} response what the learner submitted
  */
-export const gradeAnswer = (question = {}, response) => {
+// Graders are looked up by name so another implementation can be registered behind
+// the same interface later (a Gemini grader, for example). Point matching is the
+// default and the only one registered without a key: it needs no network and no
+// per-check cost. A grader that throws, times out or cannot produce a verdict falls
+// back to point matching rather than passing the answer.
+const graders = new Map();
+
+export const registerGrader = (method, grader) => {
+  if (typeof grader === "function") graders.set(String(method), grader);
+  return graders.has(String(method));
+};
+
+export const listGraders = () => [...graders.keys()];
+
+const requiredPointsGrader = (question, response) => {
+  if (typeof response !== "string") return { ok: false, error: "invalid_submission" };
+  const points = Array.isArray(question.requiredPoints)
+    ? question.requiredPoints.filter((point) => point && (point.text || (point.anyOf || []).length))
+    : [];
+  if (!points.length) return { ok: false, error: "answer_key_unavailable" };
+  if (!response.trim()) return { ok: false, error: "invalid_submission" };
+
+  const found = points.filter((point) => pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
+  const missing = points.filter((point) => !pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
+  const required = Number(question.minPointsToPass) > 0 ? Number(question.minPointsToPass) : points.length;
+
+  return {
+    ok: true,
+    correct: found.length >= required,
+    partial: { found: found.length, total: points.length },
+    found,
+    missing,
+    method: "required_points",
+  };
+};
+
+registerGrader("required_points", requiredPointsGrader);
+
+export const gradeAnswer = async (question = {}, response) => {
   if (!question || !question.id) return { ok: false, error: "unknown_question" };
   if (question.label !== "checked_by_site") return { ok: false, error: "not_graded" };
 
@@ -45,25 +83,26 @@ export const gradeAnswer = (question = {}, response) => {
   }
 
   if (type === "long_answer") {
-    if (typeof response !== "string") return { ok: false, error: "invalid_submission" };
-    const points = Array.isArray(question.requiredPoints)
-      ? question.requiredPoints.filter((point) => point && (point.text || (point.anyOf || []).length))
-      : [];
-    if (!points.length) return { ok: false, error: "answer_key_unavailable" };
-    if (!response.trim()) return { ok: false, error: "invalid_submission" };
-
-    const found = points.filter((point) => pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
-    const missing = points.filter((point) => !pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
-    const required = Number(question.minPointsToPass) > 0 ? Number(question.minPointsToPass) : points.length;
-
-    return {
-      ok: true,
-      correct: found.length >= required,
-      partial: { found: found.length, total: points.length },
-      found,
-      missing,
-      method: "required_points",
-    };
+    const requested = String(question?.grading?.method || "required_points");
+    const grader = graders.get(requested) || graders.get("required_points");
+    let verdict = null;
+    try {
+      // A grader may be synchronous (point matching) or asynchronous (a network
+      // grader). Awaiting both keeps one code path.
+      verdict = await grader(question, response);
+    } catch {
+      verdict = null;
+    }
+    if (!verdict || typeof verdict !== "object" || typeof verdict.ok !== "boolean") verdict = null;
+    if (!verdict || verdict.ok === false) {
+      if (requested !== "required_points") {
+        const fallback = requiredPointsGrader(question, response);
+        if (fallback && fallback.ok) return { ...fallback, fellBackFrom: requested };
+        return fallback;
+      }
+      return verdict || { ok: false, error: "grader_unavailable" };
+    }
+    return { ...verdict, method: verdict.method || requested };
   }
 
   if (type === "multi_choice") {

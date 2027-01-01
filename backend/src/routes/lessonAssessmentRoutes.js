@@ -121,7 +121,7 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
   // the bundled path carries it in the server-side file. It is never sent back.
   // The decision itself lives in services/lessonGrading.mjs, so it can be run and
   // checked on its own.
-  const graded = gradeAnswer(question, response);
+  const graded = await gradeAnswer(question, response);
   if (!graded.ok) {
     const status = graded.error === "answer_key_unavailable" ? 500 : 400;
     return res.status(status).json({ success: false, error: graded.error });
