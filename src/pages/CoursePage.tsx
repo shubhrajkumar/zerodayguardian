@@ -9,6 +9,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { apiGetJson } from "@/lib/apiClient";
 import { USE_LOCAL_CONTENT, getLocalCourseContent, type LocalCourse } from "@/data/localCourseContent";
+import LessonQuestion, { type LessonQuestionData } from "@/components/LessonQuestion";
+import LessonReviewNote from "@/components/LessonReviewNote";
 
 type CourseDetail = LocalCourse;
 
@@ -264,6 +266,7 @@ const CoursePage = () => {
   const [course, setCourse] = useState<CourseDetail | null>(() =>
     USE_LOCAL_CONTENT ? getLocalCourseContent(courseSlug) : null
   );
+  const [openLesson, setOpenLesson] = useState<string>("");
   const [state, setState] = useState<"loading" | "ready" | "missing">(() =>
     USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug) ? "ready" : "loading"
   );
@@ -418,7 +421,11 @@ const CoursePage = () => {
                   {lessons.map((lesson, lessonIndex) => {
                     const written = (lesson.body || "").trim().length > 0;
                     return (
-                      <details key={lesson.slug} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3">
+                      <details
+                        key={lesson.slug}
+                        onToggle={(event) => setOpenLesson(event.currentTarget.open ? lesson.slug : "")}
+                        className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3"
+                      >
                         <summary className="cursor-pointer text-sm font-semibold text-white">
                           {moduleIndex + 1}.{lessonIndex + 1} {lesson.title}
                           {written ? null : (
@@ -441,6 +448,20 @@ const CoursePage = () => {
                               <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
                                 <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practice</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.practice}</p>
+                              </div>
+                            ) : null}
+
+                            {Array.isArray((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions) &&
+                            ((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions || []).length > 0 ? (
+                              <div className="space-y-3">
+                                {((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions || []).map((question) => (
+                                  <LessonQuestion
+                                    key={question.id}
+                                    courseSlug={course.slug}
+                                    lessonSlug={lesson.slug}
+                                    question={question}
+                                  />
+                                ))}
                               </div>
                             ) : null}
 
@@ -474,6 +495,10 @@ const CoursePage = () => {
                             Not written yet. The lesson title is fixed; the text is still being produced.
                           </p>
                         )}
+
+                        {openLesson === lesson.slug ? (
+                          <LessonReviewNote courseSlug={course.slug} lessonSlug={lesson.slug} />
+                        ) : null}
                       </details>
                     );
                   })}
