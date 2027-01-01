@@ -16,7 +16,7 @@ import {
   getMissionMinutes,
 } from "@/data/missionCatalog";
 import { DAY1_TASKS } from "@/pages/ProgramDay1Page";
-import { WRITTEN_DAYS, PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
+import { WRITTEN_DAYS } from "@/data/programStatus";
 
 // ── Types ──
 type DayOverviewItem = {
@@ -87,9 +87,10 @@ const ProgramVisitorView = () => (
     <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-500">The 60-day program</p>
     <h1 className="mt-3 text-3xl font-bold text-slate-100">A guided path from recruit to operator</h1>
     <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-400">
-      Sixty days across six sectors. {WRITTEN_DAYS} of the {PROGRAM_TOTAL_DAYS} are written in full today; every day below shows its
-      real title and objective, and the rest are marked as outlines while they are being written, in order. Day 1 is
-      open here in full, so you can judge the work before you sign up for anything.
+      Sixty days across six sectors. All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have
+      completable tasks; the rest are being written. Every day below shows its real title and objective, and the
+      remaining days are marked as outlines while they are written, in order. Day 1 is open here in full, so you can
+      judge the work before you sign up for anything.
     </p>
     <section className="mt-8 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-6">
       <div className="flex flex-wrap items-center gap-3">

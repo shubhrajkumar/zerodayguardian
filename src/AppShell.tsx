@@ -94,7 +94,6 @@ const ScanPage = lazyWithRetry(() => import("./pages/ScanPage"));
 
 // ── Site config ──
 const SITE_ORIGIN = String(import.meta.env.VITE_SITE_URL || __SITE_URL__ || "").replace(/\/+$/, "");
-const SUPPORT_EMAIL = "ops@zerodayguardian.net";
 
 // ── SEO Config ──
 type RouteSeoConfig = {
@@ -111,7 +110,6 @@ const buildOrganizationJsonLd = () => ({
   name: "ZeroDay Guardian",
   url: SITE_ORIGIN,
   logo: `${SITE_ORIGIN}/favicon.ico`,
-  email: SUPPORT_EMAIL,
   description: "A cyber-AI SaaS for guided labs, missions, OSINT investigations, and adaptive security mentorship.",
 });
 

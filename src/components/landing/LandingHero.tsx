@@ -343,7 +343,7 @@ const LandingHero = () => {
               {/* Value props row */}
               <motion.div variants={staggerItem} className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
                 {[
-                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: `${WRITTEN_DAYS} days written in full` },
+                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: "Day 1 and Day 2 built; rest being written" },
                   { icon: Cpu, label: "Written courses", sub: "Open to read, no account" },
                   { icon: Shield, label: "Port check", sub: `Runs from our server, ${PORT_CHECK_PORTS} ports` },
                   { icon: Zap, label: "No signup wall", sub: "Read the lot before you join" },

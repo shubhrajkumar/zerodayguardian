@@ -613,7 +613,7 @@ export default function DemoNmapLab() {
               Ready to Go Deeper?
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              That was one lab. The 60-day program has 15 days written in full and every day listed,
+              That was one lab. The 60-day program has all 60 days listed and Day 1 open to read,
               and Day 1 is open to read. No account needed to read any of it.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

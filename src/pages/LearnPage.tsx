@@ -45,6 +45,7 @@ type CourseModuleOutline = {
   description?: string;
   type?: string;
   duration?: number;
+  lessons?: Array<{ title?: string; slug?: string }>;
 };
 
 type CourseItem = {
@@ -340,18 +341,27 @@ const LearnPage = () => {
   );
 
   const featuredCourses = useMemo(() => {
-    return liveCourses.map((course, index) => {
-      const realMinutes = Number(course.totalDuration || 0);
-      const realLessons = Number(course.moduleCount || course.modules?.length || 0);
-      return {
-        ...course,
-        filterDifficulty: getCourseFilter(course),
-        // Show the catalog's own numbers when the backend sends them, and only
-        // fall back to an estimate when a course has no modules yet.
-        duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : `${Math.max(2, 4 + index * 2)}h`,
-        lessons: realLessons > 0 ? realLessons : Math.max(6, 8 + index * 3),
-      };
-    });
+    return liveCourses
+      .map((course, index) => {
+        const realMinutes = Number(course.totalDuration || 0);
+        const realLessons = Number(course.moduleCount || course.modules?.length || 0);
+        const lessonTotal = (course.modules || []).reduce(
+          (sum, module) => sum + (Array.isArray(module.lessons) ? module.lessons.length : 0),
+          0
+        );
+        return {
+          ...course,
+          lessonTotal,
+          filterDifficulty: getCourseFilter(course),
+          // Show the catalog's own numbers when the backend sends them, and only
+          // fall back to an estimate when a course has no modules yet.
+          duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : `${Math.max(2, 4 + index * 2)}h`,
+          lessons: realLessons > 0 ? realLessons : Math.max(6, 8 + index * 3),
+        };
+      })
+      // A course with modules but no lessons opens onto nothing, so it stays
+      // out of the grid until it has at least one lesson.
+      .filter((course) => course.lessonTotal > 0);
   }, [liveCourses]);
 
   const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -668,17 +678,17 @@ const LearnPage = () => {
               <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
                 <p className="text-base font-semibold text-white">Learning tracks are coming soon</p>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
-                  {liveCourses.length > 0
-                    ? `The catalog does not have tracks published yet. The ${liveCourses.length} featured ${liveCourses.length === 1 ? "course" : "courses"} below ${liveCourses.length === 1 ? "is" : "are"} live and ready to open now.`
+                  {featuredCourses.length > 0
+                    ? `The catalog does not have tracks published yet. The ${featuredCourses.length} featured ${featuredCourses.length === 1 ? "course" : "courses"} below ${featuredCourses.length === 1 ? "is" : "are"} live and ready to open now.`
                     : "The catalog does not have tracks published yet. Courses will appear here as soon as they go live."}
                 </p>
-                {liveCourses.length > 0 ? (
+                {featuredCourses.length > 0 ? (
                   <button
                     type="button"
                     onClick={() => document.getElementById("featured-courses")?.scrollIntoView({ behavior: "smooth" })}
                     className="cyber-btn terminal-font mt-4 rounded-2xl text-sm"
                   >
-                    Browse the {liveCourses.length} {liveCourses.length === 1 ? "course" : "courses"}
+                    Browse the {featuredCourses.length} {featuredCourses.length === 1 ? "course" : "courses"}
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : null}
@@ -757,14 +767,14 @@ const LearnPage = () => {
             )) : (
               <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
                 <p className="text-base font-semibold text-white">
-                  {liveCourses.length === 0 ? "No courses are published yet" : "No courses match your search"}
+                  {featuredCourses.length === 0 ? "No courses are published yet" : "No courses match your search"}
                 </p>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
-                  {liveCourses.length === 0
+                  {featuredCourses.length === 0
                     ? "New courses appear here as soon as they go live. In the meantime the 60-day program below is open to everyone."
                     : "Try a different search or level filter, or clear the filter to see every course."}
                 </p>
-                {liveCourses.length > 0 ? (
+                {featuredCourses.length > 0 ? (
                   <button
                     type="button"
                     onClick={() => { setSearchTerm(""); setActiveFilter("All"); }}
