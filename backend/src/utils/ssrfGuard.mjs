@@ -203,5 +203,12 @@ export const createPinnedLookup = ({ address, family }) => (_hostname, options, 
     done(error);
     return;
   }
+  // Node asks for every address when it connects over TLS (lookup options { all: true })
+  // and rejects a single address with ERR_INVALID_IP_ADDRESS. Without this branch every
+  // TLS certificate lookup failed with tls_failed, on every host.
+  if (typeof options === "object" && options && options.all) {
+    done(null, [{ address, family: resolvedFamily }]);
+    return;
+  }
   done(null, address, resolvedFamily);
 };
