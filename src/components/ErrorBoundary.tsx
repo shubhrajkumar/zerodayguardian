@@ -3,8 +3,6 @@ import { logFrontendErrorToFirestore } from "@/lib/firestoreGrowth";
 import { logger } from "@/lib/logger";
 import { hadRecentStaleBuildReload, isChunkLoadError, reloadOnceForStaleBuild } from "@/lib/staleBuild";
 
-const SUPPORT_EMAIL = "ops@zerodayguardian.net";
-
 type Props = {
   children: ReactNode;
 };
@@ -77,9 +75,6 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
 
     const { staleBuild, reference } = this.state;
-    const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-      `ZeroDay Guardian page error (reference ${reference})`
-    )}&body=${encodeURIComponent(`Reference: ${reference}\nPage: ${typeof window !== "undefined" ? window.location.href : ""}\n`)}`;
 
     return (
       <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4 py-16">
@@ -116,17 +111,10 @@ export default class ErrorBoundary extends Component<Props, State> {
             >
               Reload the page
             </button>
-            <a
-              href={mailto}
-              className="rounded-xl border px-5 py-2.5 text-sm font-semibold transition"
-              style={{ borderColor: "var(--theme-border)", color: "var(--theme-text)" }}
-            >
-              Tell us about it
-            </a>
           </div>
 
           <p className="mt-4 text-xs" style={{ color: "var(--theme-text-dim)" }}>
-            Reference {reference} if you contact us.
+            Support is not available yet. Reference {reference}.
           </p>
         </div>
       </div>

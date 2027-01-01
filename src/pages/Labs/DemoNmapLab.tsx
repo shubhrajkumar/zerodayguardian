@@ -355,7 +355,7 @@ export default function DemoNmapLab() {
           <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/60" />
           <div className="h-2.5 w-2.5 rounded-full bg-emerald-500/60" />
           <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            terminal — port check
+            terminal — output
           </span>
         </div>
         <div
@@ -613,7 +613,7 @@ export default function DemoNmapLab() {
               Ready to Go Deeper?
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              That was one lab. The 60-day program has 15 days written in full and every day listed,
+              That was one lab. The 60-day program has all 60 days listed and Day 1 open to read,
               and Day 1 is open to read. No account needed to read any of it.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

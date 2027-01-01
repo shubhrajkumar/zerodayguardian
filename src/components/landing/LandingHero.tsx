@@ -1,8 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowRight, Swords, Terminal, Shield, Zap, Radar, Cpu } from "lucide-react";
+import { ArrowRight, Swords, Terminal, Zap, Radar, Cpu } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { PROGRAM_TOTAL_DAYS, WRITTEN_DAYS, PORT_CHECK_PORTS } from "@/data/programStatus";
+import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
 import { staggerContainer, staggerItem, tapScale } from "@/lib/animations";
 
 // What this terminal prints. Every line is a fact about the product, not a
@@ -11,7 +11,6 @@ import { staggerContainer, staggerItem, tapScale } from "@/lib/animations";
 const TERMINAL_LINES = [
   { text: "ZeroDay Guardian - a training program you can read before you sign up.", delay: 500, type: "info" },
   { text: "Courses, the blog, the resource list and Day 1 of the program are open without an account.", delay: 1400, type: "info" },
-  { text: "The free port check runs from our server against 23 common TCP ports.", delay: 2400, type: "info" },
   { text: "Type help to see what this terminal can do.", delay: 3200, type: "prompt" },
 ];
 
@@ -30,24 +29,17 @@ const scrollTerminalBottom = (ref: { current: HTMLDivElement | null }) => {
 const COMMANDS: Record<string, { desc: string; handler: CommandHandler }> = {
   help: {
     desc: "Show available commands",
-    handler: async () => ["Available commands: help, program, scan, courses, clear"],
+    handler: async () => ["Available commands: help, program, courses, clear"],
   },
   program: {
     desc: "What the 60-day program actually contains",
     handler: async () => [
       `PROGRAM: ${PROGRAM_TOTAL_DAYS} days across six sectors.`,
-      `WRITTEN: ${WRITTEN_DAYS} of ${PROGRAM_TOTAL_DAYS} days are written in full; the rest are outlined.`,
+      "All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written.",
       "Day 1 is open to read at /program - no account needed.",
     ],
   },
-  scan: {
-    desc: "How the free port check works",
-    handler: async () => [
-      `The free check opens a TCP connection to ${PORT_CHECK_PORTS} common ports from our server.`,
-      "It reports open, closed and filtered - it does not detect versions or grab banners.",
-      "Run it at /labs/demo-nmap. This terminal does not scan anything.",
-    ],
-  },
+
   courses: {
     desc: "Where the written courses are",
     handler: async () => [
@@ -202,11 +194,11 @@ const LandingHero = () => {
   // Real numbers, not decoration. The previous four tiles read SYSTEM ONLINE,
   // AI CORE ACTIVE, THREAT LEVEL GUIDED, NETWORK SECURE - none of which is a
   // state this product has or reports.
-  const statusItems = [
+  const statusItems: { label: string; value: string; color: string; dot: string; sub?: string }[] = [
     { label: "PROGRAM", value: `${PROGRAM_TOTAL_DAYS} DAYS`, color: "text-emerald-400", dot: "bg-emerald-400" },
-    { label: "WRITTEN", value: `${WRITTEN_DAYS} OF ${PROGRAM_TOTAL_DAYS}`, color: "text-cyan-400", dot: "bg-cyan-400" },
-    { label: "PORT CHECK", value: `${PORT_CHECK_PORTS} PORTS`, color: "text-amber-400", dot: "bg-amber-400" },
+    { label: "BUILT TODAY", value: "DAY 1 AND DAY 2", color: "text-cyan-400", dot: "bg-cyan-400" },
     { label: "ACCOUNT", value: "NOT NEEDED", color: "text-emerald-400", dot: "bg-emerald-400" },
+    { label: "PORT CHECK", value: "23 PORTS", sub: "Real TCP results, sign in required", color: "text-amber-400", dot: "bg-amber-400" },
   ];
 
   return (
@@ -309,9 +301,9 @@ const LandingHero = () => {
               </motion.h1>
 
               <motion.p variants={staggerItem} className="text-base leading-relaxed text-slate-400 max-w-xl md:text-lg">
-                Written courses, a 60-day program with {WRITTEN_DAYS} days finished and
-                every day listed, and a port check you can run right now. Read it all
-                before you sign up for anything.
+                Written courses and a 60-day program with every day listed. All 60 days have a title, objective,
+                difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written. Read it
+                all before you sign up for anything.
               </motion.p>
 
               {/* CTA buttons */}
@@ -343,9 +335,8 @@ const LandingHero = () => {
               {/* Value props row */}
               <motion.div variants={staggerItem} className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
                 {[
-                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: `${WRITTEN_DAYS} days written in full` },
+                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: "Day 1 and Day 2 are completable today" },
                   { icon: Cpu, label: "Written courses", sub: "Open to read, no account" },
-                  { icon: Shield, label: "Port check", sub: `Runs from our server, ${PORT_CHECK_PORTS} ports` },
                   { icon: Zap, label: "No signup wall", sub: "Read the lot before you join" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-2.5">
@@ -359,6 +350,10 @@ const LandingHero = () => {
                   </div>
                 ))}
               </motion.div>
+
+              <motion.p variants={staggerItem} className="max-w-xl text-xs leading-relaxed text-slate-400">
+                There is a real port check: enter a host you own and we try 23 common ports from our server, then show which are open, filtered or closed.
+              </motion.p>
             </div>
 
             {/* RIGHT COLUMN — Terminal + System Status */}
@@ -446,7 +441,7 @@ const LandingHero = () => {
                 {statusItems.map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-lg border border-slate-800/50 bg-slate-900/40 px-3 py-2.5"
+                    className={`rounded-lg border border-slate-800/50 bg-slate-900/40 px-3 py-2.5${item.sub ? " col-span-2" : ""}`}
                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-1.5 w-1.5 rounded-full ${item.dot} shadow-[0_0_6px_rgba(52,211,153,0.5)] animate-pulse`} />
@@ -457,6 +452,9 @@ const LandingHero = () => {
                     <p className={`mt-1 text-xs font-bold font-mono ${item.color}`}>
                       {item.value}
                     </p>
+                    {item.sub ? (
+                      <p className="mt-0.5 font-mono text-[9px] text-slate-500">{item.sub}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>

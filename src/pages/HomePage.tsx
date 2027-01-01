@@ -159,23 +159,23 @@ const CyberFeaturesSection = () => {
     {
       icon: Terminal,
       title: "Combat Labs",
-      description: "Deploy real attack & defense scenarios in a sandboxed environment. Practice penetration testing, reconnaissance, and exploitation.",
-      tag: "DEPLOY",
+      description: "Labs are not available yet. They are being built.",
+      tag: "IN DEVELOPMENT",
       route: "/labs/demo-nmap",
       accent: "emerald",
     },
     {
       icon: Bot,
       title: "ZORVIX AI Mentor",
-      description: "Your personal cyber coach. Assesses weaknesses, recommends missions, and guides your journey from Recruit to Elite Guardian.",
-      tag: "24/7 ACTIVE",
+      description: "A chat that answers questions about cybersecurity and points you to the courses and the program. It does not grade your work.",
+      tag: "IN APP",
       route: "/assistant",
       accent: "cyan",
     },
     {
       icon: Radar,
       title: "Operation Briefings",
-      description: "Follow a 60-mission ops curriculum. Each briefing teaches real offensive and defensive tradecraft used in the field.",
+      description: "The 60 briefings are planned with titles and objectives; the written ones are being published. All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written.",
       tag: "60 OPS",
       route: "/program",
       accent: "purple",
@@ -184,7 +184,7 @@ const CyberFeaturesSection = () => {
       icon: Shield,
       title: "Career Tracks",
       description: "Choose your specialization: Red Team Operator, SOC Analyst, Bug Bounty Hunter, or OSINT Investigator.",
-      tag: "4 TRACKS",
+      tag: "1 TRACK live today",
       route: "/auth",
       accent: "amber",
     },
@@ -220,7 +220,7 @@ const CyberFeaturesSection = () => {
             <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">Toolkit</span>
           </motion.h2>
           <motion.p variants={sectionHeaderItem} className="mt-4 text-sm leading-6 text-slate-400 max-w-lg mx-auto">
-            Everything you need to transform from Recruit to Elite Guardian — real labs, AI coaching, and structured ops.
+            What exists today: written courses and the 60-day program.
           </motion.p>
         </motion.div>
 
@@ -303,7 +303,7 @@ const DeploymentCTA = () => {
           <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">Operator Access</span>
         </motion.h2>
         <motion.p variants={staggerItem} className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-400">
-          Join thousands training through real missions, not just courses. Deploy your first operation in seconds — no credit card required.
+          Start with Day 1. It is open to read without an account.
         </motion.p>
         <motion.div variants={staggerItem}>
           <motion.button

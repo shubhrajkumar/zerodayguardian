@@ -94,7 +94,6 @@ const ScanPage = lazyWithRetry(() => import("./pages/ScanPage"));
 
 // ── Site config ──
 const SITE_ORIGIN = String(import.meta.env.VITE_SITE_URL || __SITE_URL__ || "").replace(/\/+$/, "");
-const SUPPORT_EMAIL = "ops@zerodayguardian.net";
 
 // ── SEO Config ──
 type RouteSeoConfig = {
@@ -111,7 +110,6 @@ const buildOrganizationJsonLd = () => ({
   name: "ZeroDay Guardian",
   url: SITE_ORIGIN,
   logo: `${SITE_ORIGIN}/favicon.ico`,
-  email: SUPPORT_EMAIL,
   description: "A cyber-AI SaaS for guided labs, missions, OSINT investigations, and adaptive security mentorship.",
 });
 
@@ -144,7 +142,7 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/"],
     title: "ZeroDay Guardian | Become a Cyber Security Professional Through Real Missions",
-    description: "Written cyber security courses, a 60-day program with every day listed, and a free port check. Read all of it before you sign up.",
+    description: "Written cyber security courses and a 60-day program with every day listed. Read all of it before you sign up.",
     keywords: "cybersecurity learning, ethical hacking, SOC analyst, OSINT investigator, cyber training program, hands-on labs",
     buildJsonLd: () => [buildOrganizationJsonLd(), buildWebSiteJsonLd()],
   },
@@ -164,8 +162,8 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/labs", "/labs/demo-nmap"],
     title: "Interactive Cyber Labs | ZeroDay Guardian",
-    description: "Explore hands-on cybersecurity labs including a free TCP port check against 23 common ports. No account needed.",
-    keywords: "cyber labs, free port scan, tcp port check, cybersecurity labs, hands-on security",
+    description: "Cybersecurity labs at ZeroDay Guardian. Interactive labs are not available yet and are being built.",
+    keywords: "cyber labs, cybersecurity labs, hands-on security",
   },
   {
     patterns: ["/demo/assessment", "/demo/roadmap", "/roadmap"],

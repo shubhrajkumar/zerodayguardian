@@ -62,7 +62,7 @@ const INITIAL_SERVICES: ServiceEntry[] = [
   {
     id: "port-scan",
     label: "Port Scanner",
-    endpoint: "/api/tools/portscan",
+    endpoint: "/api/tools/portscan/demo",
     method: "GET",
     category: "express",
     status: "checking",
@@ -72,7 +72,7 @@ const INITIAL_SERVICES: ServiceEntry[] = [
   {
     id: "subdomain",
     label: "Subdomain Discovery",
-    endpoint: "/api/tools/subdomain",
+    endpoint: "/api/tools/subdomains",
     method: "GET",
     category: "express",
     status: "checking",
@@ -82,7 +82,7 @@ const INITIAL_SERVICES: ServiceEntry[] = [
   {
     id: "tls-cert",
     label: "TLS Certificate",
-    endpoint: "/api/tools/tls",
+    endpoint: "/api/tools/tlscert",
     method: "GET",
     category: "express",
     status: "checking",
@@ -91,7 +91,7 @@ const INITIAL_SERVICES: ServiceEntry[] = [
   },
   {
     id: "python-api",
-    label: "Python Training Engine",
+    label: "PyAPI Compatibility Layer",
     endpoint: "/pyapi/health",
     method: "GET",
     category: "python",

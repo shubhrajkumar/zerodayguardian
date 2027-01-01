@@ -8,7 +8,5 @@
  * When a day is written, change WRITTEN_DAYS here and both pages follow.
  */
 export const PROGRAM_TOTAL_DAYS = 60;
-/** Days that have a page written for them. Days after this are outlined. */
-export const WRITTEN_DAYS = 15;
-/** Ports the free demo check tests, matching the backend's common-port set. */
-export const PORT_CHECK_PORTS = 23;
+/** Days with completable tasks: Day 1 and Day 2. Days after this are outlines. */
+export const WRITTEN_DAYS = 2;

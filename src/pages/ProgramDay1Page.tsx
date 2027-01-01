@@ -816,7 +816,7 @@ export default function ProgramDay1Page() {
                           ) : (
                             <div className="space-y-2">
                               <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
-                                Port check target
+                                Scan target
                               </label>
                               <input
                                 value={portTarget}

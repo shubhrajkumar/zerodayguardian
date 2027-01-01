@@ -9,10 +9,8 @@ interface CareerPath {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
-  target: string;
   difficulty: string;
   level: string;
-  rewards: string;
   skills: string[];
   color: string;
 }
@@ -23,10 +21,8 @@ const careerPaths: CareerPath[] = [
     icon: Radar,
     title: "Ethical Hacker",
     description: "Recon, web security, and penetration testing from beginner to pro.",
-    target: "Become a certified pentester",
     difficulty: "Beginner",
     level: "Beginner → Advanced",
-    rewards: "CEH, OSCP-aligned skills",
     skills: ["Recon", "Web Security", "Vulnerability Assessment"],
     color: "emerald",
   },
@@ -35,10 +31,8 @@ const careerPaths: CareerPath[] = [
     icon: Bug,
     title: "Bug Bounty Hunter",
     description: "Identify and responsibly report real-world vulnerabilities for rewards.",
-    target: "Earn bounties on HackerOne",
     difficulty: "Intermediate",
     level: "Intermediate",
-    rewards: "Real-world CVEs + cash",
     skills: ["Vuln Research", "Exploit Analysis", "Report Writing"],
     color: "cyan",
   },
@@ -47,10 +41,8 @@ const careerPaths: CareerPath[] = [
     icon: Shield,
     title: "SOC Analyst",
     description: "Monitor, detect threats, and lead incident response operations.",
-    target: "Join a SOC team",
     difficulty: "Beginner",
     level: "Beginner → Intermediate",
-    rewards: "Security+, CySA+ aligned",
     skills: ["Threat Detection", "SIEM", "Incident Response"],
     color: "purple",
   },
@@ -59,10 +51,8 @@ const careerPaths: CareerPath[] = [
     icon: Globe,
     title: "OSINT Investigator",
     description: "Digital investigations, intel gathering, and footprint analysis.",
-    target: "Conduct intel ops",
     difficulty: "All Levels",
     level: "All Levels",
-    rewards: "OSINT tool mastery",
     skills: ["Intel Gathering", "Footprinting", "Data Correlation"],
     color: "amber",
   },
@@ -156,7 +146,7 @@ const CareerPathsSection = () => {
           <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-700/40 bg-slate-800/30 px-4 py-1.5 mb-6">
             <Compass className="h-3 w-3 text-emerald-400" />
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">
-              Career Paths
+              Career Paths — In Development
             </span>
           </div>
           <h2 className="text-3xl font-bold tracking-[-0.04em] text-slate-100 md:text-4xl">
@@ -164,7 +154,7 @@ const CareerPathsSection = () => {
             <span className="gradient-text-cyan">Cyber Security Path</span>
           </h2>
           <p className="mt-4 text-xs leading-5 text-slate-400 max-w-lg mx-auto">
-            Pick your specialization. Each path has curated missions, labs, and skill validation to get you job-ready.
+            A career path is a label on the 60-day catalog today, with the matching days listed.
           </p>
         </motion.div>
 
@@ -203,19 +193,14 @@ const CareerPathsSection = () => {
                 </h3>
                 <p className="mt-1 text-[11px] leading-4 text-slate-400">{path.description}</p>
 
-                {/* Compact 3-bullet target card */}
                 <div className="mt-3 space-y-1.5">
-                  <div className="flex items-center gap-2 text-[10px]">
-                    <span className="shrink-0 text-slate-500">🎯</span>
-                    <span className="text-slate-300">{path.target}</span>
-                  </div>
                   <div className="flex items-center gap-2 text-[10px]">
                     <span className="shrink-0 text-slate-500">📊</span>
                     <span className="text-slate-300">{path.level}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px]">
-                    <span className="shrink-0 text-slate-500">🏆</span>
-                    <span className="text-slate-300">{path.rewards}</span>
+                  <div className="flex items-start gap-2 text-[10px]">
+                    <span className="shrink-0 text-slate-500">📚</span>
+                    <span className="text-slate-300">Topics: {path.skills.join(" · ")}</span>
                   </div>
                 </div>
 

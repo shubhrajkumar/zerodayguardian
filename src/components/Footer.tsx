@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import { Swords, Shield, Terminal, Radar } from "lucide-react";
 
-const CONTACT_EMAIL = "ops@zerodayguardian.net";
-
 const footerColumns = [
   {
     title: "OPERATIONS",
@@ -59,8 +57,8 @@ const Footer = () => {
                 Deploy With Confidence
               </h3>
               <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
-                An open training program: written courses, a 60-day path with every day listed, and a port
-                check you can run yourself. Read it all before you sign up for anything.
+                An open training program: written courses, and a 60-day path with every day listed.
+                Read it all before you sign up for anything.
               </p>
             </div>
 
@@ -68,35 +66,20 @@ const Footer = () => {
               <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Shield className="h-3.5 w-3.5 text-emerald-400" />
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Support Uplink</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Support</p>
                 </div>
-                <a
-                  className="group inline-flex items-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/8 px-3 py-1.5 font-mono text-xs text-emerald-300/90 transition-all duration-200 hover:border-emerald-400/50 hover:bg-emerald-500/15 hover:text-emerald-200 hover:shadow-[0_0_12px_rgba(52,211,153,0.2)]"
-                  href={`mailto:${CONTACT_EMAIL}`}
-                >
-                  <span className="text-[10px] uppercase tracking-[0.15em]">[secure-drop]</span>
-                  <span className="text-emerald-400/50 mx-0.5">→</span>
-                  <span className="opacity-70 group-hover:opacity-100 transition-opacity">{CONTACT_EMAIL}</span>
-                </a>
+                <p className="text-sm text-slate-300">Support is not available yet.</p>
               </div>
               <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Terminal className="h-3.5 w-3.5 text-cyan-400" />
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Security</p>
                 </div>
-                <a
-                  className="group inline-flex items-center gap-2 rounded-md border border-cyan-500/20 bg-cyan-500/8 px-3 py-1.5 font-mono text-xs text-cyan-300/90 transition-all duration-200 hover:border-cyan-400/50 hover:bg-cyan-500/15 hover:text-cyan-200 hover:shadow-[0_0_12px_rgba(34,211,238,0.2)]"
-                  href={`mailto:${CONTACT_EMAIL}`}
-                >
-                  <span className="text-[10px] uppercase tracking-[0.15em]">[uplink-active]</span>
-                  <span className="text-cyan-400/50 mx-0.5">→</span>
-                  <span className="opacity-70 group-hover:opacity-100 transition-opacity">{CONTACT_EMAIL}</span>
-                </a>
               </div>
             </div>
           </div>
 
-          {/* Right column — nav links */}
+                    {/* Right column — nav links */}
           <div className="grid gap-6 sm:grid-cols-3">
             {footerColumns.map((column) => (
               <div key={column.title}>

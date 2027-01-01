@@ -280,6 +280,17 @@ const isManagedDeploy = isVercel || isRender;
 const vercelFallbackUrl = process.env.VERCEL_URL ? `https://${String(process.env.VERCEL_URL).trim()}` : "https://zeroday-guardian.invalid";
 const renderFallbackUrl = String(process.env.RENDER_EXTERNAL_URL || "").trim() || "https://zerodayguardian-backend.onrender.com";
 const managedFallbackUrl = isRender ? renderFallbackUrl : vercelFallbackUrl;
+// Local development origins allowed in every environment, merged into the CORS
+// allowlist even when CORS_ORIGIN is set. Explicit strings only: no patterns.
+const LOCAL_DEV_ORIGINS = [
+  "http://localhost:3000",
+  "http://localhost:4173",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:4173",
+  "http://127.0.0.1:8080",
+];
+
 const knownFrontendOrigins = uniqueList(
   normalizeOriginList(
     [
@@ -496,7 +507,11 @@ export const env = {
   labAllowlistCidrs: splitCsv(process.env.LAB_ALLOWLIST_CIDRS || ""),
   labAllowedBins: splitCsv(process.env.LAB_ALLOWED_BINS || ""),
 };
-env.corsOrigins = uniqueList([...normalizeOriginList(env.corsOrigin), ...knownFrontendOrigins]);
+env.corsOrigins = uniqueList([
+  ...normalizeOriginList(env.corsOrigin),
+  ...knownFrontendOrigins,
+  ...LOCAL_DEV_ORIGINS,
+]);
 env.googleAuthorizedOrigins = uniqueList(
   env.googleAuthorizedOrigins.length ? env.googleAuthorizedOrigins : normalizeOriginList(env.appBaseUrl)
 );
