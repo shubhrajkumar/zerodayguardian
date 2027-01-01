@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { getProfile, syncUser, updateProfile } from "../controllers/userController.js";
+import { getProfile, updateProfile } from "../controllers/userController.js";
 import { requireAuth } from "../middleware/auth.mjs";
 import { validateBody } from "../middleware/validate.mjs";
 import { User } from "../models/User.mjs";
