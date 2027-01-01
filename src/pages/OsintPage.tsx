@@ -31,16 +31,11 @@ import IpGeolocationTool from "@/components/IpGeolocationTool";
 import CryptoEncoder from "@/components/CryptoEncoder";
 import WhoIsTool from "@/components/WhoIsTool";
 import DnsLookupTool from "@/components/DnsLookupTool";
-import PortScanTool from "@/components/PortScanTool";
 import SubdomainTool from "@/components/SubdomainTool";
 import HttpHeaderTool from "@/components/HttpHeaderTool";
 import TlsCertTool from "@/components/TlsCertTool";
 import SEOManager from "@/components/SEOManager";
 import OsintServiceStatus from "@/components/OsintServiceStatus";
-
-// The port scan tool is hidden from the public page until its results can be
-// trusted. Set this to true only after the scan reports accurately.
-const PORT_SCAN_ENABLED = false;
 
 // ── Tool Mode Definitions ──
 const TOOL_MODES = [
@@ -49,7 +44,6 @@ const TOOL_MODES = [
   { id: "crypto", label: "Crypto Codec", color: "bg-amber-400" },
   { id: "whois", label: "WhoIs", color: "bg-violet-400" },
   { id: "dns", label: "DNS Lookup", color: "bg-sky-400" },
-  { id: "portscan", label: "Port Scan", color: "bg-rose-400" },
   { id: "subdomain", label: "Subdomains", color: "bg-teal-400" },
   { id: "headers", label: "Headers", color: "bg-orange-400" },
   { id: "tlscert", label: "TLS Cert", color: "bg-violet-400" },
@@ -319,7 +313,7 @@ const OsintPage = () => {
           <div className="space-y-4">
             {/* Tool mode selector */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {TOOL_MODES.filter((mode) => PORT_SCAN_ENABLED || mode.id !== "portscan").map((mode) => (
+              {TOOL_MODES.map((mode) => (
                 <button
                   key={mode.id}
                   type="button"
@@ -345,8 +339,6 @@ const OsintPage = () => {
               <WhoIsTool />
             ) : toolMode === "dns" ? (
               <DnsLookupTool />
-            ) : PORT_SCAN_ENABLED && toolMode === "portscan" ? (
-              <PortScanTool />
             ) : toolMode === "subdomain" ? (
               <SubdomainTool />
             ) : toolMode === "headers" ? (

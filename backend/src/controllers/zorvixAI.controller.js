@@ -16,7 +16,7 @@ const OFFLINE_TOPICS = [
   {
     match: /recon|nmap|scan|port|footprint|enumeration/i,
     answer:
-      "Reconnaissance is about learning what a target exposes before you touch it. Start with the free port check at /labs/demo-nmap to see how open, closed and filtered ports differ, then read Day 1 of the program at /program, which covers building an isolated lab and verifying that your own traffic is not leaking.",
+      "Reconnaissance is about learning what a target exposes before you touch it. Start with the Nmap demo at /labs/demo-nmap to see how open, closed and filtered ports differ, then read Day 1 of the program at /program, which covers building an isolated lab and verifying that your own traffic is not leaking.",
   },
   {
     match: /linux|terminal|command|shell|bash/i,

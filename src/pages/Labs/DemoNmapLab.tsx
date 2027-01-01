@@ -355,7 +355,7 @@ export default function DemoNmapLab() {
           <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/60" />
           <div className="h-2.5 w-2.5 rounded-full bg-emerald-500/60" />
           <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            terminal — port check
+            terminal — output
           </span>
         </div>
         <div

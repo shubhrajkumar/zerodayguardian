@@ -10,5 +10,3 @@
 export const PROGRAM_TOTAL_DAYS = 60;
 /** Days with completable tasks: Day 1 and Day 2. Days after this are outlines. */
 export const WRITTEN_DAYS = 2;
-/** Ports the free demo check tests, matching the backend's common-port set. */
-export const PORT_CHECK_PORTS = 23;

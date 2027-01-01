@@ -18,7 +18,7 @@ export const DAY1_TASKS = [
   {
     taskId: "port-check",
     dayId: DAY1_DAY_ID,
-    title: "Port Check Verification",
+    title: "Port Scan Verification",
     xp: 25,
     evidenceType: "machine",
     selfReported: false,

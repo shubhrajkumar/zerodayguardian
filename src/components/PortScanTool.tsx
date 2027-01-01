@@ -37,7 +37,7 @@ const PORT_GROUPS: { id: PortGroup; label: string; color: string }[] = [
 const API_PATH = resolveApiUrl("/api/tools/portscan");
 
 // Port counts per group for progress estimation
-// NOTE: `all` must match backend DEFAULT_PORTS count (23 ports)
+// NOTE: `all` must match the backend DEFAULT_PORTS count
 const PORT_COUNTS: Record<Exclude<PortGroup, "custom">, number> = {
   web: 4,
   mail: 5,
