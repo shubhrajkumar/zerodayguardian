@@ -583,7 +583,7 @@ const CoursePage = () => {
 
                             {practicalMission ? (
                               <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
-                                <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practical mission</p>
+                                <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">Practical mission</p>
                                 <div className="mt-2">
                                   <ProseBlocks text={practicalMission} />
                                 </div>
