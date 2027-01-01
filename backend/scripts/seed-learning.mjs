@@ -8,9 +8,11 @@
  * Usage:
  *   npm run seed:learning                 # add courses/paths whose slug is missing
  *   npm run seed:learning -- --overwrite  # DESTRUCTIVE: replace existing documents
- *   npm run seed:learning -- --sync-content  # update only course content fields
- *   npm run seed:learning -- --sync-content --dry-run  # print the changes, write nothing
- *   npm run seed:learning -- --sync-content --slug computing-fundamentals  # one course only
+ *   npm run seed:learning -- --sync-content --course <slug>  # update one course's content fields
+ *   npm run seed:learning -- --sync-content --course <slug> --dry-run  # print the changes, write nothing
+ *
+ * --sync-content refuses to run without --course <slug>. There is no run-all
+ * mode: one run changes exactly one course.
  *
  * The server also runs the same seed at boot, but only when the collections are
  * empty. This script is for adding content later, or for a local database.
@@ -31,14 +33,20 @@ const main = async () => {
   const overwrite = args.includes("--overwrite");
   const syncContent = args.includes("--sync-content");
   const dryRun = args.includes("--dry-run");
-  const slugArgIndex = args.findIndex((arg) => arg === "--slug" || arg.startsWith("--slug="));
-  const slug =
-    slugArgIndex === -1
+  const courseArgIndex = args.findIndex((arg) => arg === "--course" || arg.startsWith("--course="));
+  const course =
+    courseArgIndex === -1
       ? ""
-      : args[slugArgIndex].startsWith("--slug=")
-        ? args[slugArgIndex].slice("--slug=".length)
-        : String(args[slugArgIndex + 1] || "");
+      : args[courseArgIndex].startsWith("--course=")
+        ? args[courseArgIndex].slice("--course=".length)
+        : String(args[courseArgIndex + 1] || "");
+  const targetCourse = course.trim();
   const mode = syncContent ? "sync-content" : "upsert-missing";
+
+  if (syncContent && (!targetCourse || targetCourse.startsWith("--"))) {
+    console.error("[seed-learning] FATAL: --sync-content requires --course <slug>. Nothing was read or written.");
+    process.exit(1);
+  }
 
   if (!process.env.MONGODB_URI) {
     console.error("[seed-learning] FATAL: MONGODB_URI is not set. Point it at the database you want to seed.");
@@ -53,8 +61,8 @@ const main = async () => {
   if (dryRun) {
     console.log("[seed-learning] --dry-run is on: nothing will be written.");
   }
-  if (slug) {
-    console.log(`[seed-learning] --slug is on: only course "${slug}" is targeted.`);
+  if (targetCourse) {
+    console.log(`[seed-learning] --course is on: only course "${targetCourse}" is targeted.`);
   }
 
   try {
@@ -64,7 +72,7 @@ const main = async () => {
     process.exit(1);
   }
 
-  const result = await seedLearningContent({ mode, overwrite, dryRun, slug });
+  const result = await seedLearningContent({ mode, overwrite, dryRun, course: targetCourse });
   await disconnectMongoose();
 
   const failed = Number(result?.courses?.failed || 0) + Number(result?.paths?.failed || 0);

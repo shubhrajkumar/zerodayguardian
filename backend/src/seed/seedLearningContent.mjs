@@ -240,6 +240,11 @@ const syncCourseContent = async (documents, { dryRun = false } = {}) => {
       if (!existing) {
         if (dryRun) {
           log(`DRY RUN ${document.slug} | would insert (no existing document)`);
+          for (const field of COURSE_CONTENT_FIELDS) {
+            log(
+              `DRY RUN ${document.slug} | ${field} | current length 0 | new length ${valueLength(document[field])}`
+            );
+          }
           result.inserted += 1;
           continue;
         }
@@ -298,7 +303,7 @@ const syncCourseContent = async (documents, { dryRun = false } = {}) => {
  * @param {"if-empty"|"upsert-missing"|"sync-content"} [options.mode="if-empty"]
  * @param {boolean} [options.overwrite=false] replace existing documents (destructive)
  */
-export const seedLearningContent = async ({ mode = "if-empty", overwrite = false, dryRun = false, slug = "" } = {}) => {
+export const seedLearningContent = async ({ mode = "if-empty", overwrite = false, dryRun = false, course = "" } = {}) => {
   const problems = validateCatalog();
   if (problems.length > 0) {
     log("Catalog validation failed; nothing written", { problems: problems.slice(0, 10) });
@@ -321,8 +326,11 @@ export const seedLearningContent = async ({ mode = "if-empty", overwrite = false
   const courses = COURSES.map(withCourseDefaults);
 
   if (mode === "sync-content") {
-    const targetSlug = String(slug || "").trim();
-    const targets = targetSlug ? courses.filter((course) => course.slug === targetSlug) : courses;
+    const targetSlug = String(course || "").trim();
+    if (!targetSlug || targetSlug.startsWith("--")) {
+      throw new Error("sync-content refused: --course <slug> is required; there is no run-all mode");
+    }
+    const targets = courses.filter((seedCourse) => seedCourse.slug === targetSlug);
     if (targets.length === 0) {
       throw new Error(`sync-content: no seed course matches slug "${targetSlug}"`);
     }
