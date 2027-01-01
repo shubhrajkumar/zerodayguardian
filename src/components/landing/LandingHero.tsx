@@ -334,7 +334,7 @@ const LandingHero = () => {
               {/* Value props row */}
               <motion.div variants={staggerItem} className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
                 {[
-                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: "All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written." },
+                  { icon: Swords, label: `${PROGRAM_TOTAL_DAYS}-day program`, sub: "Day 1 and Day 2 are completable today" },
                   { icon: Cpu, label: "Written courses", sub: "Open to read, no account" },
                   { icon: Zap, label: "No signup wall", sub: "Read the lot before you join" },
                 ].map((item) => (
