@@ -101,6 +101,7 @@ export const localCourseContent: Record<string, LocalCourse> = {
     "totalDuration": 150,
     "totalPoints": 200,
     "moduleCount": 4,
+    "updatedAt": "2027-01-01",
     "modules": [
       {
         "title": "What a computer actually does",

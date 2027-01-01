@@ -28,6 +28,7 @@ const withLocalScreens = (apiCourse: CourseDetail, localCourse: LocalCourse | nu
   if (!screensBySlug.size) return apiCourse;
   return {
     ...apiCourse,
+    ...(localCourse.updatedAt ? { updatedAt: localCourse.updatedAt } : {}),
     modules: (apiCourse.modules || []).map((module) => ({
       ...module,
       lessons: (module.lessons || []).map((lesson) =>
@@ -360,10 +361,50 @@ const CoursePage = () => {
 
   const modules = course.modules || [];
   const allLessons = modules.flatMap((module) => module.lessons || []);
-  const writtenLessons = allLessons.filter((lesson) => (lesson.body || "").trim().length > 0);
-  const courseStatus: "written" | "partial" | "outline" =
-    writtenLessons.length === 0 ? "outline" : writtenLessons.length === allLessons.length ? "written" : "partial";
+  const writtenLessons = allLessons.filter(
+    (lesson) => (lesson.body || "").trim().length > 0 || Boolean((lesson as { screens?: LessonScreensData }).screens)
+  );
+
+  // Ready means the eight components exist. The server stores that verdict on the
+  // lesson, so its answer is used when it is there. For locally served lessons the
+  // same components are checked here; the answer keys are not in the client copy,
+  // so this check counts the question set and the label, and the server still
+  // decides whether an answer is right.
+  const readyLessons = allLessons.filter((lesson) => {
+    const stored = (lesson as { readiness?: { status?: string } }).readiness?.status;
+    if (stored) return stored === "ready";
+    const screens = (lesson as { screens?: LessonScreensData }).screens;
+    if (!screens) return false;
+    const checked = (screens.questions || []).filter((question) => (question.label || "checked_by_site") === "checked_by_site");
+    const mistakes = (screens.mistakes || []).filter((item) => String(item.mistake || "").trim() && String(item.why || "").trim());
+    return Boolean(
+      String(screens.objective || "").trim() &&
+        String(screens.tryIt || "").trim() &&
+        String(screens.explanation || "").trim() &&
+        checked.length >= 2 &&
+        String(screens.independentTask || "").trim() &&
+        screens.evidence?.required &&
+        screens.evidence?.kind &&
+        String(screens.evidence?.rubric || "").trim() &&
+        mistakes.length >= 2 &&
+        String(screens.nextStep || "").trim()
+    );
+  });
+
+  const courseStatus: "ready" | "written" | "partial" | "outline" =
+    allLessons.length > 0 && readyLessons.length === allLessons.length
+      ? "ready"
+      : writtenLessons.length === 0
+        ? "outline"
+        : writtenLessons.length === allLessons.length
+          ? "written"
+          : "partial";
   const statusCopy: Record<typeof courseStatus, { label: string; tone: string; text: string }> = {
+    ready: {
+      label: "Ready",
+      tone: "border-emerald-300/22 bg-emerald-400/10 text-emerald-100",
+      text: "Every lesson in this course has all eight components of the lesson standard.",
+    },
     written: {
       label: "Written",
       tone: "border-emerald-300/22 bg-emerald-400/10 text-emerald-100",
@@ -390,6 +431,15 @@ const CoursePage = () => {
   }
   if (course.contentVersion) trustParts.push(`Content v${course.contentVersion}`);
   if (course.difficulty) trustParts.push(levelLabel(course.difficulty));
+  // The hours chip is the sum of the lessons' own estimates, not a stored course
+  // constant, so it moves when the content moves. totalDuration is only a fallback
+  // for a course whose lessons carry no estimate.
+  const lessonMinutes = allLessons.reduce(
+    (total, lesson) => total + (Number((lesson as { estimatedMinutes?: number }).estimatedMinutes) || 0),
+    0,
+  );
+  const durationMinutes = lessonMinutes > 0 ? lessonMinutes : Number(course.totalDuration) || 0;
+  const durationLabel = durationMinutes > 0 ? `${Math.round((durationMinutes / 60) * 10) / 10}h` : "";
   const displayModuleCount = typeof course.moduleCount === "number" ? course.moduleCount : modules.length;
   if (displayModuleCount > 0) trustParts.push(`${displayModuleCount} modules`);
 
@@ -410,9 +460,12 @@ const CoursePage = () => {
             ) : null}
             <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{modules.length} modules</span>
             <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{writtenLessons.length} written lessons</span>
-            {course.totalDuration ? (
+            <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
+              {readyLessons.length} ready
+            </span>
+            {durationMinutes > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
-                <Clock3 className="h-3.5 w-3.5" /> {Math.max(1, Math.round(course.totalDuration / 60))}h
+                <Clock3 className="h-3.5 w-3.5" /> {durationLabel}
               </span>
             ) : null}
           </div>
