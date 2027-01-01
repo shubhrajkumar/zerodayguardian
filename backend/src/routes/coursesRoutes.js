@@ -22,7 +22,11 @@ router.get("/",
   async (req, res) => {
     try {
       const query = req.validatedQuery;
-      const filter = { isPublished: true };
+      // A course with modules but no lessons opens onto nothing, so it is not an
+      // available product and the catalogue does not offer it. These courses are
+      // still published in the database and still need unpublishing there; this
+      // is the API refusing to present them, not the data being cleaned up.
+      const filter = { isPublished: true, "modules.lessons.0": { $exists: true } };
 
       if (query.category) filter.category = query.category;
       if (query.topic) filter.topic = query.topic;
@@ -81,21 +85,53 @@ router.get("/:slug",
   optionalAuth,
   async (req, res) => {
     try {
-      const course = await Course.findOne({
-        slug: req.params.slug,
-        isPublished: true,
-      }).lean();
+      const course = await Course.findOne({ slug: req.params.slug }).lean();
 
-      if (!course) {
+      if (!course || !course.isPublished) {
         return res.status(404).json({
           success: false,
           error: "Course not found",
         });
       }
 
+      // Published but empty: say so plainly instead of serving a page that opens
+      // onto nothing.
+      const lessonCount = (course.modules || []).reduce(
+        (total, module) => total + (Array.isArray(module.lessons) ? module.lessons.length : 0),
+        0,
+      );
+      if (lessonCount === 0) {
+        return res.status(404).json({
+          success: false,
+          error: "Course not available",
+          message: "This course has no lessons yet, so it is not available.",
+        });
+      }
+
+      // Answer keys never leave the server, whatever the schema selects.
+      const safeCourse = {
+        ...course,
+        modules: (course.modules || []).map((module) => ({
+          ...module,
+          lessons: (module.lessons || []).map((lesson) => {
+            const screens = lesson.screens
+              ? {
+                  ...lesson.screens,
+                  questions: (lesson.screens.questions || []).map((question) => {
+                    const { correctOptionIds, acceptedAnswers, ...rest } = question;
+                    return rest;
+                  }),
+                }
+              : lesson.screens;
+            return { ...lesson, screens };
+          }),
+        })),
+        id: String(course._id),
+      };
+
       return res.json({
         success: true,
-        course: { ...course, id: String(course._id) },
+        course: safeCourse,
       });
     } catch (err) {
       return res.status(500).json({

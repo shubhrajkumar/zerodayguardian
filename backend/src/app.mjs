@@ -37,6 +37,7 @@ import missionControlRoutes from "./routes/missionControlRoutes.js";
 import missionsRoutes from "./routes/missionsRoutes.js";
 import progressRoutes from "./routes/progressRoutes.mjs";
 import coursesRoutes from "./routes/coursesRoutes.js";
+import lessonAssessmentRoutes from "./routes/lessonAssessmentRoutes.js";
 import learningRoutes from "./routes/learningRoutes.js";
 import productUserRoutes from "../api/users/productUserRoutes.mjs";
 import platformRoutes from "./routes/platformRoutes.mjs";
@@ -732,6 +733,7 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   // data is returned, and the Learn page has to work for signed-out visitors.
   // The route files apply optionalAuth so a session is still read when present.
   app.use("/api/courses", requireCsrf, intelligenceRateLimit, coursesRoutes);
+  app.use("/api/lessons", requireCsrf, intelligenceRateLimit, lessonAssessmentRoutes);
   app.use("/api/learning", requireCsrf, intelligenceRateLimit, learningRoutes);
   app.use("/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);

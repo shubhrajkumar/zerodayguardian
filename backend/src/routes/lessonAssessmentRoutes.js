@@ -1,0 +1,196 @@
+import { Router } from "express";
+import { z } from "zod";
+import { Course } from "../models/Course.mjs";
+import { LessonSubmission } from "../models/LessonSubmission.mjs";
+import { LessonReviewEvent } from "../models/LessonReviewEvent.mjs";
+import { optionalAuth, requireAuth } from "../middleware/auth.mjs";
+import { requireCsrf } from "../middleware/csrf.mjs";
+import { LABEL_TEXT } from "../services/lessonReadiness.mjs";
+import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
+import { gradeAnswer } from "../services/lessonGrading.mjs";
+
+const router = Router();
+
+const answerSchema = z.object({
+  questionId: z.string().min(1),
+  response: z.union([z.string(), z.array(z.string())]),
+});
+
+const evidenceSchema = z.object({
+  response: z.string().min(1).max(20000),
+});
+
+const loadLesson = async (courseSlug, lessonSlug) => {
+  const course = await Course.findOne({ slug: courseSlug, isPublished: true }).lean();
+  if (!course) return { course: null, lesson: null };
+  for (const module of course.modules || []) {
+    for (const lesson of module.lessons || []) {
+      if (lesson.slug === lessonSlug) return { course, lesson };
+    }
+  }
+  return { course, lesson: null };
+};
+
+// The database is the source of truth once a lesson is there. Until it is, the
+// lessons the server itself ships in src/data/lessonScreens.mjs are graded from
+// that file, so a lesson that says CHECKED BY THE SITE can actually be checked.
+// This is a static lookup by course slug and lesson slug: an arbitrary slug finds
+// nothing and the route still answers lesson_not_found. Answer keys stay on the
+// server on both paths and are never returned to the client.
+export const resolveLessonScreens = async (courseSlug, lessonSlug) => {
+  const wanted = { courseSlug: String(courseSlug || "").toLowerCase(), lessonSlug: String(lessonSlug || "").toLowerCase() };
+  const { course, lesson } = await loadLesson(wanted.courseSlug, wanted.lessonSlug);
+
+  if (course && lesson) {
+    // Answer keys are select:false, so they are fetched deliberately here.
+    const withKey = await Course.findOne({ slug: course.slug })
+      .select("+modules.lessons.screens.questions.correctOptionIds +modules.lessons.screens.questions.acceptedAnswers")
+      .lean();
+    const keyedLesson = (withKey?.modules || []).flatMap((m) => m.lessons || []).find((l) => l.slug === lesson.slug);
+    return {
+      source: "database",
+      courseSlug: course.slug,
+      lessonSlug: lesson.slug,
+      contentVersion: lesson.contentVersion || "",
+      screens: (keyedLesson || lesson).screens || {},
+    };
+  }
+
+  const bundled = lessonScreensBySlug[wanted.lessonSlug];
+  if (!bundled || String(bundled.courseSlug || "").toLowerCase() !== wanted.courseSlug) return null;
+  return {
+    source: "bundled",
+    courseSlug: bundled.courseSlug,
+    lessonSlug: bundled.lessonSlug,
+    contentVersion: bundled.contentVersion || "",
+    screens: bundled.screens || {},
+  };
+};
+
+// Grading happens here and only here. The client never receives the answer key.
+router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (req, res) => {
+  const parsed = answerSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: "invalid_submission", message: "A questionId and a response are required." });
+  }
+
+  const { courseSlug, lessonSlug } = req.params;
+  const { questionId, response } = parsed.data;
+
+  const resolved = await resolveLessonScreens(courseSlug, lessonSlug);
+  if (!resolved) {
+    return res.status(404).json({ success: false, error: "lesson_not_found" });
+  }
+
+  const question = (resolved.screens.questions || []).find((item) => item.id === questionId);
+  if (!question) {
+    return res.status(400).json({ success: false, error: "unknown_question" });
+  }
+
+  if (question.label !== "checked_by_site") {
+    return res.status(400).json({
+      success: false,
+      error: "not_graded",
+      message: "This question is not graded by the site.",
+      label: LABEL_TEXT[question.label] || LABEL_TEXT.not_graded,
+    });
+  }
+
+  // The answer key is already in hand: the database path selected it explicitly and
+  // the bundled path carries it in the server-side file. It is never sent back.
+  // The decision itself lives in services/lessonGrading.mjs, so it can be run and
+  // checked on its own.
+  const graded = gradeAnswer(question, response);
+  if (!graded.ok) {
+    const status = graded.error === "answer_key_unavailable" ? 500 : 400;
+    return res.status(status).json({ success: false, error: graded.error });
+  }
+  const correct = graded.correct;
+
+  const feedback = correct
+    ? "Correct."
+    : `Not quite. ${question.explanation || "Re-read the explanation and try again."}`;
+
+  await LessonSubmission.create({
+    userId: req.user?.sub || null,
+    courseSlug: resolved.courseSlug,
+    lessonSlug: resolved.lessonSlug,
+    contentVersion: resolved.contentVersion,
+    type: "answer",
+    questionId,
+    response: Array.isArray(response) ? response.join(",") : String(response),
+    correct,
+    label: "checked_by_site",
+    feedback,
+  }).catch(() => undefined);
+
+  return res.json({
+    success: true,
+    correct,
+    feedback,
+    explanation: question.explanation || "",
+    label: LABEL_TEXT.checked_by_site,
+    gradedFrom: resolved.source,
+  });
+});
+
+router.post("/:courseSlug/:lessonSlug/evidence", requireAuth, requireCsrf, async (req, res) => {
+  const parsed = evidenceSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, error: "invalid_submission", message: "Evidence text is required." });
+  }
+
+  const { courseSlug, lessonSlug } = req.params;
+
+  const resolved = await resolveLessonScreens(courseSlug, lessonSlug);
+  if (!resolved) {
+    return res.status(404).json({ success: false, error: "lesson_not_found" });
+  }
+
+  const evidence = resolved.screens.evidence || {};
+  const label = evidence.label || "your_own_word";
+
+  const submission = await LessonSubmission.create({
+    userId: req.user?.sub || null,
+    courseSlug: resolved.courseSlug,
+    lessonSlug: resolved.lessonSlug,
+    contentVersion: resolved.contentVersion,
+    type: "evidence",
+    response: parsed.data.response,
+    label,
+    feedback: "",
+  });
+
+  return res.json({
+    success: true,
+    id: String(submission._id),
+    label: LABEL_TEXT[label] || LABEL_TEXT.your_own_word,
+    message:
+      label === "checked_by_site"
+        ? "Stored. This is checked automatically against the stated rubric."
+        : "Stored as your own word. It is not independently verified.",
+  });
+});
+
+router.get("/:courseSlug/:lessonSlug/reviews", optionalAuth, async (req, res) => {
+  const { courseSlug, lessonSlug } = req.params;
+  const events = await LessonReviewEvent.find({
+    courseSlug: String(courseSlug).toLowerCase(),
+    lessonSlug: String(lessonSlug).toLowerCase(),
+  })
+    .sort({ at: -1 })
+    .limit(20)
+    .lean();
+
+  const latestAutomated = events.find((event) => event.kind === "automated") || null;
+
+  return res.json({
+    success: true,
+    events,
+    disclosure: latestAutomated
+      ? `Automated review on ${new Date(latestAutomated.at).toISOString().slice(0, 10)}. No human expert has reviewed this lesson yet.`
+      : "No automated review has been recorded for this lesson yet.",
+  });
+});
+
+export default router;
