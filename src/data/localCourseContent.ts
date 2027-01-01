@@ -58,6 +58,7 @@ export type LocalCourse = {
   isActive?: boolean;
   isPublished?: boolean;
   contentVersion?: string;
+  updatedAt?: string;
   references?: Array<{ title?: string; url?: string }>;
 };
 

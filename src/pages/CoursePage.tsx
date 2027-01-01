@@ -4,52 +4,13 @@
  * Reads GET /api/courses/:slug. Degrades honestly: a course whose lessons have
  * no written body yet says so instead of rendering empty sections.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { apiGetJson } from "@/lib/apiClient";
+import { USE_LOCAL_CONTENT, getLocalCourseContent, type LocalCourse } from "@/data/localCourseContent";
 
-type LessonKnowledgeCheck = {
-  question?: string;
-  options?: string[];
-  answer?: string;
-  explanation?: string;
-};
-
-type Lesson = {
-  title: string;
-  slug: string;
-  order?: number;
-  objective?: string;
-  body?: string;
-  practice?: string;
-  knowledgeCheck?: LessonKnowledgeCheck;
-  estimatedMinutes?: number;
-  references?: Array<{ title?: string; url?: string }>;
-};
-
-type CourseModule = {
-  title: string;
-  slug: string;
-  order?: number;
-  description?: string;
-  lessons?: Lesson[];
-};
-
-type CourseDetail = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  difficulty?: string;
-  category?: string;
-  status?: string;
-  moduleCount?: number;
-  totalDuration?: number;
-  updatedAt?: string;
-  contentVersion?: string;
-  modules?: CourseModule[];
-};
+type CourseDetail = LocalCourse;
 
 const PARAGRAPH_TARGET_CHARS = 350;
 
@@ -300,23 +261,39 @@ const levelLabel = (value?: string) => {
 
 const CoursePage = () => {
   const { courseSlug = "" } = useParams<{ courseSlug: string }>();
-  const [course, setCourse] = useState<CourseDetail | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const [course, setCourse] = useState<CourseDetail | null>(() =>
+    USE_LOCAL_CONTENT ? getLocalCourseContent(courseSlug) : null
+  );
+  const [state, setState] = useState<"loading" | "ready" | "missing">(() =>
+    USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug) ? "ready" : "loading"
+  );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
-    setState("loading");
-    setCourse(null);
+    if (USE_LOCAL_CONTENT) {
+      const localCourse = getLocalCourseContent(courseSlug);
+      setCourse(localCourse);
+      setState(localCourse ? "ready" : "loading");
+    } else {
+      setCourse(null);
+      setState("loading");
+    }
 
     apiGetJson<{ course: CourseDetail }>(`/api/courses/${encodeURIComponent(courseSlug)}`)
       .then((value) => {
         if (!active) return;
-        setCourse(value?.course || null);
-        setState(value?.course ? "ready" : "missing");
+        if (value?.course) {
+          setCourse(value.course);
+          setState("ready");
+        } else if (!(USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug))) {
+          setState("missing");
+        }
       })
       .catch(() => {
         if (!active) return;
-        setState("missing");
+        if (!(USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug))) {
+          setState("missing");
+        }
       });
 
     return () => {
