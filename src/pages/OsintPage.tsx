@@ -38,6 +38,10 @@ import TlsCertTool from "@/components/TlsCertTool";
 import SEOManager from "@/components/SEOManager";
 import OsintServiceStatus from "@/components/OsintServiceStatus";
 
+// The port scan tool is hidden from the public page until its results can be
+// trusted. Set this to true only after the scan reports accurately.
+const PORT_SCAN_ENABLED = false;
+
 // ── Tool Mode Definitions ──
 const TOOL_MODES = [
   { id: "osint", label: "OSINT", color: "bg-cyan-400" },
@@ -315,7 +319,7 @@ const OsintPage = () => {
           <div className="space-y-4">
             {/* Tool mode selector */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {TOOL_MODES.map((mode) => (
+              {TOOL_MODES.filter((mode) => PORT_SCAN_ENABLED || mode.id !== "portscan").map((mode) => (
                 <button
                   key={mode.id}
                   type="button"
@@ -341,7 +345,7 @@ const OsintPage = () => {
               <WhoIsTool />
             ) : toolMode === "dns" ? (
               <DnsLookupTool />
-            ) : toolMode === "portscan" ? (
+            ) : PORT_SCAN_ENABLED && toolMode === "portscan" ? (
               <PortScanTool />
             ) : toolMode === "subdomain" ? (
               <SubdomainTool />

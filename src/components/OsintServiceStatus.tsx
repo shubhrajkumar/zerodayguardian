@@ -166,9 +166,15 @@ const STATUS_ICONS: Record<string, React.ReactNode> = {
   checking: <TerminalSquare className="h-3 w-3 text-slate-500 animate-pulse" />,
 };
 
+// The port scanner is hidden from /osint until its results can be trusted,
+// so its status row and its ping are hidden too.
+const VISIBLE_SERVICES = INITIAL_SERVICES.filter((service) => service.id !== "port-scan");
+
 // ── Component ──
 export default function OsintServiceStatus() {
-  const [services, setServices] = useState<ServiceEntry[]>(INITIAL_SERVICES);
+  // The port scanner is hidden from /osint until its results can be trusted,
+  // so its status row is hidden too.
+  const [services, setServices] = useState<ServiceEntry[]>(VISIBLE_SERVICES);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
 
@@ -227,7 +233,7 @@ export default function OsintServiceStatus() {
     setIsRefreshing(true);
 
     // Ping all in parallel
-    const results = await Promise.allSettled(INITIAL_SERVICES.map(pingService));
+    const results = await Promise.allSettled(VISIBLE_SERVICES.map(pingService));
 
     setServices((prev) =>
       prev.map((s) => {

@@ -459,10 +459,10 @@ export const createApp = () => {
     res.type("text/plain").send("Backend Running 🚀");
   });
   app.get("/health", (req, res) =>
-    res.json({ status: "ok", service: "neurobot-backend", requestId: req.requestId, ts: new Date().toISOString() })
+    res.json({ status: "ok", service: "zero-day-guardian-backend", requestId: req.requestId, ts: new Date().toISOString() })
   );
   app.get("/healthz", (req, res) =>
-    res.json({ status: "ok", service: "neurobot-backend", requestId: req.requestId, ts: new Date().toISOString() })
+    res.json({ status: "ok", service: "zero-day-guardian-backend", requestId: req.requestId, ts: new Date().toISOString() })
   );
   app.get("/api", (req, res) => {
     res.json({
@@ -481,6 +481,8 @@ export const createApp = () => {
       uptime: Math.floor(process.uptime()),
       environment: process.env.NODE_ENV,
       version: "1.0.0",
+      commit: process.env.RENDER_GIT_COMMIT || "unknown",
+      branch: process.env.RENDER_GIT_BRANCH || "unknown",
       nodeVersion: process.version,
       auth: {
         google: getGoogleAuthConfigStatus()?.enabled === true,
