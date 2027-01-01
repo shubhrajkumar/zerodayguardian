@@ -14,6 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { apiGetJson } from "@/lib/apiClient";
+import CourseTile from "@/components/CourseTile";
 import LockedModule from "@/components/ui/LockedModule";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
@@ -727,14 +728,7 @@ const LearnPage = () => {
                 data-reveal
                 className="cyber-card group overflow-hidden rounded-[28px] transition duration-200 hover:-translate-y-1"
               >
-                <div className="relative h-40 border-b border-white/8 bg-[radial-gradient(circle_at_18%_22%,rgba(34,211,238,0.18),transparent_28%),radial-gradient(circle_at_82%_12%,rgba(16,185,129,0.14),transparent_22%),linear-gradient(135deg,rgba(8,14,24,1),rgba(6,10,18,1))]">
-                  <div className="absolute inset-0 bg-[linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.06)_48%,transparent_100%)] opacity-0 transition duration-300 group-hover:opacity-100" />
-                  <div className="absolute inset-x-5 bottom-5">
-                    <span className="rounded-full border border-slate-600/70 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-200">
-                      {course.filterDifficulty}
-                    </span>
-                  </div>
-                </div>
+                <CourseTile course={course} />
 
                 <div className="p-5">
                   <p className="terminal-font text-[11px] uppercase tracking-[0.18em] text-slate-400">Course</p>
