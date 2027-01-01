@@ -55,6 +55,7 @@ import zorvixAiRoutes from "./routes/zorvix.routes.js";
 import { checkGroqReadiness } from "./controllers/zorvixAI.controller.js";
 import complianceRoutes from "./routes/complianceRoutes.js";
 import dnsRoutes from "./routes/dnsRoutes.js";
+import emailHeaderRoutes from "./routes/emailHeaderRoutes.js";
 import rdapRoutes from "./routes/rdapRoutes.js";
 import geoipRoutes from "./routes/geoipRoutes.js";
 import portScanRoutes, { demoRouter as portScanDemoRoutes } from "./routes/portScanRoutes.js";
@@ -761,6 +762,7 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   app.use("/api/tools/headers", requireAuth, httpHeaderRoutes);
   app.use("/api/tools/tlscert", requireAuth, tlsCertRoutes);
   app.use("/api/tools/dns", requireAuth, dnsRoutes);
+  app.use("/api/tools/email-headers", requireAuth, emailHeaderRoutes);
   app.use("/api/tools/rdap", requireAuth, rdapRoutes);
   app.use("/api/tools/geoip", requireAuth, geoipRoutes);
   // Debug routes — email status, test email, env check (no auth required).
