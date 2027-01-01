@@ -159,15 +159,15 @@ const CyberFeaturesSection = () => {
     {
       icon: Terminal,
       title: "Combat Labs",
-      description: "In development. No interactive labs are live yet - the range is still being built.",
-      tag: "DEPLOY",
+      description: "Labs are not available yet. They are being built.",
+      tag: "IN DEVELOPMENT",
       route: "/labs/demo-nmap",
       accent: "emerald",
     },
     {
       icon: Bot,
       title: "ZORVIX AI Mentor",
-      description: "Answers questions about the courses and the program, in the app. It does not grade your work yet.",
+      description: "A chat that answers questions about cybersecurity and points you to the courses and the program. It does not grade your work.",
       tag: "IN APP",
       route: "/assistant",
       accent: "cyan",
@@ -175,7 +175,7 @@ const CyberFeaturesSection = () => {
     {
       icon: Radar,
       title: "Operation Briefings",
-      description: "All 60 days are planned with titles and objectives. Day 1 and Day 2 are completable today; the rest are being written.",
+      description: "The 60 briefings are planned with titles and objectives. The written ones are being published.",
       tag: "60 OPS",
       route: "/program",
       accent: "purple",
@@ -220,7 +220,7 @@ const CyberFeaturesSection = () => {
             <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">Toolkit</span>
           </motion.h2>
           <motion.p variants={sectionHeaderItem} className="mt-4 text-sm leading-6 text-slate-400 max-w-lg mx-auto">
-            What exists today: written courses, the 60-day program, and a port check you can run yourself.
+            What exists today: written courses and the 60-day program.
           </motion.p>
         </motion.div>
 
@@ -303,7 +303,7 @@ const DeploymentCTA = () => {
           <span className="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">Operator Access</span>
         </motion.h2>
         <motion.p variants={staggerItem} className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-400">
-          Start with Day 1. It is open to read, and the port check runs from our server.
+          Start with Day 1. It is open to read without an account.
         </motion.p>
         <motion.div variants={staggerItem}>
           <motion.button

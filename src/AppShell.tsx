@@ -142,7 +142,7 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/"],
     title: "ZeroDay Guardian | Become a Cyber Security Professional Through Real Missions",
-    description: "Written cyber security courses, a 60-day program with every day listed, and a free port check. Read all of it before you sign up.",
+    description: "Written cyber security courses and a 60-day program with every day listed. Read all of it before you sign up.",
     keywords: "cybersecurity learning, ethical hacking, SOC analyst, OSINT investigator, cyber training program, hands-on labs",
     buildJsonLd: () => [buildOrganizationJsonLd(), buildWebSiteJsonLd()],
   },

@@ -57,8 +57,8 @@ const Footer = () => {
                 Deploy With Confidence
               </h3>
               <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
-                An open training program: written courses, a 60-day path with every day listed, and a port
-                check you can run yourself. Read it all before you sign up for anything.
+                An open training program: written courses, and a 60-day path with every day listed.
+                Read it all before you sign up for anything.
               </p>
             </div>
 

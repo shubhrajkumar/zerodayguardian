@@ -154,7 +154,7 @@ const CareerPathsSection = () => {
             <span className="gradient-text-cyan">Cyber Security Path</span>
           </h2>
           <p className="mt-4 text-xs leading-5 text-slate-400 max-w-lg mx-auto">
-            Career paths are planned, not built. One track is live today: Zero to Cybersecurity.
+            A career path is a label on the 60-day catalog today, with the matching days listed.
           </p>
         </motion.div>
 
