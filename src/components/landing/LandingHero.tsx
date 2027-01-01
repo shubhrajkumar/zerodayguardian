@@ -194,10 +194,11 @@ const LandingHero = () => {
   // Real numbers, not decoration. The previous four tiles read SYSTEM ONLINE,
   // AI CORE ACTIVE, THREAT LEVEL GUIDED, NETWORK SECURE - none of which is a
   // state this product has or reports.
-  const statusItems = [
+  const statusItems: { label: string; value: string; color: string; dot: string; sub?: string }[] = [
     { label: "PROGRAM", value: `${PROGRAM_TOTAL_DAYS} DAYS`, color: "text-emerald-400", dot: "bg-emerald-400" },
     { label: "BUILT TODAY", value: "DAY 1 AND DAY 2", color: "text-cyan-400", dot: "bg-cyan-400" },
     { label: "ACCOUNT", value: "NOT NEEDED", color: "text-emerald-400", dot: "bg-emerald-400" },
+    { label: "PORT CHECK", value: "23 PORTS", sub: "Real TCP results, sign in required", color: "text-amber-400", dot: "bg-amber-400" },
   ];
 
   return (
@@ -349,6 +350,10 @@ const LandingHero = () => {
                   </div>
                 ))}
               </motion.div>
+
+              <motion.p variants={staggerItem} className="max-w-xl text-xs leading-relaxed text-slate-400">
+                There is a real port check: enter a host you own and we try 23 common ports from our server, then show which are open, filtered or closed.
+              </motion.p>
             </div>
 
             {/* RIGHT COLUMN — Terminal + System Status */}
@@ -447,6 +452,9 @@ const LandingHero = () => {
                     <p className={`mt-1 text-xs font-bold font-mono ${item.color}`}>
                       {item.value}
                     </p>
+                    {item.sub ? (
+                      <p className="mt-0.5 font-mono text-[9px] text-slate-500">{item.sub}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>

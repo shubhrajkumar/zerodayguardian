@@ -75,7 +75,6 @@ const Footer = () => {
                   <Terminal className="h-3.5 w-3.5 text-cyan-400" />
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Security</p>
                 </div>
-                <p className="text-sm text-slate-300">Support is not available yet.</p>
               </div>
             </div>
           </div>
