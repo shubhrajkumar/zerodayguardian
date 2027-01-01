@@ -22,10 +22,13 @@ const rdapRateLimit = rateLimit({
 
 const cache = new TtlCache({ ttlMs: 10 * 60 * 1000, maxEntries: 512 });
 
-const isHostname = (value) => {
+const isValidDomainName = (value) => {
   const v = String(value || "").trim();
   if (!v || v.length > 253) return false;
-  return /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(v);
+  if (!/^[a-zA-Z0-9.-]+$/.test(v)) return false;
+  if (v.startsWith(".") || v.endsWith(".") || v.startsWith("-") || v.endsWith("-")) return false;
+  if (!v.includes(".")) return false;
+  return true;
 };
 
 const getVcardField = (vcard, field) => {
@@ -81,6 +84,50 @@ const normalizeRdap = (data) => ({
     : [],
 });
 
+// IANA RDAP bootstrap for DNS (domain) queries. Cached in memory for 24 hours.
+const BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json";
+const BOOTSTRAP_TTL_MS = 24 * 60 * 60 * 1000;
+let bootstrapData = null;
+let bootstrapExpiresAt = 0;
+
+async function getBootstrap() {
+  const now = Date.now();
+  if (bootstrapData && now < bootstrapExpiresAt) {
+    return bootstrapData;
+  }
+  const upstream = await fetch(BOOTSTRAP_URL, {
+    headers: { accept: "application/json" },
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!upstream.ok) {
+    throw new Error(`bootstrap_status_${upstream.status}`);
+  }
+  const data = await upstream.json();
+  if (!data || !Array.isArray(data.services)) {
+    throw new Error("bootstrap_invalid");
+  }
+  bootstrapData = data;
+  bootstrapExpiresAt = Date.now() + BOOTSTRAP_TTL_MS;
+  return data;
+}
+
+function findBaseUrl(bootstrap, tld) {
+  const target = String(tld || "").toLowerCase();
+  if (!Array.isArray(bootstrap?.services)) return null;
+  for (const service of bootstrap.services) {
+    if (!Array.isArray(service) || service.length < 2) continue;
+    const tlds = service[0];
+    const urls = service[1];
+    if (!Array.isArray(tlds) || !Array.isArray(urls)) continue;
+    if (tlds.some((t) => String(t).toLowerCase() === target)) {
+      const base = urls.find((u) => typeof u === "string");
+      if (base) return base;
+    }
+  }
+  return null;
+}
+
 router.get("/", rdapRateLimit, async (req, res) => {
   const query = String(req.query.query || "").trim();
   if (!query) {
@@ -92,39 +139,89 @@ router.get("/", rdapRateLimit, async (req, res) => {
   }
 
   const isIp = net.isIP(query) !== 0;
-  if (!isIp && !isHostname(query)) {
+
+  if (isIp) {
+    const target = query;
+    const key = `rdap:${target}`;
+    try {
+      const result = await cache.getOrCreate(key, async () => {
+        const url = `https://rdap.arin.net/registry/ip/${encodeURIComponent(target)}`;
+        const upstream = await fetch(url, {
+          headers: { accept: "application/rdap+json, application/json" },
+          redirect: "error",
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!upstream.ok) {
+          throw new Error(`upstream_status_${upstream.status}`);
+        }
+        const data = await upstream.json();
+        return normalizeRdap(data);
+      }, 10 * 60 * 1000);
+
+      return res.json({ status: "ok", ...result });
+    } catch (err) {
+      console.error("rdap lookup failed:", err?.message || err);
+      return res.status(502).json({
+        status: "error",
+        code: "rdap_lookup_failed",
+        error: "RDAP lookup failed. Try again later.",
+      });
+    }
+  }
+
+  // Domain path.
+  if (!isValidDomainName(query)) {
     return res.status(400).json({
       status: "error",
-      code: "invalid_query",
-      error: "Query must be a valid IP address or hostname.",
+      code: "invalid_name",
+      error: "Name must be a valid hostname (e.g., example.com).",
     });
   }
 
-  const target = isIp ? query : query.toLowerCase();
-  const key = `rdap:${target}`;
+  const name = query.toLowerCase();
+  const tld = name.split(".").pop();
+  const key = `rdap:${name}`;
+
+  let bootstrap;
+  try {
+    bootstrap = await getBootstrap();
+  } catch (err) {
+    console.error("rdap bootstrap failed:", err?.message || err);
+    return res.status(503).json({
+      status: "error",
+      code: "rdap_unavailable",
+      error: "RDAP lookup is unavailable right now.",
+    });
+  }
+
+  const baseUrl = findBaseUrl(bootstrap, tld);
+  if (!baseUrl) {
+    return res.status(503).json({
+      status: "error",
+      code: "rdap_unavailable",
+      error: "RDAP lookup is unavailable right now.",
+    });
+  }
 
   try {
     const result = await cache.getOrCreate(key, async () => {
-      const url = isIp
-        ? `https://rdap.arin.net/registry/ip/${encodeURIComponent(target)}`
-        : `https://rdap.org/domain/${encodeURIComponent(target)}`;
-
+      const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+      const url = `${base}domain/${encodeURIComponent(name)}`;
       const upstream = await fetch(url, {
-        headers: { accept: "application/rdap+json, application/json" },
-        redirect: "follow",
+        headers: { accept: "application/rdap+json" },
+        redirect: "error",
         signal: AbortSignal.timeout(15000),
       });
-
       if (!upstream.ok) {
         throw new Error(`upstream_status_${upstream.status}`);
       }
-
       const data = await upstream.json();
       return normalizeRdap(data);
     }, 10 * 60 * 1000);
 
     return res.json({ status: "ok", ...result });
-  } catch {
+  } catch (err) {
+    console.error("rdap lookup failed:", err?.message || err);
     return res.status(502).json({
       status: "error",
       code: "rdap_lookup_failed",
