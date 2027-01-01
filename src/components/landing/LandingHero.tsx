@@ -441,7 +441,7 @@ const LandingHero = () => {
                 {statusItems.map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-lg border border-slate-800/50 bg-slate-900/40 px-3 py-2.5"
+                    className={`rounded-lg border border-slate-800/50 bg-slate-900/40 px-3 py-2.5${item.sub ? " col-span-2" : ""}`}
                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-1.5 w-1.5 rounded-full ${item.dot} shadow-[0_0_6px_rgba(52,211,153,0.5)] animate-pulse`} />
