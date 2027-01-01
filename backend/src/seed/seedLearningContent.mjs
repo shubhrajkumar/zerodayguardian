@@ -20,6 +20,9 @@
  *  - "upsert-missing" (CLI) write the documents whose slug is not in the database
  */
 
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { Course } from "../models/Course.mjs";
 import { LearningPath } from "../models/LearningPath.mjs";
 import { Mission } from "../models/Mission.mjs";
@@ -183,34 +186,92 @@ const writeMissing = async (Model, documents, label, { overwrite = false } = {})
   return { inserted, replaced, skipped, failed: errors.length, errors };
 };
 
-// Content fields a course carries. "sync-content" writes only these fields
-// onto an existing course document and leaves every other field alone.
 const COURSE_CONTENT_FIELDS = ["description", "shortDescription", "learningOutcomes", "tags", "modules", "moduleCount", "totalDuration", "totalPoints"];
 
 const plain = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 
-const syncCourseContent = async (documents) => {
+// Length used in the dry run: characters for strings, serialized bytes for
+// arrays and objects, 0 for a missing value.
+const valueLength = (value) => {
+  if (value === undefined || value === null) return 0;
+  if (typeof value === "string") return value.length;
+  return JSON.stringify(value).length;
+};
+
+// Hard guard: the update document may only contain the content fields above.
+// If anything else appears, the sync refuses to run.
+const assertContentOnlyUpdate = (update) => {
+  for (const key of Object.keys(update)) {
+    if (!COURSE_CONTENT_FIELDS.includes(key)) {
+      throw new Error(`sync-content refused: ${key} is not a course content field`);
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(update, "slug") || Object.prototype.hasOwnProperty.call(update, "_id")) {
+    throw new Error("sync-content refused: slug and _id are not content fields");
+  }
+};
+
+const BACKUP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../backups");
+
+// Dump every current course document to a timestamped JSON file before any
+// write. The file is untracked; see .gitignore.
+const backupCourses = async () => {
+  const courses = await Course.find({}).lean();
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const file = path.join(BACKUP_DIR, `courses-backup-${stamp}.json`);
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    collection: "courses",
+    count: courses.length,
+    courses,
+  };
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+  log("Course backup written", { file, count: courses.length });
+  return { path: file, count: courses.length };
+};
+
+const syncCourseContent = async (documents, { dryRun = false } = {}) => {
   const result = { inserted: 0, updated: 0, skipped: 0, failed: 0, errors: [] };
 
   for (const document of documents) {
     try {
       const existing = await Course.findOne({ slug: document.slug }).lean();
       if (!existing) {
+        if (dryRun) {
+          log(`DRY RUN ${document.slug} | would insert (no existing document)`);
+          result.inserted += 1;
+          continue;
+        }
         await Course.create(document);
         result.inserted += 1;
         log(`Course ${document.slug}: inserted`);
         continue;
       }
-      const changed = COURSE_CONTENT_FIELDS.some(
+
+      const changes = COURSE_CONTENT_FIELDS.filter(
         (field) => JSON.stringify(plain(existing[field])) !== JSON.stringify(plain(document[field]))
       );
-      if (!changed) {
+      if (changes.length === 0) {
+        if (dryRun) log(`DRY RUN ${document.slug} | no changes`);
+        else log(`Course ${document.slug}: skipped (content unchanged)`);
         result.skipped += 1;
-        log(`Course ${document.slug}: skipped (content unchanged)`);
         continue;
       }
+
+      if (dryRun) {
+        for (const field of changes) {
+          log(
+            `DRY RUN ${document.slug} | ${field} | current length ${valueLength(existing[field])} | new length ${valueLength(document[field])}`
+          );
+        }
+        result.updated += 1;
+        continue;
+      }
+
       const update = {};
       for (const field of COURSE_CONTENT_FIELDS) update[field] = document[field];
+      assertContentOnlyUpdate(update);
       await Course.updateOne({ slug: document.slug }, { $set: update });
       result.updated += 1;
       log(`Course ${document.slug}: updated`);
@@ -222,7 +283,7 @@ const syncCourseContent = async (documents) => {
     }
   }
 
-  log("Course content sync finished", {
+  log(dryRun ? "Course content dry run finished" : "Course content sync finished", {
     inserted: result.inserted,
     updated: result.updated,
     skipped: result.skipped,
@@ -237,7 +298,7 @@ const syncCourseContent = async (documents) => {
  * @param {"if-empty"|"upsert-missing"|"sync-content"} [options.mode="if-empty"]
  * @param {boolean} [options.overwrite=false] replace existing documents (destructive)
  */
-export const seedLearningContent = async ({ mode = "if-empty", overwrite = false } = {}) => {
+export const seedLearningContent = async ({ mode = "if-empty", overwrite = false, dryRun = false, slug = "" } = {}) => {
   const problems = validateCatalog();
   if (problems.length > 0) {
     log("Catalog validation failed; nothing written", { problems: problems.slice(0, 10) });
@@ -260,14 +321,26 @@ export const seedLearningContent = async ({ mode = "if-empty", overwrite = false
   const courses = COURSES.map(withCourseDefaults);
 
   if (mode === "sync-content") {
-    const courseResult = await syncCourseContent(courses);
+    const targetSlug = String(slug || "").trim();
+    const targets = targetSlug ? courses.filter((course) => course.slug === targetSlug) : courses;
+    if (targets.length === 0) {
+      throw new Error(`sync-content: no seed course matches slug "${targetSlug}"`);
+    }
+    if (dryRun) {
+      log("Content sync dry run: no writes will be made", { courses: targets.map((course) => course.slug) });
+      const courseResult = await syncCourseContent(targets, { dryRun: true });
+      return { skipped: false, mode, dryRun: true, courses: courseResult };
+    }
+    const backup = await backupCourses();
+    const courseResult = await syncCourseContent(targets, { dryRun: false });
     log("Content sync totals", {
       inserted: courseResult.inserted,
       updated: courseResult.updated,
       skipped: courseResult.skipped,
       failed: courseResult.failed,
+      backupFile: backup.path,
     });
-    return { skipped: false, mode, courses: courseResult };
+    return { skipped: false, mode, backupPath: backup.path, backupCount: backup.count, courses: courseResult };
   }
 
   const courseMinutes = new Map(courses.map((course) => [course.slug, course.totalDuration]));

@@ -67,6 +67,7 @@ frontend/frontend.log
 
 # Git backup and local state
 .git-backup-*/
+backend/backups/
 .local/
 .lovable/
 .tools/
