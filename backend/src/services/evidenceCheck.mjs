@@ -17,6 +17,16 @@ const normalise = (value, mode) => {
   return mode === "lower_trim" ? text.toLowerCase() : text;
 };
 
+// Editors add a trailing newline whether you want one or not, so a check that asks
+// for the size or hash of a typed text accepts the text with and without it.
+export const expectedValues = (check = {}) => {
+  const primary = computeExpected(check);
+  if (primary == null) return [];
+  if (check.acceptTrailingNewline !== true) return [primary];
+  const withNewline = computeExpected({ ...check, input: `${String(check.input == null ? "" : check.input)}\n` });
+  return withNewline && withNewline !== primary ? [primary, withNewline] : [primary];
+};
+
 export const computeExpected = (check = {}) => {
   const operation = String(check.operation || "").toLowerCase();
   const input = String(check.input == null ? "" : check.input);
@@ -35,11 +45,12 @@ export const computeExpected = (check = {}) => {
 export const checkEvidence = (evidence = {}, response) => {
   if (!evidence || evidence.kind !== "computed_value") return { checkable: false };
   const check = evidence.check || {};
-  const expected = computeExpected(check);
-  if (expected == null) return { checkable: false, error: "check_unavailable" };
+  const expectedList = expectedValues(check);
+  if (!expectedList.length) return { checkable: false, error: "check_unavailable" };
   if (typeof response !== "string" || !response.trim()) return { checkable: true, correct: false, error: "invalid_submission" };
 
   const mode = String(check.normalise || "lower_trim");
-  const correct = normalise(response, mode) === normalise(expected, mode);
-  return { checkable: true, correct, expected: correct ? expected : undefined };
+  const given = normalise(response, mode);
+  const matched = expectedList.find((expected) => normalise(expected, mode) === given);
+  return { checkable: true, correct: Boolean(matched), expected: matched };
 };
