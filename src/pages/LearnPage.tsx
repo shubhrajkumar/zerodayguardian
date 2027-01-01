@@ -48,6 +48,15 @@ type CourseModuleOutline = {
   lessons?: Array<{ title?: string; slug?: string }>;
 };
 
+// Lessons live inside modules, so the lesson count is counted through that
+// relationship. Module count is a different number and stays separate. No
+// fallback number is ever invented: a course with no lessons shows none.
+const lessonCountOf = (course: { modules?: CourseModuleOutline[] }): number =>
+  (course.modules || []).reduce(
+    (sum, module) => sum + (Array.isArray(module.lessons) ? module.lessons.length : 0),
+    0,
+  );
+
 type CourseItem = {
   id: string;
   slug?: string;
@@ -95,7 +104,8 @@ type TrackCardModel = {
   title: string;
   description: string;
   difficulty: FilterKey;
-  totalHours: number;
+  totalHours: number | null;
+  modules: number;
   lessons: number;
   icon: LucideIcon;
   tags: string[];
@@ -135,11 +145,6 @@ const getTrackIcon = (title: string, tags: string[]): LucideIcon => {
   if (normalized.includes("web") || normalized.includes("exploit")) return TerminalSquare;
   if (normalized.includes("labs") || normalized.includes("practice")) return Target;
   return BookOpen;
-};
-
-const getTrackHours = (difficulty: FilterKey, resourceCount: number, tagCount: number) => {
-  const base = difficulty === "Beginner" ? 8 : difficulty === "Intermediate" ? 14 : difficulty === "Advanced" ? 20 : 18;
-  return base + resourceCount + Math.max(0, tagCount - 2);
 };
 
 const getCourseFilter = (course: CourseItem): FilterKey => {
@@ -326,11 +331,14 @@ const LearnPage = () => {
   // no paths yet, render an honest empty state that points to the courses.
   const showTracksSection = pathsStatus !== "loading" || learningReady;
 
-  const courseModulesBySlug = useMemo(() => {
-    const map: Record<string, number> = {};
+  const courseCountsBySlug = useMemo(() => {
+    const map: Record<string, { modules: number; lessons: number }> = {};
     liveCourses.forEach((course) => {
       if (!course.slug) return;
-      map[course.slug] = course.moduleCount || course.modules?.length || 0;
+      map[course.slug] = {
+        modules: course.modules?.length || 0,
+        lessons: lessonCountOf(course),
+      };
     });
     return map;
   }, [liveCourses]);
@@ -339,12 +347,17 @@ const LearnPage = () => {
     () =>
       livePaths.map((track) => {
         const tags = [track.track, track.difficulty, `v${track.version}`].filter(Boolean);
-        const trackMissionCount = liveMissions.filter((mission) => mission.path_id === track.id).length;
         const difficulty = getTrackDifficulty(track.title, tags);
 
-        const trackModuleCount = (track.course_slugs || []).reduce(
-          (sum, slug) => sum + (courseModulesBySlug[slug] || 0),
-          0
+        const trackCounts = (track.course_slugs || []).reduce(
+          (sum, slug) => {
+            const counts = courseCountsBySlug[slug];
+            return {
+              modules: sum.modules + (counts?.modules || 0),
+              lessons: sum.lessons + (counts?.lessons || 0),
+            };
+          },
+          { modules: 0, lessons: 0 }
         );
 
         return {
@@ -354,32 +367,29 @@ const LearnPage = () => {
           difficulty,
           totalHours: track.estimated_hours
             ? Math.max(1, Math.round(track.estimated_hours))
-            : getTrackHours(difficulty, trackMissionCount, tags.length),
-          lessons: trackModuleCount || Math.max(4, trackMissionCount || 4),
+            : null,
+          modules: trackCounts.modules,
+          lessons: trackCounts.lessons,
           icon: getTrackIcon(track.title, tags),
           tags,
         };
       }),
-    [courseModulesBySlug, liveMissions, livePaths]
+    [courseCountsBySlug, livePaths]
   );
 
   const featuredCourses = useMemo(() => {
     return liveCourses
-      .map((course, index) => {
+      .map((course) => {
         const realMinutes = Number(course.totalDuration || 0);
-        const realLessons = Number(course.moduleCount || course.modules?.length || 0);
-        const lessonTotal = (course.modules || []).reduce(
-          (sum, module) => sum + (Array.isArray(module.lessons) ? module.lessons.length : 0),
-          0
-        );
+        const lessonTotal = lessonCountOf(course);
         return {
           ...course,
           lessonTotal,
           filterDifficulty: getCourseFilter(course),
           // Show the catalog's own numbers when the backend sends them, and only
           // fall back to an estimate when a course has no modules yet.
-          duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : `${Math.max(2, 4 + index * 2)}h`,
-          lessons: realLessons > 0 ? realLessons : Math.max(6, 8 + index * 3),
+          duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : null,
+          lessons: lessonTotal,
         };
       })
       // A course with modules but no lessons opens onto nothing, so it stays
@@ -430,9 +440,12 @@ const LearnPage = () => {
       }));
   }, [liveMissions]);
 
+  // Real numbers only. A signed-out visitor has no mission data, so these chips
+  // are not rendered at all rather than being filled with an invented 1.
+  const missionCount = liveMissions.length;
   const totalProgramHours = useMemo(() => {
     const totalMinutes = liveMissions.reduce((sum, mission) => sum + Number(mission.estimated_minutes || 0), 0);
-    return Math.max(1, Math.round(totalMinutes / 60));
+    return Math.round(totalMinutes / 60);
   }, [liveMissions]);
 
   const handleTrackAction = (trackId: string) => {
@@ -472,7 +485,7 @@ const LearnPage = () => {
             {selectedCourse.modules && selectedCourse.modules.length > 0 ? (
               <div className="mt-6 space-y-2">
                 <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                  {selectedCourse.modules.length} lessons
+                  {lessonCountOf(selectedCourse)} lessons in {selectedCourse.modules.length} modules
                 </p>
                 {selectedCourse.modules.map((module, index) => (
                   <div key={module.slug} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3">
@@ -697,12 +710,18 @@ const LearnPage = () => {
                   <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
                     <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-3">
                       <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Modules</p>
-                      <p className="mt-2 font-semibold text-white">{track.lessons}</p>
+                      <p className="mt-2 font-semibold text-white">{track.modules}</p>
                     </div>
                     <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-3">
-                      <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Duration</p>
-                      <p className="mt-2 font-semibold text-white">{track.totalHours} hrs</p>
+                      <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Lessons</p>
+                      <p className="mt-2 font-semibold text-white">{track.lessons}</p>
                     </div>
+                    {track.totalHours ? (
+                      <div className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-3">
+                        <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Duration</p>
+                        <p className="mt-2 font-semibold text-white">{track.totalHours} hrs</p>
+                      </div>
+                    ) : null}
                   </div>
 
                   <button
@@ -801,11 +820,15 @@ const LearnPage = () => {
                   <p className="mt-3 min-h-[3.25rem] text-sm leading-6 text-slate-300/85">{trimDescription(course.description)}</p>
 
                   <div className="mt-5 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
-                      <Clock3 className="h-3.5 w-3.5" />
-                      {course.duration}
+                    {course.duration ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
+                        <Clock3 className="h-3.5 w-3.5" />
+                        {course.duration}
+                      </span>
+                    ) : null}
+                    <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
+                      {course.lessons} {course.lessons === 1 ? "lesson" : "lessons"}
                     </span>
-                    <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{course.lessons} lessons</span>
                     <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{levelLabel(course.difficulty)}</span>
                   </div>
 
@@ -858,8 +881,16 @@ const LearnPage = () => {
               </p>
 
               <div className="mt-5 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-300">
-                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">{Math.max(1, liveMissions.length)} missions</span>
-                <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">{totalProgramHours} guided hours</span>
+                {missionCount > 0 ? (
+                  <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">
+                    {missionCount} {missionCount === 1 ? "mission" : "missions"}
+                  </span>
+                ) : null}
+                {totalProgramHours > 0 ? (
+                  <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">
+                    {totalProgramHours} {totalProgramHours === 1 ? "guided hour" : "guided hours"}
+                  </span>
+                ) : null}
                 <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">
                   {adaptive?.learning?.next_missions?.[0]?.lesson_title || "Daily unlock flow"}
                 </span>
