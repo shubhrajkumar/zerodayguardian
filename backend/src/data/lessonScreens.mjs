@@ -236,7 +236,124 @@ export const lessonScreens = [
       ],
       "nextStep": "Next lesson: Files, folders and paths. You will read a path out loud and know where it points before you act on it.\n\nBefore you move on, finish the four lines above and submit them."
     }
-  }
+  },
+  {
+    "courseSlug": "computing-fundamentals",
+    "lessonSlug": "text-is-a-mapping-hex-and-base64",
+    "title": "Text is a mapping: hex and base64",
+    "contentVersion": "1.0",
+    "screens": {
+      "objective": "Read the same bytes three ways - as text, as hex, as base64 - and convert between them without a website.",
+      "tryIt": "Open a terminal.\n\nOn Windows PowerShell:\n[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('hello'))\n\nOn Linux or macOS:\nprintf hello | base64\nprintf hello | xxd\n\nWrite down both outputs. Then answer in one line, in your own words: if base64 does not make anything secret, what is it for?",
+      "explanation": "Text is a mapping from numbers to characters. The word hello is five bytes: 104 101 108 108 111. The same five bytes in hex are 68 65 6c 6c 6f, and that is all a hex view is - the same bytes, each written as two digits.\n\nBase64 takes three bytes at a time and writes them as four characters from a 64-character alphabet. Three bytes become four characters, so the output is about a third larger than the input. When the length does not divide by three, the encoder pads the end with = signs: hello is five bytes, so its base64 ends in one =.\n\nIt exists because some channels carry text and mangle raw bytes: email headers, JSON fields, URLs. Base64 turns bytes into safe text so they survive the trip. It is not encryption and there is no key. Anyone can decode it in one step, which is why a password \"hidden\" with base64 is a password published.",
+      "questions": [
+        {
+          "id": "enc-1",
+          "prompt": "You find a value in a config file that looks like cGFzc3dvcmQ=. What have you found?",
+          "type": "single_choice",
+          "options": [
+            {
+              "id": "a",
+              "text": "An encrypted password"
+            },
+            {
+              "id": "b",
+              "text": "A base64 value that anyone can decode"
+            },
+            {
+              "id": "c",
+              "text": "A hashed password"
+            },
+            {
+              "id": "d",
+              "text": "A random token"
+            }
+          ],
+          "correctOptionIds": [
+            "b"
+          ],
+          "explanation": "It decodes to the word password. There is no key involved, so it protects nothing.",
+          "label": "checked_by_site"
+        },
+        {
+          "id": "enc-2",
+          "prompt": "Base64 turns three bytes into how many characters?",
+          "type": "single_choice",
+          "options": [
+            {
+              "id": "a",
+              "text": "2"
+            },
+            {
+              "id": "b",
+              "text": "3"
+            },
+            {
+              "id": "c",
+              "text": "4"
+            },
+            {
+              "id": "d",
+              "text": "6"
+            }
+          ],
+          "correctOptionIds": [
+            "c"
+          ],
+          "explanation": "Three bytes, four characters. That is why the output is about a third longer.",
+          "label": "checked_by_site"
+        },
+        {
+          "id": "enc-3",
+          "prompt": "A base64 value ends with one = sign. What is that sign doing there?",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "padding",
+            "padding character",
+            "it is padding",
+            "pads the output",
+            "the input length is not a multiple of three",
+            "the input was not a multiple of three"
+          ],
+          "explanation": "= pads the output so its length stays a multiple of four when the input did not divide evenly by three.",
+          "label": "checked_by_site"
+        }
+      ],
+      "independentTask": "Encode the exact text zeroday in base64, with no line break at the end, and submit the result.\n\nWindows PowerShell:\n[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('zeroday'))\n\nLinux or macOS:\nprintf zeroday | base64\n\nSubmit the exact output your terminal printed.",
+      "evidence": {
+        "required": true,
+        "kind": "computed_value",
+        "rubric": "The value your terminal printed, exactly, with no spaces around it. The server recomputes the base64 of the same text, so it checks the result rather than taking your word for it.",
+        "label": "checked_by_site",
+        "check": {
+          "operation": "base64",
+          "input": "zeroday",
+          "normalise": "trim"
+        }
+      },
+      "mistakes": [
+        {
+          "mistake": "Calling base64 encryption.",
+          "why": "There is no key. Anyone who sees the value can decode it in one step, which is why a password hidden with base64 is a password published.",
+          "consequence": "Credentials get stored or sent in a form that looks protected and is not.",
+          "avoid": "Ask whether a key is needed to reverse it. If no key is needed, it is an encoding, not encryption."
+        },
+        {
+          "mistake": "Stripping the = signs because they look like noise.",
+          "why": "They are padding that keeps the output a multiple of four characters, and decoders expect them.",
+          "consequence": "A value copied without its padding fails to decode and looks corrupted.",
+          "avoid": "Copy base64 values whole, including the trailing = characters."
+        },
+        {
+          "mistake": "Reading a hex value as if it were decimal.",
+          "why": "68 in hex is 104 in decimal. Same byte, two notations.",
+          "consequence": "A size or an offset read in the wrong notation gives the wrong length and the wrong position.",
+          "avoid": "Check the notation before doing arithmetic, and remember one byte is always two hex digits."
+        }
+      ],
+      "nextStep": "Next: module 2 starts with what an operating system is responsible for, and why the split between kernel and user space makes a computer safer.\n\nBefore you move on, submit the base64 value above."
+    }
+  },
 ];
 
 export const lessonScreensBySlug = Object.fromEntries(
