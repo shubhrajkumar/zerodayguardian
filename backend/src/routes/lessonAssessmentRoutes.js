@@ -47,12 +47,33 @@ export const resolveLessonScreens = async (courseSlug, lessonSlug) => {
       .select("+modules.lessons.screens.questions.correctOptionIds +modules.lessons.screens.questions.acceptedAnswers")
       .lean();
     const keyedLesson = (withKey?.modules || []).flatMap((m) => m.lessons || []).find((l) => l.slug === lesson.slug);
+    const storedScreens = (keyedLesson || lesson).screens || {};
+    const storedQuestions = Array.isArray(storedScreens.questions) ? storedScreens.questions : [];
+
+    // The lesson can exist in the database and still carry no checked questions yet,
+    // which is exactly the state the catalogue is in now: the document has the lesson,
+    // the screens were never written into it. When the stored lesson has no questions,
+    // the bundled definition for the same course and lesson is used instead. A lesson
+    // with questions in the database always wins.
+    if (!storedQuestions.length) {
+      const bundled = lessonScreensBySlug[wanted.lessonSlug];
+      if (bundled && String(bundled.courseSlug || "").toLowerCase() === wanted.courseSlug) {
+        return {
+          source: "bundled",
+          courseSlug: course.slug,
+          lessonSlug: lesson.slug,
+          contentVersion: lesson.contentVersion || bundled.contentVersion || "",
+          screens: bundled.screens || {},
+        };
+      }
+    }
+
     return {
       source: "database",
       courseSlug: course.slug,
       lessonSlug: lesson.slug,
       contentVersion: lesson.contentVersion || "",
-      screens: (keyedLesson || lesson).screens || {},
+      screens: storedScreens,
     };
   }
 
