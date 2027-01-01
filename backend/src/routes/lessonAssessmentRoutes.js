@@ -128,9 +128,19 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
   }
   const correct = graded.correct;
 
-  const feedback = correct
-    ? "Correct."
-    : `Not quite. ${question.explanation || "Re-read the explanation and try again."}`;
+  // A long answer is checked on the points the lesson requires, never on the wording,
+  // so the learner is told which points were found and which were not, and told
+  // plainly that this is an automatic check.
+  const feedback =
+    graded.method === "required_points"
+      ? correct
+        ? `All ${graded.partial.total} required points found. This is an automatic check of the points, not a review of your wording.`
+        : `${graded.partial.found} of ${graded.partial.total} required points found. Not found: ${graded.missing
+            .map((point) => point.text)
+            .join("; ")}. This is an automatic check, so an answer that is correct but worded differently can miss points.`
+      : correct
+        ? "Correct."
+        : `Not quite. ${question.explanation || "Re-read the explanation and try again."}`;
 
   await LessonSubmission.create({
     userId: req.user?.sub || null,
@@ -152,6 +162,9 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
     explanation: question.explanation || "",
     label: LABEL_TEXT.checked_by_site,
     gradedFrom: resolved.source,
+    ...(graded.method === "required_points"
+      ? { method: graded.method, points: graded.partial, found: graded.found, missing: graded.missing }
+      : {}),
   });
 });
 

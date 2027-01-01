@@ -9,6 +9,22 @@
 
 export const normalize = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
 
+// Long answers are matched on the points the lesson says an answer must contain,
+// never on the exact wording. Punctuation is dropped and words are compared as
+// whole tokens, so "the CPU" and "cpu," match the same point.
+export const normalizeWords = (value) =>
+  ` ${String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()} `;
+
+const pointFound = (response, point = {}) => {
+  const phrases = [point.text, ...(point.anyOf || [])].map(normalizeWords).filter((phrase) => phrase.trim().length > 1);
+  const haystack = normalizeWords(response);
+  return phrases.some((phrase) => haystack.includes(phrase));
+};
+
 /**
  * @param {object} question the question with its answer key
  * @param {unknown} response what the learner submitted
@@ -26,6 +42,28 @@ export const gradeAnswer = (question = {}, response) => {
     const accepted = (question.acceptedAnswers || []).map(normalize).filter(Boolean);
     if (!accepted.length) return { ok: false, error: "answer_key_unavailable" };
     return { ok: true, correct: accepted.some((answer) => answer === given) };
+  }
+
+  if (type === "long_answer") {
+    if (typeof response !== "string") return { ok: false, error: "invalid_submission" };
+    const points = Array.isArray(question.requiredPoints)
+      ? question.requiredPoints.filter((point) => point && (point.text || (point.anyOf || []).length))
+      : [];
+    if (!points.length) return { ok: false, error: "answer_key_unavailable" };
+    if (!response.trim()) return { ok: false, error: "invalid_submission" };
+
+    const found = points.filter((point) => pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
+    const missing = points.filter((point) => !pointFound(response, point)).map((point) => ({ id: point.id || "", text: point.text || "" }));
+    const required = Number(question.minPointsToPass) > 0 ? Number(question.minPointsToPass) : points.length;
+
+    return {
+      ok: true,
+      correct: found.length >= required,
+      partial: { found: found.length, total: points.length },
+      found,
+      missing,
+      method: "required_points",
+    };
   }
 
   if (type === "multi_choice") {
