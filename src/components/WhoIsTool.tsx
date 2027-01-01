@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiGetJson } from "@/lib/apiClient";
 import { Loader2, Search, Terminal } from "lucide-react";
 
 type RdapEntity = {
@@ -96,23 +97,31 @@ export default function WhoIsTool() {
     setRdapData(null);
 
     try {
-      const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(target)}`);
-      if (!res.ok) {
-        if (res.status === 429) {
-          setError("[!] ERROR: Rate limit reached. Wait a moment and retry.");
-        } else if (res.status === 404) {
-          setError("[!] ERROR: Domain not found in registry.");
-        } else {
-          setError("[!] ERROR: Uplink rejected target structure.");
-        }
-        return;
-      }
-      const data: RdapResponse = await res.json();
-      if (!data || data.objectClassName !== "domain") {
-        setError("[!] ERROR: Uplink rejected target structure.");
-        return;
-      }
-      setRdapData(data);
+      const data = await apiGetJson<{
+        handle?: string | null;
+        name?: string | null;
+        statuses?: string[];
+        registrar?: string | null;
+        created?: string | null;
+        updated?: string | null;
+        expires?: string | null;
+        nameservers?: string[];
+      }>(`/api/tools/rdap?query=${encodeURIComponent(target)}`);
+      setRdapData({
+        objectClassName: "domain",
+        handle: data.handle ?? undefined,
+        ldhName: data.name ?? undefined,
+        status: data.statuses ?? [],
+        entities: data.registrar
+          ? [{ roles: ["registrar"], vcardArray: ["vcard", [["fn", {}, "text", data.registrar]]] }]
+          : undefined,
+        events: [
+          ...(data.created ? [{ eventAction: "registration", eventDate: data.created }] : []),
+          ...(data.updated ? [{ eventAction: "last changed", eventDate: data.updated }] : []),
+          ...(data.expires ? [{ eventAction: "expiration", eventDate: data.expires }] : []),
+        ],
+        nameservers: (data.nameservers ?? []).map((ns) => ({ ldhName: ns })),
+      } as RdapResponse);
     } catch {
       setError("[!] ERROR: Uplink rejected target structure.");
     } finally {
