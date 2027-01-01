@@ -29,7 +29,10 @@ const LessonSchema = new mongoose.Schema({
   mission: { type: String, default: "" },
   reflection: { type: String, default: "" },
   versionSpecific: [{ tool: String, version: String, checkedOn: Date }],
-  references: [{ title: String, url: String }],
+  contentVersion: { type: String, default: "1.0" },
+  reviewedAt: { type: Date, default: null },
+  reviewedBy: { type: String, default: "" },
+  references: { type: [{ title: String, url: String }], default: [] },
 });
 
 const CourseModuleSchema = new mongoose.Schema({
@@ -109,6 +112,10 @@ const CourseSchema = new mongoose.Schema(
     coverImage: { type: String, default: "" },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     publishedAt: { type: Date, default: null },
+    contentVersion: { type: String, default: "1.0" },
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: String, default: "" },
+    references: { type: [{ title: String, url: String }], default: [] },
   },
   {
     timestamps: { createdAt: "createdAt", updatedAt: "updatedAt" },

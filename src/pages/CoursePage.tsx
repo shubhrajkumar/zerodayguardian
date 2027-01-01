@@ -62,6 +62,8 @@ type CourseDetail = {
   status?: string;
   moduleCount?: number;
   totalDuration?: number;
+  updatedAt?: string;
+  contentVersion?: string;
   modules?: CourseModule[];
 };
 
@@ -219,7 +221,7 @@ const renderBlock = (block: LessonBlock, key: string) => {
 
 // Two blocks per section, with a position label and a thin progress line, so a
 // reader can see where they are in a lesson instead of facing one long scroll.
-const LessonBody = ({ body }: { body: string }) => {
+const LessonBody = ({ body, references }: { body: string; references?: Array<{ title?: string; url?: string }> }) => {
   const blocks = useMemo(() => toBlocks(body), [body]);
   const sections = useMemo(() => {
     const grouped: LessonBlock[][] = [];
@@ -251,6 +253,7 @@ const LessonBody = ({ body }: { body: string }) => {
 
   const current = Math.min(activeSection, sections.length);
   const progress = Math.round((current / sections.length) * 100);
+  const referenceLinks = (references || []).filter((ref) => ref && ref.url);
 
   return (
     <div className="space-y-4">
@@ -287,6 +290,20 @@ const LessonBody = ({ body }: { body: string }) => {
           {section.map((block, blockIndex) => renderBlock(block, `s${sectionIndex}-b${blockIndex}`))}
         </section>
       ))}
+      {referenceLinks.length > 0 ? (
+        <div className="pt-2">
+          <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-[var(--theme-text-muted)]">References</p>
+          <ul className="mt-2 space-y-1">
+            {referenceLinks.map((ref, index) => (
+              <li key={`${ref.url}-${index}`} className="text-sm leading-6">
+                <a href={ref.url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 hover:underline">
+                  {ref.title || ref.url}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 };
@@ -389,6 +406,17 @@ const CoursePage = () => {
     },
   };
   const status = statusCopy[courseStatus];
+  const updatedDate = course.updatedAt ? new Date(course.updatedAt) : null;
+  const trustParts: string[] = [];
+  if (updatedDate && !Number.isNaN(updatedDate.getTime())) {
+    trustParts.push(
+      `Last updated ${updatedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}`
+    );
+  }
+  if (course.contentVersion) trustParts.push(`Content v${course.contentVersion}`);
+  if (course.difficulty) trustParts.push(levelLabel(course.difficulty));
+  const displayModuleCount = typeof course.moduleCount === "number" ? course.moduleCount : modules.length;
+  if (displayModuleCount > 0) trustParts.push(`${displayModuleCount} modules`);
 
   return (
     <div className="container grid-bg mx-auto px-4 py-10 page-shell md:py-12">
@@ -414,6 +442,9 @@ const CoursePage = () => {
             ) : null}
           </div>
           <p className="mt-5 text-base leading-7 text-slate-200">{course.description}</p>
+          {trustParts.length > 0 ? (
+            <p className="terminal-font mt-3 text-[11px] uppercase tracking-[0.2em] text-[var(--theme-text-muted)]">{trustParts.join(" · ")}</p>
+          ) : null}
         </header>
 
         {courseStatus === "outline" ? (
