@@ -7,6 +7,7 @@ import { optionalAuth, requireAuth } from "../middleware/auth.mjs";
 import { requireCsrf } from "../middleware/csrf.mjs";
 import { LABEL_TEXT } from "../services/lessonReadiness.mjs";
 import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
+import { gradeAnswer } from "../services/lessonGrading.mjs";
 
 const router = Router();
 
@@ -18,8 +19,6 @@ const answerSchema = z.object({
 const evidenceSchema = z.object({
   response: z.string().min(1).max(20000),
 });
-
-const normalize = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
 
 const loadLesson = async (courseSlug, lessonSlug) => {
   const course = await Course.findOne({ slug: courseSlug, isPublished: true }).lean();
@@ -99,18 +98,14 @@ router.post("/:courseSlug/:lessonSlug/answer", requireAuth, requireCsrf, async (
 
   // The answer key is already in hand: the database path selected it explicitly and
   // the bundled path carries it in the server-side file. It is never sent back.
-  let correct = false;
-  if (question.type === "short_answer") {
-    const given = normalize(response);
-    correct = given.length > 0 && (question.acceptedAnswers || []).some((answer) => normalize(answer) === given);
-  } else if (question.type === "multi_choice") {
-    const given = Array.isArray(response) ? [...new Set(response.map(String))].sort() : [];
-    const expected = [...new Set((question.correctOptionIds || []).map(String))].sort();
-    correct = given.length === expected.length && given.every((value, index) => value === expected[index]);
-  } else {
-    const given = Array.isArray(response) ? String(response[0] || "") : String(response || "");
-    correct = (question.correctOptionIds || []).map(String).includes(given);
+  // The decision itself lives in services/lessonGrading.mjs, so it can be run and
+  // checked on its own.
+  const graded = gradeAnswer(question, response);
+  if (!graded.ok) {
+    const status = graded.error === "answer_key_unavailable" ? 500 : 400;
+    return res.status(status).json({ success: false, error: graded.error });
   }
+  const correct = graded.correct;
 
   const feedback = correct
     ? "Correct."
