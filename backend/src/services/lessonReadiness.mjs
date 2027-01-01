@@ -1,0 +1,99 @@
+// Lesson readiness is computed from what the lesson actually contains, on the
+// server, and stored with the reason it is not ready. Nothing a client sends can
+// set it: every route strips a supplied readiness object before saving.
+
+export const READINESS_STATES = ["incomplete", "written", "ready"];
+
+export const wordCount = (value) =>
+  String(value || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+const hasAnswerKey = (question = {}) => {
+  if (question.type === "short_answer") {
+    return Array.isArray(question.acceptedAnswers) && question.acceptedAnswers.some((a) => String(a || "").trim());
+  }
+  return Array.isArray(question.correctOptionIds) && question.correctOptionIds.some((id) => String(id || "").trim());
+};
+
+const hasContent = (screens = {}) =>
+  Boolean(
+    String(screens.objective || "").trim() ||
+      String(screens.tryIt || "").trim() ||
+      String(screens.explanation || "").trim() ||
+      (Array.isArray(screens.questions) && screens.questions.length) ||
+      String(screens.independentTask || "").trim() ||
+      String(screens.nextStep || "").trim()
+  );
+
+/**
+ * @param {object} lesson        the lesson document or plain object
+ * @param {object} context       { contentVersion, latestAutomatedReview }
+ * @returns {{status: string, missing: string[], computedAt: Date, computedBy: string}}
+ */
+export const computeLessonReadiness = (lesson = {}, context = {}) => {
+  const screens = lesson.screens || {};
+  const contentVersion = String(context.contentVersion || lesson.contentVersion || "");
+  const latestAutomatedReview = context.latestAutomatedReview || null;
+  const missing = [];
+
+  if (!String(screens.objective || "").trim()) missing.push("objective");
+  if (!String(screens.tryIt || "").trim()) missing.push("try_it");
+
+  const explanation = String(screens.explanation || "").trim();
+  if (!explanation) {
+    missing.push("explanation");
+  } else if (wordCount(explanation) > 200) {
+    missing.push("explanation_over_200_words");
+  }
+
+  const questions = Array.isArray(screens.questions) ? screens.questions : [];
+  const checkedQuestions = questions.filter((q) => q && q.label === "checked_by_site" && hasAnswerKey(q));
+  if (checkedQuestions.length < 2) missing.push("checked_questions");
+
+  if (!String(screens.independentTask || "").trim()) missing.push("independent_task");
+
+  const evidence = screens.evidence || {};
+  if (!evidence.required || !evidence.kind || !String(evidence.rubric || "").trim()) missing.push("evidence");
+
+  const mistakes = Array.isArray(screens.mistakes) ? screens.mistakes : [];
+  const usableMistakes = mistakes.filter((m) => m && String(m.mistake || "").trim() && String(m.why || "").trim());
+  if (usableMistakes.length < 2) missing.push("common_mistakes");
+
+  if (!String(screens.nextStep || "").trim()) missing.push("next_step");
+
+  let status = "incomplete";
+  if (missing.length === 0) status = "ready";
+  else if (hasContent(screens)) status = "written";
+
+  // A lesson is only ready if its automated review covers the content that is
+  // actually there now. An older review cannot vouch for a newer revision.
+  if (status === "ready") {
+    if (!latestAutomatedReview) {
+      status = "written";
+      missing.push("automated_review");
+    } else if (contentVersion && latestAutomatedReview.contentVersion !== contentVersion) {
+      status = "written";
+      missing.push("review_older_than_content");
+    }
+  }
+
+  return {
+    status,
+    missing,
+    computedAt: new Date(),
+    computedBy: "server",
+  };
+};
+
+export const LABELS = ["checked_by_site", "your_own_word", "not_graded"];
+
+// The words the learner sees. His directive names them exactly.
+export const LABEL_TEXT = {
+  checked_by_site: "CHECKED BY THE SITE",
+  your_own_word: "YOUR OWN WORD",
+  not_graded: "NOT GRADED",
+};
+
+export const simulatedText = (simulated) => (simulated ? "SIMULATED" : "");
