@@ -9,10 +9,35 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { apiGetJson } from "@/lib/apiClient";
 import { USE_LOCAL_CONTENT, getLocalCourseContent, type LocalCourse } from "@/data/localCourseContent";
-import LessonQuestion, { type LessonQuestionData } from "@/components/LessonQuestion";
+import LessonScreens, { type LessonScreensData } from "@/components/LessonScreens";
 import LessonReviewNote from "@/components/LessonReviewNote";
 
 type CourseDetail = LocalCourse;
+
+// The API course document and the local course file can disagree while lesson
+// screens are still only in the local file. The screens belong to the lesson, so
+// they are carried across by slug rather than dropped when the API copy wins.
+const withLocalScreens = (apiCourse: CourseDetail, localCourse: LocalCourse | null): CourseDetail => {
+  const screensBySlug = new Map<string, NonNullable<LocalCourse["modules"]>[number]["lessons"] extends Array<infer L> ? L extends { slug?: string; screens?: infer S } ? S : never : never>();
+  if (!localCourse) return apiCourse;
+  for (const module of localCourse.modules || []) {
+    for (const lesson of module.lessons || []) {
+      if (lesson.slug && lesson.screens) screensBySlug.set(lesson.slug, lesson.screens as never);
+    }
+  }
+  if (!screensBySlug.size) return apiCourse;
+  return {
+    ...apiCourse,
+    modules: (apiCourse.modules || []).map((module) => ({
+      ...module,
+      lessons: (module.lessons || []).map((lesson) =>
+        lesson.slug && screensBySlug.has(lesson.slug) ? { ...lesson, screens: screensBySlug.get(lesson.slug) as never } : lesson,
+      ),
+    })),
+  };
+};
+
+
 
 const PARAGRAPH_TARGET_CHARS = 350;
 
@@ -286,7 +311,7 @@ const CoursePage = () => {
       .then((value) => {
         if (!active) return;
         if (value?.course) {
-          setCourse(value.course);
+          setCourse(withLocalScreens(value.course, USE_LOCAL_CONTENT ? getLocalCourseContent(courseSlug) : null));
           setState("ready");
         } else if (!(USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug))) {
           setState("missing");
@@ -419,7 +444,8 @@ const CoursePage = () => {
 
                 <div className="mt-4 space-y-3">
                   {lessons.map((lesson, lessonIndex) => {
-                    const written = (lesson.body || "").trim().length > 0;
+                    const hasScreens = Boolean((lesson as { screens?: LessonScreensData }).screens);
+                    const written = (lesson.body || "").trim().length > 0 || hasScreens;
                     return (
                       <details
                         key={lesson.slug}
@@ -435,37 +461,31 @@ const CoursePage = () => {
 
                         {written ? (
                           <div className="mt-4 space-y-4">
-                            {lesson.objective ? (
+                            {!hasScreens && lesson.objective ? (
                               <p className="text-sm leading-6 text-slate-300/85">
                                 <span className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Objective </span>
                                 {lesson.objective}
                               </p>
                             ) : null}
 
-                            <LessonBody body={lesson.body || ""} references={lesson.references} />
+                            {hasScreens ? null : <LessonBody body={lesson.body || ""} references={lesson.references} />}
 
-                            {lesson.practice ? (
+                            {!hasScreens && lesson.practice ? (
                               <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
                                 <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practice</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.practice}</p>
                               </div>
                             ) : null}
 
-                            {Array.isArray((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions) &&
-                            ((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions || []).length > 0 ? (
-                              <div className="space-y-3">
-                                {((lesson as { screens?: { questions?: LessonQuestionData[] } }).screens?.questions || []).map((question) => (
-                                  <LessonQuestion
-                                    key={question.id}
-                                    courseSlug={course.slug}
-                                    lessonSlug={lesson.slug}
-                                    question={question}
-                                  />
-                                ))}
-                              </div>
+                            {hasScreens ? (
+                              <LessonScreens
+                                courseSlug={course.slug}
+                                lessonSlug={lesson.slug}
+                                screens={(lesson as { screens?: LessonScreensData }).screens || {}}
+                              />
                             ) : null}
 
-                            {lesson.knowledgeCheck?.question ? (
+{!hasScreens && lesson.knowledgeCheck?.question ? (
                               <div className="rounded-2xl border border-white/8 bg-black/20 px-4 py-3">
                                 <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Knowledge check</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.knowledgeCheck.question}</p>
