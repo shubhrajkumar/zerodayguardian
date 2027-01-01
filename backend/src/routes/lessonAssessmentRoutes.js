@@ -8,6 +8,7 @@ import { requireCsrf } from "../middleware/csrf.mjs";
 import { LABEL_TEXT } from "../services/lessonReadiness.mjs";
 import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
 import { gradeAnswer } from "../services/lessonGrading.mjs";
+import { checkEvidence } from "../services/evidenceCheck.mjs";
 
 const router = Router();
 
@@ -182,7 +183,12 @@ router.post("/:courseSlug/:lessonSlug/evidence", requireAuth, requireCsrf, async
   }
 
   const evidence = resolved.screens.evidence || {};
-  const label = evidence.label || "your_own_word";
+
+  // When the lesson asks for a value the server can recompute, it is checked here and
+  // the label says so. Everything else is stored as the learner's own word, and the
+  // label says that instead.
+  const verdict = checkEvidence(evidence, parsed.data.response);
+  const label = verdict.checkable ? "checked_by_site" : evidence.label || "your_own_word";
 
   const submission = await LessonSubmission.create({
     userId: req.user?.sub || null,
@@ -192,17 +198,22 @@ router.post("/:courseSlug/:lessonSlug/evidence", requireAuth, requireCsrf, async
     type: "evidence",
     response: parsed.data.response,
     label,
+    correct: verdict.checkable ? Boolean(verdict.correct) : undefined,
     feedback: "",
-  });
+  }).catch(() => null);
+
+  const message = verdict.checkable
+    ? verdict.correct
+      ? "Correct. The server recomputed this value from the lesson and it matches."
+      : "Not this value. The server recomputed it and it does not match, so this is not counted as done yet."
+    : "Stored as your own word. It is not independently verified.";
 
   return res.json({
     success: true,
-    id: String(submission._id),
+    id: submission ? String(submission._id) : null,
     label: LABEL_TEXT[label] || LABEL_TEXT.your_own_word,
-    message:
-      label === "checked_by_site"
-        ? "Stored. This is checked automatically against the stated rubric."
-        : "Stored as your own word. It is not independently verified.",
+    ...(verdict.checkable ? { correct: Boolean(verdict.correct) } : {}),
+    message,
   });
 });
 
