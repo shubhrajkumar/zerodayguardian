@@ -213,6 +213,12 @@ router.get("/", rdapRateLimit, async (req, res) => {
         signal: AbortSignal.timeout(15000),
       });
       if (!upstream.ok) {
+        if (upstream.status === 404) {
+          const err = new Error("upstream_not_found");
+          err.code = "not_found";
+          err.status = 404;
+          throw err;
+        }
         throw new Error(`upstream_status_${upstream.status}`);
       }
       const data = await upstream.json();
@@ -221,6 +227,14 @@ router.get("/", rdapRateLimit, async (req, res) => {
 
     return res.json({ status: "ok", ...result });
   } catch (err) {
+    if (err?.code === "not_found" || err?.status === 404) {
+      console.error("rdap lookup not found:", err?.message || err);
+      return res.status(404).json({
+        status: "error",
+        code: "not_found",
+        error: "No RDAP record found for that name.",
+      });
+    }
     console.error("rdap lookup failed:", err?.message || err);
     return res.status(502).json({
       status: "error",
