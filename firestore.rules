@@ -2,55 +2,121 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function referralShape(d) {
+      return d.code is string && d.code.size() >= 6 && d.code.size() <= 64
+          && d.invites is int && d.invites >= 0 && d.invites <= 1000000
+          && d.successfulReferrals is int && d.successfulReferrals >= 0 && d.successfulReferrals <= 1000000
+          && d.monthlyPoints is int && d.monthlyPoints >= 0 && d.monthlyPoints <= 100000000
+          && d.totalPointsAwarded is int && d.totalPointsAwarded >= 0 && d.totalPointsAwarded <= 100000000
+          && d.referredUsers is list && d.referredUsers.size() <= 50000;
+    }
+
+    function isUpdate() {
+      return request.method == 'update';
+    }
+
+    function profileShape(d) {
+      return d.handle is string && d.handle.size() >= 3 && d.handle.size() <= 64
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 120
+          && d.xp is int && d.xp >= 0 && d.xp <= 100000000
+          && d.level is int && d.level >= 1 && d.level <= 100000
+          && d.streak is int && d.streak >= 0 && d.streak <= 100000
+          && d.monthlyReferralPoints is int && d.monthlyReferralPoints >= 0 && d.monthlyReferralPoints <= 100000000
+          && d.visibility in ['public', 'private'];
+    }
+
     // ── Connection test probe (read-only, authenticated) ──
     match /connection_tests/{docId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
       allow write: if false;
     }
 
-    // ── Referral records ──
-    // Each user owns their own referral doc (doc ID = userId).
-    // findReferrerByCode queries by "code" field — requires collection-wide read.
-    // applyReferralSignup transaction writes to TWO referral docs (referrer + referred)
-    // and two public_profiles docs. Because this is a legitimate cross-user operation
-    // triggered by a referral signup, we allow any authenticated user to write.
-    // The application layer (firestoreGrowth.ts) validates all data with Zod schemas.
+    // ── Referrals: one doc per user, doc id = userId ──
     match /referrals/{userId} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null;
+      // The app looks a referrer up by code (collection query) and reads the
+      // referrer doc inside the signup transaction.
+      allow get, list: if signedIn();
       allow delete: if false;
+
+      // Own record.
+      allow create, update: if isSelf(userId) && referralShape(request.resource.data);
+
+      // Cross-user credit: the referred user may credit the referrer, and only
+      // in this exact shape — one referral, at most 500 points, and the only
+      // name added to referredUsers is their own.
+      allow create: if signedIn()
+                    && request.auth.uid != userId
+                    && referralShape(request.resource.data)
+                    && request.resource.data.successfulReferrals == 1
+                    && request.resource.data.monthlyPoints == 500
+                    && request.resource.data.totalPointsAwarded == 500
+                    && request.resource.data.invites == 0
+                    && request.resource.data.referredUsers == [request.auth.uid];
+
+      allow update: if signedIn()
+                    && isUpdate()
+                    && request.auth.uid != userId
+                    && referralShape(request.resource.data)
+                    && request.resource.data.code == resource.data.code
+                    && request.resource.data.invites == resource.data.invites
+                    && request.resource.data.successfulReferrals <= resource.data.successfulReferrals + 1
+                    && request.resource.data.monthlyPoints <= resource.data.monthlyPoints + 500
+                    && request.resource.data.totalPointsAwarded <= resource.data.totalPointsAwarded + 500
+                    && !(request.auth.uid in resource.data.referredUsers)
+                    && request.resource.data.referredUsers.size() == resource.data.referredUsers.size() + 1
+                    && request.resource.data.referredUsers.hasAll(resource.data.referredUsers)
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['successfulReferrals', 'monthlyPoints', 'totalPointsAwarded', 'referredUsers', 'updatedAt']);
     }
 
     // ── Public profiles ──
-    // Users primarily write their own profile via syncPublicProfile().
-    // applyReferralSignup also writes to the referred user's profile (cross-user).
-    // Because of this legitimate cross-user referral operation, we allow any
-    // authenticated user to write. The application layer validates all data.
     match /public_profiles/{userId} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null;
+      allow get, list: if signedIn();
       allow delete: if false;
+
+      allow create, update: if isSelf(userId) && profileShape(request.resource.data);
+
+      // Cross-user write may only touch the referral points, and only upwards.
+      allow create: if signedIn()
+                    && request.auth.uid != userId
+                    && request.resource.data.monthlyReferralPoints is int
+                    && request.resource.data.monthlyReferralPoints >= 0
+                    && request.resource.data.keys().hasOnly(['monthlyReferralPoints', 'updatedAt']);
+
+      allow update: if signedIn()
+                    && isUpdate()
+                    && request.auth.uid != userId
+                    && request.resource.data.monthlyReferralPoints is int
+                    && request.resource.data.monthlyReferralPoints >= resource.data.monthlyReferralPoints
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['monthlyReferralPoints', 'updatedAt']);
     }
 
-    // ── Notification preferences + items subcollection ──
-    // preferences doc ID = userId
-    // items: /notifications/{userId}/items/{notificationId}
+    // ── Notification preferences + items ──
     match /notifications/{userId} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+      allow read, write: if isSelf(userId);
 
       match /items/{notificationId} {
-        allow read, write: if request.auth != null
-                           && request.auth.uid == userId;
+        allow read, write: if isSelf(userId);
       }
     }
 
     // ── Frontend error logs ──
-    // Client writes error reports for debugging. No client-side reads.
-    // Backend monitoring reads for alerting.
     match /frontend_errors/{docId} {
       allow read: if false;
-      allow create: if request.auth != null;
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['userId', 'source', 'message', 'stack', 'metadata', 'createdAt'])
+                    && request.resource.data.source is string && request.resource.data.source.size() <= 200
+                    && request.resource.data.message is string && request.resource.data.message.size() <= 4000
+                    && request.resource.data.stack is string && request.resource.data.stack.size() <= 8000;
       allow update, delete: if false;
     }
   }
