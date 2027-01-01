@@ -3,6 +3,7 @@ import { z } from "zod";
 import { optionalAuth } from "../middleware/auth.mjs";
 import { validateQuery } from "../middleware/validate.mjs";
 import { Course } from "../models/Course.mjs";
+import { mergeBundledLessons } from "../services/courseLessons.mjs";
 
 const router = Router();
 
@@ -94,13 +95,14 @@ router.get("/:slug",
         });
       }
 
-      // Published but empty: say so plainly instead of serving a page that opens
-      // onto nothing.
-      const lessonCount = (course.modules || []).reduce(
-        (total, module) => total + (Array.isArray(module.lessons) ? module.lessons.length : 0),
-        0,
-      );
-      if (lessonCount === 0) {
+      // One source of truth for display: a lesson the server ships in
+      // backend/src/data/lessonScreens.mjs is served from there, with answer keys
+      // and the evidence check block stripped. Mongo stays the fallback for
+      // lessons the bundle does not define. The empty-course guard and the
+      // lessonCount both read the merged list, so a count can never disagree
+      // with what actually renders.
+      const merged = mergeBundledLessons(course);
+      if (merged.lessonCount === 0) {
         return res.status(404).json({
           success: false,
           error: "Course not available",
@@ -108,24 +110,8 @@ router.get("/:slug",
         });
       }
 
-      // Answer keys never leave the server, whatever the schema selects.
       const safeCourse = {
-        ...course,
-        modules: (course.modules || []).map((module) => ({
-          ...module,
-          lessons: (module.lessons || []).map((lesson) => {
-            const screens = lesson.screens
-              ? {
-                  ...lesson.screens,
-                  questions: (lesson.screens.questions || []).map((question) => {
-                    const { correctOptionIds, acceptedAnswers, ...rest } = question;
-                    return rest;
-                  }),
-                }
-              : lesson.screens;
-            return { ...lesson, screens };
-          }),
-        })),
+        ...merged,
         id: String(course._id),
       };
 
