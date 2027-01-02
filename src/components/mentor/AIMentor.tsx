@@ -21,7 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import Zorvix from "@/components/Zorvix";
+import AssistantChat from "@/components/mentor/AssistantChat";
 import { useAuth } from "@/context/AuthContext";
 import { useProgressSummary } from "@/context/ProgressSummaryContext";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
@@ -658,7 +658,7 @@ export default function AIMentor() {
       case "chat":
         return (
           <div className="flex-1 flex flex-col min-h-0">
-            <Zorvix fullScreen />
+            <AssistantChat />
           </div>
         );
       case "goals":
