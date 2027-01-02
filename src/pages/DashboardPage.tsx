@@ -13,12 +13,11 @@ import XPBar from "@/components/gamification/XPBar";
 import StreakCounter from "@/components/gamification/StreakCounter";
 import BadgeDisplay from "@/components/gamification/BadgeDisplay";
 import LeaderboardCard from "@/components/gamification/LeaderboardCard";
-import { Bot, ChartLine, ChevronRight, Cpu, Radar, Shield, TrendingUp, Zap, Activity, Target } from "lucide-react";
+import { Bot, Cpu, Radar, Shield, TrendingUp, Zap, Activity, Target } from "lucide-react";
 import {
   staggerContainer,
   staggerItem,
   staggerContainerFast,
-  listContainer,
   tapScale,
   cardHover,
 } from "@/lib/animations";
@@ -528,39 +527,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* ── Activity Log — Intel Feed ── */}
-          <motion.div
-            className="rounded-xl border border-slate-800/40 bg-slate-900/30 p-5"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <ChartLine className="h-3.5 w-3.5 text-cyan-400" />
-                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Recent activity</h2>
-              </div>
-              <button className="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1">
-                View all <ChevronRight className="h-3 w-3" />
-              </button>
-            </div>
-            <motion.div
-              className="space-y-2"
-              role="list"
-              aria-label="Recent activity"
-              variants={listContainer}
-              initial="hidden"
-              animate="visible"
-            >
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <span className="text-2xl">📡</span>
-                <p className="text-sm font-medium text-slate-400">No recent activity</p>
-                <p className="text-xs text-slate-500 max-w-xs">
-                  Activity from labs, missions, and tool usage will appear here once the backend is connected.
-                </p>
-              </div>
-            </motion.div>
-          </motion.div>
         </main>
       </div>
     </div>

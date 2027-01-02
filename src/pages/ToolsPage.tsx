@@ -428,8 +428,8 @@ const ToolsPage = () => {
                 }}
                 className={`tap-feedback rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                   activeFilter === filter
-                    ? "border-cyan-300/35 bg-cyan-400/12 text-cyan-100"
-                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-300/20 hover:text-slate-100"
+                    ? "border-white/25 bg-white/10 text-white"
+                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-slate-100"
                 }`}
               >
                 {filter}
