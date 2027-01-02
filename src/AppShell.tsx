@@ -85,6 +85,7 @@ const PublicProfilePage = lazyWithRetry(() => import("./pages/PublicProfilePage"
 const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
 const TermsPage = lazyWithRetry(() => import("./pages/TermsPage"));
 const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage"));
+const LabsPage = lazyWithRetry(() => import("./pages/LabsPage"));
 const DemoNmapLab = lazyWithRetry(() => import("./pages/Labs/DemoNmapLab"));
 const DemoAssessmentPage = lazyWithRetry(() => import("./pages/Labs/DemoAssessmentPage"));
 const ScanPage = lazyWithRetry(() => import("./pages/ScanPage"));
@@ -368,9 +369,8 @@ const RoadmapRedirect = () => <Navigate to="/program" replace />;
 
 // /labs advertised a practice range that does not exist: no labs are published,
 // so every panel on it described something a visitor could not do. The one real
-// tool it pointed at, the port check, has its own page, so /labs sends visitors
-// there and the navigation no longer mentions labs at all.
-const LabsRedirect = () => <Navigate to="/scan" replace />;
+// tool it pointed at, the port check, has its own page. /labs now lists the labs
+// that work and the ones being built, and nothing else.
 
 // /contact offered a support page that said, at length, that no support existed.
 // There is no working address to publish, so the page is gone and its link with
@@ -395,7 +395,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/missions", component: MissionsPage, requiresAuth: true },
   { path: "/assistant", component: AssistantPage, requiresAuth: true },
   { path: "/scan", component: ScanPage, requiresAuth: true },
-  { path: "/labs", component: LabsRedirect },
+  { path: "/labs", component: LabsPage },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
   { path: "/demo/assessment", component: DemoAssessmentPage },
   { path: "/demo/roadmap", component: RoadmapRedirect },
