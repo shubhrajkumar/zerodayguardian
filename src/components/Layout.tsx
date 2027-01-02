@@ -7,7 +7,13 @@ import AssistantCommandPalette from "@/components/AssistantCommandPalette";
 import CookieConsent from "@/components/CookieConsent";
 import { useAuth } from "@/context/AuthContext";
 
-/** Premium ZORVIX AI floating launcher — Cyber Mentor with holographic pulse */
+/**
+ * The ZORVIX launcher. It is a small round button, not a wide pill, because a
+ * launcher that covers the control you are about to press is worse than no
+ * launcher. The label appears to its left on hover or focus, moving with
+ * transform and opacity only, and the button never renders on /assistant,
+ * where the assistant already fills the page.
+ */
 function ZorvixLauncher() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -15,26 +21,24 @@ function ZorvixLauncher() {
   // The assistant page is the assistant: a launcher there covers the composer it points at.
   if (pathname === "/assistant" || pathname.startsWith("/assistant/")) return null;
   return (
-    <div className="zorvix-launcher fixed bottom-6 right-6 z-[1400]">
+    <div className="zorvix-launcher fixed bottom-5 right-4 z-[1400] sm:bottom-6 sm:right-6">
       <button
         type="button"
         onClick={() => navigate("/assistant")}
-        className="group relative inline-flex items-center gap-3 rounded-full border border-cyan-500/30 bg-gradient-to-br from-slate-900/90 to-slate-800/90 px-3 py-3 text-left shadow-lg shadow-cyan-500/10 backdrop-blur-xl transition-all duration-300 hover:border-cyan-400/60 hover:shadow-[0_0_32px_rgba(34,211,238,0.15)] hover:scale-105 active:scale-95 sm:px-4 hologram-card"
+        className="group relative inline-flex h-12 w-12 items-center justify-center rounded-full border border-cyan-500/30 bg-gradient-to-br from-slate-900/90 to-slate-800/90 shadow-lg shadow-cyan-500/10 backdrop-blur-xl transition-transform duration-200 hover:scale-105 active:scale-95 hologram-card"
         aria-label="Open ZORVIX AI Cyber Mentor"
       >
         {/* Signal pulse rings */}
-        <span className="absolute -inset-1 animate-ping-slow rounded-full border border-cyan-400/20 opacity-75" />
-        <span className="absolute -inset-2 animate-ping-slower rounded-full border border-emerald-400/10 opacity-40" />
-        <span className="absolute -inset-3 rounded-full border border-purple-400/5 opacity-20 animate-signal-pulse" />
-        
-        {/* Holographic icon */}
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full border border-cyan-400/30 bg-gradient-to-br from-cyan-500/15 to-emerald-500/10 text-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.1)] transition-all duration-300 group-hover:shadow-[0_0_24px_rgba(34,211,238,0.2)]">
-          <Swords className="h-5 w-5" />
+        <span className="pointer-events-none absolute -inset-1 animate-ping-slow rounded-full border border-cyan-400/20 opacity-75" />
+        <span className="pointer-events-none absolute -inset-2 animate-ping-slower rounded-full border border-emerald-400/10 opacity-40" />
+
+        <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-cyan-400/30 bg-gradient-to-br from-cyan-500/15 to-emerald-500/10 text-cyan-400">
+          <Swords className="h-4 w-4" />
         </span>
-        
-        <span className="hidden min-w-0 sm:block">
-          <strong className="block text-sm font-semibold tracking-tight text-slate-100">ZORVIX AI</strong>
-          <span className="block text-xs text-cyan-400/70">{isAuthenticated ? "Open the assistant" : "Sign in to chat"}</span>
+
+        <span className="pointer-events-none absolute right-full mr-3 hidden translate-x-2 whitespace-nowrap rounded-lg border border-cyan-500/25 bg-slate-900/95 px-3 py-1.5 text-xs text-slate-200 opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:block">
+          <strong className="font-semibold">ZORVIX AI</strong>
+          <span className="ml-2 text-cyan-300/80">{isAuthenticated ? "Open the assistant" : "Sign in to chat"}</span>
         </span>
       </button>
     </div>
@@ -56,7 +60,10 @@ const shouldRenderAmbientVisuals = () => {
 };
 
 const Layout = ({ children }: LayoutProps) => {
+  const { pathname } = useLocation();
   const [showAmbientVisuals, setShowAmbientVisuals] = useState(false);
+  // The assistant page is the assistant: the launcher has nothing to open there.
+  const showLauncher = !pathname.startsWith("/assistant");
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -99,7 +106,12 @@ const Layout = ({ children }: LayoutProps) => {
 
       <Navbar />
 
-      <main id="main-content" className="relative z-10 min-w-0 flex-1 pt-16" role="main" tabIndex={-1}>
+      <main
+        id="main-content"
+        className={`relative z-10 min-w-0 flex-1 pt-16 ${showLauncher ? "pb-20" : ""}`}
+        role="main"
+        tabIndex={-1}
+      >
         {children}
       </main>
 
@@ -111,7 +123,7 @@ const Layout = ({ children }: LayoutProps) => {
       <CookieConsent />
 
       <AssistantCommandPalette />
-      <ZorvixLauncher />
+      {showLauncher ? <ZorvixLauncher /> : null}
     </div>
   );
 };

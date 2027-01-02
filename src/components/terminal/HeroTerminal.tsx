@@ -97,6 +97,7 @@ const HeroTerminal = ({ lines, durationMs, label, meta }: HeroTerminalProps) => 
    */
   const cleanLine = (line: string) =>
     line
+      .replace(/^\s*```.*$/, "")
       .replace(/^#{1,6}\s*/, "")
       .replace(/^\s*[-*+]\s+/, "\u00b7 ")
       .replace(/\*\*(.+?)\*\*/g, "$1")
