@@ -2,16 +2,23 @@ import { sanitizeText } from "../utils/security.mjs";
 
 // sanitizeText collapses every run of whitespace into one space and cuts at
 // 4000 characters. That is right for names, subjects and search terms, and
-// wrong for the one route whose input is a document: the email header tool
-// reads a pasted header block, where line breaks and tabs are the structure.
-// Those paths keep their body untouched; they do no database writes, no HTML
-// and no shell work, they only parse text and compare fields, and the client
+// wrong for the routes whose input is a document:
+//  - the email header tool reads a pasted header block, where line breaks and
+//    tabs are the structure;
+//  - a lesson answer or an evidence submission may be up to 20000 characters
+//    by its own schema, so flattening and cutting it before the grader sees it
+//    can lose a required point or a submitted value.
+// Those paths keep their body untouched. They do no HTML and no shell work;
+// the answer routes only compare text and store the submission, and the client
 // renders every value as text.
 const RAW_BODY_PATHS = ["/api/tools/email-headers"];
+const RAW_BODY_PATTERNS = [/^\/api\/lessons\/[^/]+\/[^/]+\/(answer|evidence)$/];
 
 const isRawBodyPath = (req) => {
   const path = String(req?.path || req?.originalUrl || "");
-  return RAW_BODY_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`));
+  const [pathname] = path.split("?");
+  if (RAW_BODY_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return true;
+  return RAW_BODY_PATTERNS.some((pattern) => pattern.test(pathname));
 };
 
 const cleanValue = (value) => {
