@@ -106,6 +106,19 @@ api.interceptors.response.use(
     // Return a silent resolved response instead of rejecting to avoid
     // 'Uncaught (in promise) CanceledError' noise in the console.
     if (axios.isCancel(error)) {
+      const cancelledConfig = error.config as typeof error.config & ExtendedRequestConfig;
+      if (cancelledConfig && !cancelledConfig._dedupRetry) {
+        // A second caller for the same URL is cancelled so it cannot duplicate the
+        // request. Answering it with an empty body is what made pages render "no data"
+        // while the data was on its way: /tools printed "No tools available" with
+        // thirteen tools in the catalogue. Run it for real once the first call settles.
+        cancelledConfig._dedupRetry = true;
+        const key = getRequestKey(cancelledConfig);
+        for (let attempt = 0; attempt < 20 && pendingRequests.has(key); attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return api.request(cancelledConfig);
+      }
       return Promise.resolve({
         data: {},
         status: 0,
