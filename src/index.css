@@ -1672,3 +1672,34 @@ a.zdg-feature:focus-visible .zdg-feature__path {
     transition: none;
   }
 }
+
+/* The hero terminal's prompt row. Same surface, same font, no new colours. */
+.zdg-term__prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border);
+  transition: border-color var(--ds-dur-1) var(--ds-ease);
+}
+.zdg-term__prompt:focus-within {
+  border-top-color: rgb(45 212 167 / 0.55);
+}
+.zdg-term__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--ds-ink);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.zdg-term__input::placeholder {
+  color: var(--ds-ink-2);
+  opacity: 0.85;
+}
+.zdg-term__input:disabled {
+  cursor: progress;
+}

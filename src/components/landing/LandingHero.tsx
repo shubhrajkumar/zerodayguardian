@@ -1,7 +1,7 @@
 import { ArrowRight, Terminal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
-import TerminalPanel from "@/components/terminal/TerminalPanel";
+import HeroTerminal from "@/components/terminal/HeroTerminal";
 
 /**
  * First screen: one message, two actions, one piece of real proof.
@@ -50,17 +50,14 @@ const LandingHero = () => {
           </div>
         </div>
 
-        <figure className="ds-card overflow-hidden" data-motion="tilt glow">
-          <div className="flex items-center justify-between gap-3 border-b border-[color:var(--ds-border)] px-4 py-3">
-            <span className="ds-label ds-ink-2">Port check, real output</span>
-            <span className="ds-label ds-ink-2">2 Jan 2027</span>
-          </div>
-          <TerminalPanel
-            durationMs={9810}
-            className="rounded-none border-0"
+        <figure>
+          <HeroTerminal
             lines={PROOF_LINES}
+            durationMs={9810}
+            label="Port check, real output"
+            meta="2 Jan 2027"
           />
-          <figcaption className="border-t border-[color:var(--ds-border)] px-4 py-3">
+          <figcaption className="mt-3 px-1">
             <Link to="/labs/demo-nmap" className="ds-btn ds-btn-quiet px-0">
               Check a host you own
             </Link>
