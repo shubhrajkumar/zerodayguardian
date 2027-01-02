@@ -101,11 +101,15 @@ const DEFAULT_SKILLS: SkillArea[] = [
   { id: "crypto", name: "Cryptography", icon: "🔐", level: 0, missionsCompleted: 0, totalMissions: 2, color: "from-violet-500 to-purple-500" },
 ];
 
+// Each of these is something a learner can actually do on the site today: read the
+// written days, finish a course's checked questions, keep a streak. No invented
+// mission counts, no lab exercises (there are none), and nothing that sounds like a
+// certification, because the site issues none.
 const GOAL_SUGGESTIONS: Goal[] = [
-  { id: "goal-beginner", title: "Complete Phase 1", description: "Finish all 20 Reconnaissance & Foundations missions", progress: 0, targetDate: "30 days", type: "short" },
-  { id: "goal-intermediate", title: "Web Security Specialist", description: "Complete all web security missions (21-30)", progress: 0, targetDate: "45 days", type: "medium" },
-  { id: "goal-advanced", title: "Full Stack Operator", description: "Complete all 60 missions and earn Elite Guardian rank", progress: 0, targetDate: "90 days", type: "long" },
-  { id: "goal-cert", title: "Certification Ready", description: "Build a portfolio of 20+ completed lab exercises", progress: 0, targetDate: "60 days", type: "medium" },
+  { id: "goal-start", title: "Start the program", description: "Open Day 1 and Day 2 and finish their tasks", progress: 0, targetDate: "This week", type: "short" },
+  { id: "goal-course", title: "Finish a course", description: "Answer every checked question in one course", progress: 0, targetDate: "Two weeks", type: "medium" },
+  { id: "goal-read", title: "Read all four courses", description: "Computing, Linux, Networking and Security, end to end", progress: 0, targetDate: "A month", type: "medium" },
+  { id: "goal-habit", title: "Build the habit", description: "Come back seven days in a row", progress: 0, targetDate: "Seven days", type: "long" },
 ];
 
 /**
