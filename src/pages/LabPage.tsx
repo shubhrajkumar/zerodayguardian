@@ -292,7 +292,7 @@ const LabPage = () => {
         const normalized = safeArray((labPayload as Record<string, unknown>).labs).map((lab) => normalizeSandboxLab(lab as Record<string, unknown>));
         setLabs(normalized);
         if (!normalized.length) {
-          setLabLoadError("Live labs are temporarily unavailable right now. Please retry in a moment.");
+          setLabLoadError("The labs list could not be loaded just now.");
           return;
         }
         const nextActive = normalized.find((lab) => lab.id === activeLabId)?.id || normalized[0]?.id || "";
@@ -528,7 +528,7 @@ const LabPage = () => {
         {labLoadError ? <div className="rounded-2xl border border-amber-300/15 bg-[var(--theme-surface)] px-4 py-4 text-sm text-slate-200"><span className="block">{labLoadError}</span><button type="button" className="mt-2 text-xs text-blue-100 underline transition hover:text-blue-50" onClick={() => window.location.reload()}>Retry</button></div> : null}
 
         {!labs.length ? (
-          <LockedModule label="Combat Labs" variant="deploying" message="Sector Locked: Interactive cyber labs are being deployed to the range. Live sandbox content is under construction. Standby, Operator." />
+          <LockedModule label="Combat Labs" variant="deploying" message="The practice labs are not open yet. They open when the range is ready, and each one names the skill it practises and what a correct result looks like. Until then the port check on the home page runs for real." />
         ) : activeLab ? (
           <section data-reveal className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
             <div className="space-y-4">

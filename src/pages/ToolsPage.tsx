@@ -131,9 +131,9 @@ const ToolsPage = () => {
     return suggestions.slice(0, 3);
   }, [activeFilter, recentTools, searchTerm]);
   const dynamicHeadlines = [
-    "The fastest path to signal usually starts with one sharp filter.",
-    "Hidden tool value shows up when the next workspace feels obvious.",
-    "Verified operations convert better when live work and training stay clearly separated.",
+    "Every tool here runs against live data.",
+    "Pick a tool, run it, read what comes back.",
+    "Practice labs are separate and say so.",
   ];
   const operatorOverride = hiddenChallenges.find((challenge) => challenge.id === "operator-override") || null;
 
@@ -220,7 +220,7 @@ const ToolsPage = () => {
               <div className="space-y-5">
                 <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/15 bg-cyan-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan-100/85">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Verified Security Tools Hub
+                  Tools
                 </div>
                 <div className="space-y-4">
                   <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
@@ -265,12 +265,13 @@ const ToolsPage = () => {
                 <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                   <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">Visible Tools</p>
                   <p className="mt-3 text-4xl font-semibold text-slate-50">{activeCount}</p>
-                  <p className="mt-2 text-sm text-slate-300/85">Filtered command set currently visible in the dashboard.</p>
+                  <p className="mt-2 text-sm text-slate-300/85">Tools matching the current filter and search.</p>
+                  <p className="mt-2 text-sm text-slate-400">Five more open as your account progresses: three research tools and two advanced labs.</p>
                 </div>
                 <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">Workspace Mode</p>
-                  <p className="mt-3 text-2xl font-semibold text-slate-50">Trusted + Separated</p>
-                  <p className="mt-2 text-sm text-slate-300/85">Live verified workflows and guided range exercises are clearly labeled and routed separately.</p>
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">How this page is organised</p>
+                  <p className="mt-3 text-2xl font-semibold text-slate-50">Live tools, separate labs</p>
+                  <p className="mt-2 text-sm text-slate-300/85">Tools here run against live data. Practice labs are labelled and kept apart.</p>
                 </div>
                 {categoryMetrics.map((metric) => {
                   const Icon = getToolIcon(

@@ -290,7 +290,7 @@ const ResourcesPage = () => {
           eyebrow="Practical Resources"
           title={
             <>
-              Live references for <span className="brand-gradient-text-animated">actual workflow decisions</span>
+              References for <span className="brand-gradient-text-animated">the work you are doing</span>
             </>
           }
           description={isAuthenticated ? "Your resource layer derives from the live backend catalog: active learning paths, synced courses, and program missions that push you back into practice quickly." : "Public references for the work you are actually doing, plus the account layer that syncs your courses, paths and missions once you sign in."}
@@ -308,7 +308,7 @@ const ResourcesPage = () => {
             <div className="space-y-3 text-sm text-slate-200">
               <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/85">Resource standard</p>
               <p>Every entry should answer what it is for, why it matters, and where to practice the skill next.</p>
-              <p className="text-cyan-100/85">The goal is faster operator judgment, not a long bookmark list.</p>
+              <p className="text-cyan-100/85">Pick the one you need and skip the rest.</p>
             </div>
           }
         />
@@ -453,7 +453,7 @@ const ResourcesPage = () => {
 
           <GlassCard className="rounded-[28px] p-6">
             <p className="text-[11px] uppercase tracking-[0.22em] text-cyan-100/85">How to use this library</p>
-            <h2 className="mt-2 text-2xl font-black text-[var(--theme-text)]">A tighter operator loop</h2>
+            <h2 className="mt-2 text-2xl font-black text-[var(--theme-text)]">How to use this library</h2>
 
             <div className="mt-5 grid gap-4">
               <div className="rounded-2xl border border-cyan-300/16 bg-black/25 p-4">
