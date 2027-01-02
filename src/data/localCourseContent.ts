@@ -211,7 +211,7 @@ export const localCourseContent: Record<string, LocalCourse> = {
                   "avoid": "For each input, ask which check sits in front of it, not just who signed in."
                 }
               ],
-              "nextStep": "Next lesson: Bits, bytes and why size matters. You will read a file size and decide whether it is plausible for what the file claims to be.\n\nBefore you move on, finish the five lines above and submit them."
+              "nextStep": "Next lesson: Bits, bytes and why size matters. You will read a file size and decide whether it is plausible for what the file claims to be.\n\nBefore you move on, finish the five lines from the independent task and submit them."
             },
                         "body": "Every computer, from a phone to a server, does four things in a loop. It takes **input** from the outside world, **processes** that input with a set of instructions, produces **output**, and **stores** what it needs to keep. A calculator is the cleanest example: you press keys (input), the chip adds (process), the screen shows a number (output), and the memory key keeps a value for later (store).\n\nSecurity work is mostly about the gap between what a system is supposed to do and what it actually does. To find that gap you have to know which of the four jobs is happening where. When a login form is attacked, the input is the username and password, the process is the comparison against stored data, the output is a session, and the store is the database that holds the account. Attackers aim at the input, the process, or the store, and defenders have to cover all three.\n\nA file server does the same four jobs at scale: the input is a request from another machine, the process is a lookup and a permission check, the output is the file, and the store is the disk array behind it. Security work adds a fifth question at each step: who decided that this input was allowed to reach this process? Most real incidents turn out to be a missing check at exactly that point rather than a clever trick. The attacker does not usually break the lock. They find the door nobody remembered to fit one to.",
             "practice": "open any app on your computer and write one sentence for each of the four jobs it performs.",
@@ -327,7 +327,7 @@ export const localCourseContent: Record<string, LocalCourse> = {
                   "avoid": "Use size as a signal, not a verdict: pair it with the file's first bytes and where it came from."
                 }
               ],
-              "nextStep": "Next lesson: Files, folders and paths. You will read a path out loud and know where it points before you act on it.\n\nBefore you move on, finish the four lines above and submit them."
+              "nextStep": "Next lesson: Files, folders and paths. You will read a path out loud and know where it points before you act on it.\n\nBefore you move on, finish the four lines from the independent task and submit them."
             },
                         "body": "A computer stores everything as bits. A bit is a single yes or no, 1 or 0. Eight bits make a byte, and one byte can hold 256 different values. Text, images, passwords and programs are all patterns of bytes; the difference is only in how they are read.\n\nSizes stack in steps of roughly a thousand: a kilobyte, a megabyte, a gigabyte, a terabyte. The word \"roughly\" matters. Operating systems traditionally count 1024 bytes to a kilobyte, while drive manufacturers count 1000, which is why a \"1 TB\" drive shows as about 931 GB in your file manager. Nobody is cheating you; two definitions are in use.\n\nWhy a beginner should care: size is how you notice something is wrong. A 4 KB text file that should be a holiday photo is suspicious. A 900 MB \"invoice\" attachment is suspicious. A log file growing by a gigabyte overnight is a signal.\n\nText is a mapping, not magic. The letter A is the number 65 in ASCII and in UTF-8, which is why a file opened with the wrong encoding shows question marks or stray characters instead of words. Two related words are worth knowing. A hexadecimal view shows the same bytes as pairs of digits, which is how analysts read file headers. And the first few bytes of a file, sometimes called its magic bytes, identify what the file really is regardless of its name, which is why a suspicious attachment can be identified without opening it. Compression is why a 3 MB photo can arrive as 800 KB: the same information, stored more cleverly, with no loss for a human eye and total loss for an investigator who needed the original.",
             "practice": "open your file manager, find your largest three files, and note their sizes. Then find one file smaller than 5 KB and open it in a text editor.",
@@ -349,7 +349,106 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "order": 3,
             "objective": "read a path out loud and know where it points before you act on it.",
             "body": "A path is an address. On Windows it looks like `C:\\Users\\Asha\\Documents\\notes.txt`. On Linux and macOS it looks like `/home/asha/notes.txt`. The pieces are folders separated by a slash, ending in a file name, and the last part is the name you actually use.\n\nTwo kinds of path matter. An **absolute** path starts at the root of the drive and always points to the same place. A **relative** path starts from wherever you currently are, which is why the same short name can mean two different files in two different folders. `..` means one folder up, `.` means here, and `~` means your home folder on Linux and macOS.\n\nThis is a safety lesson, not a trivia lesson. Almost every \"I deleted the wrong thing\" story starts with a path the person did not read. Before you run a command that changes files, say the path out loud and check the last two folders.\n\nTwo things mislead beginners. The extension is a label the operating system uses to choose a program, not proof of what is inside: renaming a picture to .txt does not make it text, and renaming a program does not make it safe. And on Windows a large part of what an application keeps lives in a hidden AppData folder inside your user profile, which is why copying the program folder does not copy your settings, and why clearing the wrong folder breaks an application without deleting the program itself. A shortcut is not the file either. It points at one, and deleting the shortcut leaves the target untouched, which is the opposite of what people expect when they tidy a desktop.",
-            "practice": "open a terminal, run `pwd` to see where you are, then `cd ..` and run `pwd` again. Notice that you moved without naming a destination.",
+            "practice": "open a terminal, run `pwd` to see where you are, then `cd ..` and run `pwd` again. Notice that you moved without naming a destination.",              "screens": {
+                "objective": "Read a path out loud and know where it points before you act on it.",
+                "tryIt": "Open a terminal.\n\nWindows PowerShell:\npwd\ncd ..\npwd\n\nLinux or macOS:\npwd\ncd ..\npwd\n\nWatch the path change without you naming a destination. Then write three lines: the path you started in, the path after cd .., and the last folder of each. Do not read further until the three lines are written.",
+                "explanation": "A path is an address. `C:\\Users\\Asha\\Documents\\notes.txt` on Windows and `/home/asha/notes.txt` on Linux name the same idea: folders separated by a slash, ending in a file name. The last part is the name you use.\n\nAn absolute path starts at the root and always points to the same place. A relative path starts wherever you are now, which is why the same short name can mean two different files in two different folders. `..` means one folder up, `.` means here, and `~` means your home folder on Linux and macOS.\n\nThis is a safety lesson. Almost every story about deleting the wrong thing starts with a path nobody read. Before you run a command that changes files, say the path out loud and check the last two folders.\n\nTwo things mislead beginners. An extension is a label the system uses to choose a program, not proof of what is inside: renaming a picture to .txt does not make it text. And a shortcut is not the file. It points at one, so deleting the shortcut leaves the target untouched.",
+                "questions": [
+                  {
+                    "id": "path-1",
+                    "prompt": "You are in /home/asha/projects. You run: cd ../notes. Where are you now?",
+                    "type": "single_choice",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "/home/asha/notes"
+                      },
+                      {
+                        "id": "b",
+                        "text": "/home/asha/projects/notes"
+                      },
+                      {
+                        "id": "c",
+                        "text": "/home/notes"
+                      },
+                      {
+                        "id": "d",
+                        "text": "/notes"
+                      }
+                    ],
+                    "explanation": ".. moves up one folder, from projects to asha, and notes is entered from there.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "path-2",
+                    "prompt": "A file called invoice.pdf begins with the two bytes 4D 5A. What is it?",
+                    "type": "single_choice",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "A Windows program with a misleading name"
+                      },
+                      {
+                        "id": "b",
+                        "text": "A PDF document"
+                      },
+                      {
+                        "id": "c",
+                        "text": "A shortcut to a PDF"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A damaged PDF"
+                      }
+                    ],
+                    "explanation": "4D 5A spells MZ, the first bytes of a Windows executable. The name says PDF; the bytes say program.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "path-3",
+                    "prompt": "Type the two characters that mean one folder up.",
+                    "type": "short_answer",
+                    "explanation": "Two dots, no space. One dot means the folder you are in.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "path-4",
+                    "prompt": "In your own words: why is reading a path before you act a safety habit rather than tidiness? A complete answer says what a relative path depends on, and what a file's name does not prove.",
+                    "type": "long_answer",
+                    "explanation": "A relative path is resolved against the folder you are standing in, so the same short path can mean two different files. A name and its extension only decide which program opens the file; they prove nothing about what is inside.",
+                    "label": "checked_by_site"
+                  }
+                ],
+                "independentTask": "Make a folder called zdg-paths on your desktop, and inside it one file called notes.txt whose exact content is:\n\nmy first safe path\n\nWrite it with a command so the bytes are exact.\n\nWindows PowerShell:\n[IO.File]::WriteAllText(\"$HOME\\Desktop\\zdg-paths\\notes.txt\",\"my first safe path\")\n\nLinux or macOS:\nmkdir -p ~/Desktop/zdg-paths && printf 'my first safe path' > ~/Desktop/zdg-paths/notes.txt\n\nThen move into that folder and print the hash of the file.\n\nWindows:\nGet-FileHash notes.txt -Algorithm SHA256\n\nLinux or macOS:\nsha256sum notes.txt\n\nSubmit the hash your terminal printed.",
+                "evidence": {
+                  "required": true,
+                  "kind": "computed_value",
+                  "rubric": "The hash your terminal printed for notes.txt, copied whole. The server recomputes the SHA-256 of the same text, so a match proves the file exists with exactly that content. The path itself is not machine-checked; the hash is.",
+                  "label": "checked_by_site"
+                },
+                "mistakes": [
+                  {
+                    "mistake": "Deleting from the wrong folder because a relative path was read as an absolute one.",
+                    "why": "A relative path is resolved against where you are standing, not against the folder you were thinking about.",
+                    "consequence": "The wrong folder is emptied, and the file you meant to remove is still there.",
+                    "avoid": "Run pwd first, then read the last two folders of the path out loud before pressing enter."
+                  },
+                  {
+                    "mistake": "Trusting the extension to say what a file is.",
+                    "why": "The extension only tells the system which program to open the file with.",
+                    "consequence": "A program renamed to .txt gets opened in a text editor, and a picture renamed to .exe gets trusted.",
+                    "avoid": "Look at the first bytes of anything unexpected, and treat a name that disagrees with the size as a reason to look closer."
+                  },
+                  {
+                    "mistake": "Treating a shortcut as the file.",
+                    "why": "A shortcut is a pointer; the real file sits somewhere else.",
+                    "consequence": "Deleting the shortcut leaves the file, and copying the shortcut to another machine copies a broken pointer.",
+                    "avoid": "Check where a shortcut points before you move, copy or delete it."
+                  }
+                ],
+                "nextStep": "Next lesson: Text is a mapping: hex and base64. You will read the same bytes three ways, and stop calling an encoding encryption.\n\nBefore you move on, submit the SHA-256 of the file from the independent task."
+              },
+
             "knowledgeCheck": {
               "question": "on Linux, what does `cd ~/projects` do?",
               "options": [],
@@ -464,7 +563,7 @@ export const localCourseContent: Record<string, LocalCourse> = {
                   "avoid": "Check the notation before doing arithmetic, and remember one byte is always two hex digits."
                 }
               ],
-              "nextStep": "Next: module 2 starts with what an operating system is responsible for, and why the split between kernel and user space makes a computer safer.\n\nBefore you move on, submit the base64 value above."
+              "nextStep": "Next: module 2 starts with what an operating system is responsible for, and why the split between kernel and user space makes a computer safer.\n\nBefore you move on, submit the base64 value from the independent task."
             },
             "estimatedMinutes": 15,
             "contentVersion": "1.0"
@@ -490,7 +589,106 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "order": 1,
             "objective": "explain the job of an operating system in one paragraph, without jargon.",
             "body": "An operating system sits between the hardware and the programs you run. It does four jobs: it decides which program gets the processor and for how long, it hands out memory, it manages files on storage, and it controls access to devices and to other users' data. Windows, Linux, macOS, Android and iOS are all doing the same four jobs.\n\nThe important split is between **kernel space** and **user space**. The kernel is the part with real power: it can touch memory, hardware and every file. Ordinary programs run in user space, where they cannot touch anything the operating system has not handed them. A program that needs something privileged has to ask the kernel through a controlled doorway, and that doorway is where a huge amount of security history lives.\n\nTwo parts of that job deserve a name. The scheduler decides which program runs next, which is why one runaway program can make the whole machine feel slow: it is not stealing your files, it is taking the processor's turns. Drivers are the small pieces of code that talk to hardware, and they run with enough privilege that a badly written or malicious one can crash the machine or compromise it. That is why drivers are a regular target, and why a driver from an unknown source deserves the same suspicion as a program. The operating system also decides what starts automatically at boot and which accounts may log in when. Both are settings an attacker wants to change and a defender should know how to read.",
-            "practice": "open your system settings and find the OS version and build number. Write it down; you will need it whenever you install a tool.",
+            "practice": "open your system settings and find the OS version and build number. Write it down; you will need it whenever you install a tool.",              "screens": {
+                "objective": "Name the three jobs the operating system does for every program, and say why the kernel and user space split makes a machine safer.",
+                "tryIt": "Open your task manager.\n\nWindows: Ctrl+Shift+Esc\nmacOS: Activity Monitor\nLinux: System Monitor\n\nCount the processes running, then find one process you do not recognise. Write two lines: the count, and the name of the one you did not recognise. Do not close anything yet.",
+                "explanation": "An operating system does three jobs that every program depends on. It shares the processor between programs so one cannot freeze the rest. It gives each program its own memory and keeps programs out of each other's. And it decides who may open which file, use which device, and change which setting.\n\nIt does this in two layers. The kernel runs with full access to the hardware: it schedules the processor, manages memory, and talks to disks and network cards. Ordinary programs run in user space, with no direct access to hardware. To do anything privileged they must ask the kernel through a system call, and the kernel can refuse.\n\nThat boundary is the safety. A browser showing a malicious page is still a user-space program: it can crash, but it cannot reformat the disk unless you hand it permission. The prompt asking for an administrator password is that boundary becoming visible.\n\nTwo words follow. A driver is privileged code that runs with the kernel, so a bad one can do anything the kernel can. And running as administrator means you removed the boundary for that program.",
+                "questions": [
+                  {
+                    "id": "os-1",
+                    "prompt": "A program tries to write to a file that belongs to another user. What decides whether the write happens?",
+                    "type": "single_choice",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "The kernel, which checks the request and can refuse it"
+                      },
+                      {
+                        "id": "b",
+                        "text": "The program, which checks itself"
+                      },
+                      {
+                        "id": "c",
+                        "text": "The file, which locks itself"
+                      },
+                      {
+                        "id": "d",
+                        "text": "The disk, which refuses writes by size"
+                      }
+                    ],
+                    "explanation": "Every privileged request goes through the kernel, which holds the permission rules.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "os-2",
+                    "prompt": "Which of these runs with direct access to the hardware?",
+                    "type": "single_choice",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "The kernel"
+                      },
+                      {
+                        "id": "b",
+                        "text": "A browser tab"
+                      },
+                      {
+                        "id": "c",
+                        "text": "A spreadsheet"
+                      },
+                      {
+                        "id": "d",
+                        "text": "A text editor"
+                      }
+                    ],
+                    "explanation": "The others are user-space programs. They reach hardware only by asking the kernel.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "os-3",
+                    "prompt": "Type one word for the layer that runs with full access to the hardware.",
+                    "type": "short_answer",
+                    "explanation": "The kernel is the privileged layer; everything else runs in user space.",
+                    "label": "checked_by_site"
+                  },
+                  {
+                    "id": "os-4",
+                    "prompt": "In your own words: why does the split between kernel space and user space make a computer safer? A complete answer says what a user-space program cannot do directly, and what has to happen before it can do anything privileged.",
+                    "type": "long_answer",
+                    "explanation": "A user-space program has no direct access to hardware or to another program's memory. To do anything privileged it must ask the kernel through a system call, and the kernel can refuse, so a bug or a bad intention is contained.",
+                    "label": "checked_by_site"
+                  }
+                ],
+                "independentTask": "Open your task manager and find the process list.\n\nWrite four lines:\n1. the number of processes running,\n2. the name of one process you did not recognise,\n3. one sentence naming which of the three jobs that process most likely depends on: sharing the processor, giving memory, or controlling access,\n4. one sentence on what would happen to the rest of the machine if that process were allowed to write anywhere in memory.",
+                "evidence": {
+                  "required": true,
+                  "kind": "written_response",
+                  "rubric": "Four lines. The count is a number you read, not a guess. The process name is one that was actually on your machine. Lines three and four name one of the three jobs and one concrete consequence. A line that could be written without opening the task manager does not count.",
+                  "label": "your_own_word"
+                },
+                "mistakes": [
+                  {
+                    "mistake": "Calling the desktop the operating system.",
+                    "why": "The desktop is a program the operating system starts, not the operating system itself.",
+                    "consequence": "People blame the machine for a frozen app the operating system is only scheduling.",
+                    "avoid": "Open the task manager and see which process is using the processor or memory before blaming the machine."
+                  },
+                  {
+                    "mistake": "Treating a driver like an ordinary app.",
+                    "why": "Drivers run with the kernel's privilege, so a bad one can do anything the kernel can.",
+                    "consequence": "A driver from an unknown source can compromise the machine even if you never open it.",
+                    "avoid": "Install drivers only from the manufacturer, and treat a driver download from anywhere else as code you have not vetted."
+                  },
+                  {
+                    "mistake": "Running everything as administrator to stop the prompts.",
+                    "why": "The prompt is the boundary becoming visible. Turning it off removes the check for every program you run.",
+                    "consequence": "One bad program now has the same reach as the kernel.",
+                    "avoid": "Leave the prompts on, and approve one action at a time rather than the whole session."
+                  }
+                ],
+                "nextStep": "Next lesson: Processes, memory and the idea of running. You will read a process list and say which program is actually running.\n\nBefore you move on, submit the four lines from the independent task."
+              },
+
             "knowledgeCheck": {
               "question": "why does the split between kernel space and user space make a computer safer?",
               "options": [],
