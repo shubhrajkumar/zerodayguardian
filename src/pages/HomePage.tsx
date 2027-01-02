@@ -77,6 +77,7 @@ const HomeBackground = () => (
   <div className="zdg-bg" aria-hidden="true">
     <div className="zdg-bg__grid" />
     <div className="zdg-bg__scan" />
+    <div className="zdg-bg__tint" />
   </div>
 );
 

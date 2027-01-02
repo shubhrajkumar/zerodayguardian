@@ -1703,3 +1703,72 @@ a.zdg-feature:focus-visible .zdg-feature__path {
 .zdg-term__input:disabled {
   cursor: progress;
 }
+
+/* ==========================================================================
+   Hero depth layer, 2 Jan 2027
+   The colour he asked for lives here, not in the type: a cyan and violet wash
+   behind the hero, a tint over the grid, and the promise line as the second
+   voice under the wordmark. Text stays ink on dark. Nothing animates on its
+   own and all of it is static under reduced motion.
+   ========================================================================== */
+.zdg-hero-glow {
+  position: absolute;
+  inset: -10% -5% auto -5%;
+  height: 78vh;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 62% at 18% 28%, rgb(34 211 238 / 0.12), transparent 72%),
+    radial-gradient(52% 56% at 88% 8%, rgb(167 139 250 / 0.14), transparent 74%),
+    radial-gradient(40% 40% at 62% 62%, rgb(45 212 167 / 0.07), transparent 76%);
+}
+.zdg-home .zdg-promise {
+  font-size: 20px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.zdg-bg__tint {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgb(34 211 238 / 0.10) 0%, transparent 42%),
+    linear-gradient(295deg, rgb(167 139 250 / 0.10) 0%, transparent 46%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .zdg-hero-glow { opacity: 0.85; }
+}
+
+/* The terminal's own status row: account, a live dot, the real clock. It is
+   part of the surface, not a header bolted on, so it uses the same type. */
+.zdg-term__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ds-ink-2);
+}
+.zdg-term__account {
+  color: var(--ds-ink);
+  text-transform: none;
+}
+.zdg-term__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ds-accent);
+  box-shadow: 0 0 8px rgb(45 212 167 / 0.55);
+  animation: zdg-dot-pulse 3s var(--ds-ease) infinite;
+}
+@keyframes zdg-dot-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.zdg-term__greeting {
+  color: var(--ds-ink-2);
+  opacity: 0.75;
+  margin-bottom: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zdg-term__dot { animation: none; }
+}
