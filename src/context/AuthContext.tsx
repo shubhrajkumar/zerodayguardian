@@ -170,23 +170,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (cancelled) return;
 
-      if (!firebaseAuth) {
-        // No Firebase — verify the backend cookie session directly
-        if (!initAuthRef.current) {
-          initAuthRef.current = true;
-          refreshAuth().catch(() => { /* silent fail */ });
-        }
-        return;
+      // The backend cookie is the source of truth, so probe it immediately on
+      // every load, with or without Firebase. Gating this probe on Firebase's
+      // onAuthStateChanged left protected pages spinning for ever whenever that
+      // listener was slow or blocked (an extension, a slow network, a failed
+      // SDK load): the app sat in "loading" and ProtectedRoute could never
+      // decide between the page and the sign-in redirect. The probe has its own
+      // 8-second timeout and always settles, so the guard is deterministic.
+      if (!initAuthRef.current) {
+        initAuthRef.current = true;
+        refreshAuth().catch(() => { /* silent fail */ });
       }
+
+      if (!firebaseAuth) return;
 
       // Dynamic import of firebase/auth — keeps Firebase out of the main bundle
       const { onAuthStateChanged } = await import("firebase/auth");
 
+      // Firebase reflects Google sign-in/sign-out; the probe above has already
+      // decided what the visitor sees, and this only refreshes it afterwards.
       unsub = onAuthStateChanged(firebaseAuth, () => {
-        if (initAuthRef.current) return;
-        initAuthRef.current = true;
-        // Firebase reflects Google sign-in/sign-out, but the session truth is
-        // the backend cookie — re-probe via /api/auth/status
         refreshAuth().catch(() => { /* silent fail */ });
       });
     })();
