@@ -39,6 +39,8 @@ import progressRoutes from "./routes/progressRoutes.mjs";
 import coursesRoutes from "./routes/coursesRoutes.js";
 import lessonAssessmentRoutes from "./routes/lessonAssessmentRoutes.js";
 import lessonProgressRoutes from "./routes/lessonProgressRoutes.js";
+import lessonReviewRoutes from "./routes/lessonReviewRoutes.js";
+import certificateRoutes from "./routes/certificateRoutes.js";
 import { registerGrader } from "./services/lessonGrading.mjs";
 import { geminiGrader } from "./services/geminiGrader.mjs";
 
@@ -752,6 +754,16 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   // clears the browser or changes device keeps what they did, and a completion
   // certificate has something the server itself wrote to stand on.
   app.use("/api/lesson-progress", requireCsrf, intelligenceRateLimit, lessonProgressRoutes);
+
+  // The automated review is the record behind the READY label and the lesson
+  // disclosure. It is run by the service, not by a browser: the route requires
+  // LESSON_REVIEW_TOKEN and refuses when the server has none configured.
+  app.use("/api/lesson-review", lessonReviewRoutes);
+
+  // Completion certificates: issued only from checked work the server recorded, and
+  // verifiable at a public address. It is a record of work done here, not a
+  // certification or an accreditation, and the copy on every surface says so.
+  app.use("/api/certificates", requireCsrf, intelligenceRateLimit, certificateRoutes);
   app.use("/api/learning", requireCsrf, intelligenceRateLimit, learningRoutes);
   app.use("/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);

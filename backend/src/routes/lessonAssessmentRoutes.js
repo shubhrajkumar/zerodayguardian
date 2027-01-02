@@ -9,6 +9,7 @@ import { LABEL_TEXT } from "../services/lessonReadiness.mjs";
 import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
 import { gradeAnswer } from "../services/lessonGrading.mjs";
 import { checkEvidence } from "../services/evidenceCheck.mjs";
+import { ensureReviewForLesson } from "../services/automatedReview.mjs";
 
 const router = Router();
 
@@ -219,6 +220,20 @@ router.post("/:courseSlug/:lessonSlug/evidence", requireAuth, requireCsrf, async
 
 router.get("/:courseSlug/:lessonSlug/reviews", optionalAuth, async (req, res) => {
   const { courseSlug, lessonSlug } = req.params;
+
+  // The review runs on read: the first time a lesson is opened, its current content
+  // version gets an automated review recorded, and every later visit reads that same
+  // record and date. A failure here never blocks the lesson - the handler serves
+  // whatever record already exists.
+  try {
+    await ensureReviewForLesson({
+      courseSlug: String(courseSlug).toLowerCase(),
+      lessonSlug: String(lessonSlug).toLowerCase(),
+    });
+  } catch (err) {
+    /* the disclosure below already handles "no review yet" */
+  }
+
   const events = await LessonReviewEvent.find({
     courseSlug: String(courseSlug).toLowerCase(),
     lessonSlug: String(lessonSlug).toLowerCase(),
