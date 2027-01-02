@@ -120,7 +120,6 @@ await (await api.get(`/api/intelligence/news?category=${categoryToApi(selectedCa
             <span className="text-xs text-muted-foreground">
               Updated: {lastUpdated ? new Date(lastUpdated).toLocaleString() : "unknown"}
             </span>
-            <span className="text-[11px] text-[var(--theme-text-muted)]">Auto refresh: 60s</span>
             <button onClick={refreshNow} className="text-xs border border-cyan-300/30 rounded px-2 py-1 hover:bg-cyan-500/10 inline-flex items-center gap-1" disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
             </button>
