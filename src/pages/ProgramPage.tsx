@@ -3,7 +3,6 @@ import { ChevronDown, PlayCircle, Shield, Swords, Zap } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import GlassCard from "@/components/ui/GlassCard";
 import UnlockAnimation from "@/components/gamification/UnlockAnimation";
-import { apiGetJson } from "@/lib/apiClient";
 import { useAuth } from "@/context/AuthContext";
 import { safeArray } from "@/utils/safeData";
 import {
@@ -16,6 +15,7 @@ import {
   getMissionMinutes,
 } from "@/data/missionCatalog";
 import { DAY1_TASKS } from "@/pages/ProgramDay1Page";
+import { useProgressSummary } from "@/context/ProgressSummaryContext";
 import { WRITTEN_DAYS } from "@/data/programStatus";
 
 // ── Types ──
@@ -194,6 +194,7 @@ const ProgramPage = () => {
   const navigate = useNavigate();
   const { authState, isAuthenticated, user } = useAuth();
   const [overview, setOverview] = useState<DayOverviewResponse | null>(null);
+  const { summary: progressSummary } = useProgressSummary();
   const [, setSelectedDay] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -209,47 +210,41 @@ const ProgramPage = () => {
   }, []);
 
   // ── Data Loading ──
+  // The program page used to ask /api/labs/overview for sixty day items. That route
+  // answers with the labs catalogue (a total and categories) and never returned items,
+  // so every signed-in learner fell back to a static list with every day incomplete:
+  // 0/60 completed and Day 1 current on an account that had finished work. The page now
+  // derives its state from the same server summary the header and the day pages read.
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      if (authState === "loading") { setLoading(true); return; }
-      if (!isAuthenticated || !user) {
-        const preview = generateFallbackOverview();
-        setOverview({ ...preview, items: preview.items.map((item) => ({ ...item, unlocked: false })) });
-        setSelectedDay(1);
-        setError(""); setLoading(false); return;
-      }
-      try {
-        let payload: DayOverviewResponse | null = null;
-        try {
-          const expr = await apiGetJson<{ items?: unknown[]; recommended_day?: number; streak_message?: string }>('/api/labs/overview');
-          if (expr && Array.isArray(expr.items) && expr.items.length > 0) {
-            const items = expr.items.map((item: unknown) => {
-              if (!item || typeof item !== 'object') return null;
-              const r = item as Record<string, unknown>;
-              return { day: Number(r.day) || 1, title: String(r.title || ''), focus: String(r.focus || ''), difficulty: String(r.difficulty || 'beginner'), unlocked: Boolean(r.unlocked), completed: Boolean(r.completed) };
-            }).filter(Boolean) as DayOverviewItem[];
-            if (items.length > 0) payload = { items, recommended_day: Number(expr.recommended_day) || 1, streak_message: String(expr.streak_message || '') };
-          }
-        } catch { /* Express endpoint failed */ }
-        if (!payload) payload = generateFallbackOverview();
-        if (!active) return;
-        setOverview(payload);
-        setSelectedDay(payload.recommended_day || 1);
-        setError("");
-      } catch {
-        if (!active) return;
-        setOverview(generateFallbackOverview());
-        setSelectedDay(1);
-        setError("Backend unavailable. Showing default program data.");
-      } finally { if (active) setLoading(false); }
-    };
-    // Python user bridge registration is not needed by this page: the 60-day
-    // overview comes from the Express backend, and the old /pyapi/users call
-    // only produced a 404 warning on every load.
-    load().catch(() => undefined);
-    return () => { active = false; };
-  }, [authState, isAuthenticated, user]);
+    if (authState === "loading") { setLoading(true); return; }
+    if (!isAuthenticated || !user) {
+      const preview = generateFallbackOverview();
+      setOverview({ ...preview, items: preview.items.map((item) => ({ ...item, unlocked: false })) });
+      setSelectedDay(1);
+      setError(""); setLoading(false); return;
+    }
+    const completedDays = new Set<number>();
+    const day1 = progressSummary.day1 || [];
+    const day2 = progressSummary.day2 || [];
+    if (day1.length > 0 && day1.every((task) => task.completed)) completedDays.add(1);
+    if (day2.length > 0 && day2.every((task) => task.completed)) completedDays.add(2);
+    const highestCompleted = completedDays.size ? Math.max(...completedDays) : 0;
+    const base = generateFallbackOverview();
+    const items = base.items.map((item) => ({
+      ...item,
+      completed: completedDays.has(item.day),
+      unlocked: item.day === 1 || item.day <= highestCompleted + 1,
+    }));
+    const recommended = items.find((item) => item.unlocked && !item.completed)?.day || 1;
+    setOverview({
+      items,
+      recommended_day: recommended,
+      streak_message: progressSummary.streak > 0 ? `${progressSummary.streak}-day streak` : "",
+    });
+    setSelectedDay(recommended);
+    setError("");
+    setLoading(false);
+  }, [authState, isAuthenticated, user, progressSummary]);
 
   // ── Derived State ──
   const items = useMemo(() => safeArray(overview?.items), [overview]);
