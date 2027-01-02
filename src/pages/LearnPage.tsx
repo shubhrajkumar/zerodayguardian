@@ -12,22 +12,12 @@ import {
   TerminalSquare,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import api from "@/lib/api";
 import { apiGetJson } from "@/lib/apiClient";
 import CourseTile from "@/components/CourseTile";
 import LockedModule from "@/components/ui/LockedModule";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { useAuth } from "@/context/AuthContext";
-
-type DashboardLite = {
-  intelligence?: {
-    xp?: number;
-    proficiency?: number;
-    completedLabs?: number;
-    totalLabsTouched?: number;
-  };
-};
 
 type AdaptiveRecommendationPayload = {
   generated_at: string;
@@ -231,8 +221,6 @@ const LearnPage = () => {
   const navigate = useNavigate();
   const { recordAction } = useMissionSystem();
   const { authState, isAuthenticated } = useAuth();
-  const [stats, setStats] = useState<DashboardLite["intelligence"] | null>(null);
-  const [statsStatus, setStatsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [adaptive, setAdaptive] = useState<AdaptiveRecommendationPayload | null>(null);
   const [liveCourses, setLiveCourses] = useState<CourseItem[]>([]);
   const [livePaths, setLivePaths] = useState<LearningPathItem[]>([]);
@@ -285,10 +273,6 @@ const LearnPage = () => {
 
       const memberRequests = isAuthenticated
         ? [
-            api
-              .get<DashboardLite>("/api/intelligence/dashboard")
-              .then((response) => { if (active) { setStats(response.data.intelligence || null); setStatsStatus("ready"); } })
-              .catch(() => { if (active) { setStats(null); setStatsStatus("error"); } }),
             apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations")
               .then((value) => { if (active) setAdaptive(value); })
               .catch(() => { if (active) setAdaptive(null); }),
@@ -302,6 +286,9 @@ const LearnPage = () => {
       // stops a cold or hanging backend from leaving the page on skeletons forever;
       // if a slow request lands after the deadline its data still appears.
       await Promise.race([Promise.allSettled(memberRequests), deadline]);
+      // A request that never settles must not leave the progress card saying
+      // "Loading your progress..." for ever. Past the deadline, say it could not
+      // be loaded; if the data lands later the card fills in.
       if (active) setLearningReady(true);
     };
 
@@ -597,21 +584,6 @@ const LearnPage = () => {
                       : pathsStatus === "error"
                         ? "Could not load the tracks right now."
                         : "Tracks are not published yet. Start with one of the courses below."}
-                </p>
-              </div>
-              <div className="cyber-card rounded-[24px] p-4">
-                <p className="terminal-font text-[11px] uppercase tracking-[0.2em] text-slate-500">Completed Labs</p>
-                <p className="mt-3 text-2xl font-semibold text-white">
-                  {!isAuthenticated ? "Sign in" : stats ? `${stats.completedLabs || 0} labs` : "--"}
-                </p>
-                <p className="mt-2 text-sm text-slate-300/85">
-                  {!isAuthenticated
-                    ? "Sign in to track the labs you have completed."
-                    : stats
-                      ? "Validated learning signals feed your momentum."
-                      : statsStatus === "error"
-                        ? "Your progress could not be loaded just now."
-                        : "Loading your progress..."}
                 </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4 sm:col-span-3 xl:col-span-2">

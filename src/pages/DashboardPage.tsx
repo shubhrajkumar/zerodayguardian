@@ -13,7 +13,7 @@ import XPBar from "@/components/gamification/XPBar";
 import StreakCounter from "@/components/gamification/StreakCounter";
 import BadgeDisplay from "@/components/gamification/BadgeDisplay";
 import LeaderboardCard from "@/components/gamification/LeaderboardCard";
-import { Bot, ChartLine, ChevronRight, Cpu, Radar, Shield, Terminal, TrendingUp, Zap, Activity, Target } from "lucide-react";
+import { Bot, ChartLine, ChevronRight, Cpu, Radar, Shield, TrendingUp, Zap, Activity, Target } from "lucide-react";
 import {
   staggerContainer,
   staggerItem,
@@ -108,7 +108,6 @@ export default function DashboardPage() {
   const streak = progressSummary.streak;
   const activeDays = progressSummary.activeDays ?? progressSummary.activeDayCount ?? progressSummary.daysActive ?? 0;
   const rankLabel = progressSummary.rank;
-  const badges = snapshot.badges.length;
   const nextRank = getNextRank(snapshot.level);
   const rankIcon = getRankIcon(snapshot.level);
 
@@ -129,13 +128,11 @@ export default function DashboardPage() {
   const telemetryStats = [
     { label: "Total XP", value: xp.toLocaleString(), icon: <TrendingUp className="h-5 w-5" />, color: "from-cyan-500 to-blue-600" },
     { label: "Streak", value: streak === 1 ? "1 day" : `${streak} days`, icon: <Zap className="h-5 w-5" />, color: "from-emerald-500 to-teal-600" },
-    { label: "Badges", value: badges.toString(), icon: <Shield className="h-5 w-5" />, color: "from-purple-500 to-pink-600" },
     { label: "Rank", value: rankLabel, icon: <span className="text-lg">{rankIcon}</span>, color: "from-amber-500 to-orange-600" },
   ] as const;
 
   const quickActions = [
     { label: "AI Mentor", icon: Bot, desc: "ZORVIX coaching", path: "/assistant", accent: "cyan" },
-    { label: "Combat Lab", icon: Terminal, desc: "Deploy sandbox", path: "/labs", accent: "emerald" },
     { label: "Operations", icon: Cpu, desc: "Launch tools", path: "/tools", accent: "purple" },
     { label: "Courses", icon: Target, desc: "Continue ops", path: "/learn", accent: "amber" },
   ];

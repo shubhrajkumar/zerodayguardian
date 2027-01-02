@@ -7,7 +7,7 @@ import LandingIntro from "@/components/LandingIntro";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { nextMissionHook, totalPoints = 0, streak = 0, completedDays = 0, completedSandboxLabs = 0 } = useMissionSystem();
+  const { nextMissionHook, totalPoints = 0, streak = 0, completedDays = 0 } = useMissionSystem();
 
   const entryRoute = nextMissionHook?.route || "/program";
 
@@ -25,10 +25,9 @@ const Index = () => {
     () => [
       { label: "XP", value: `${totalPoints}` },
       { label: "Days", value: `${completedDays}` },
-      { label: "Labs", value: `${completedSandboxLabs}` },
       { label: "Streak", value: `${streak}d` },
     ],
-    [completedDays, completedSandboxLabs, streak, totalPoints]
+    [completedDays, streak, totalPoints]
   );
 
   return (
@@ -185,16 +184,8 @@ const Index = () => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.38 }}
-            className="mx-auto mt-6 grid max-w-3xl gap-3 sm:grid-cols-3"
+            className="mx-auto mt-6 grid max-w-3xl gap-3 sm:grid-cols-2"
           >
-            <div className="group rounded-xl border p-5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,212,255,0.12)]" style={{borderColor: 'var(--theme-border)', backgroundColor: 'var(--theme-surface, var(--theme-card))'}}>
-              <div className="flex items-center gap-2">
-                <span className="text-lg">🔬</span>
-                <span className="rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]" style={{border: '1px solid color-mix(in srgb, var(--theme-accent-blue) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--theme-accent-blue) 10%, transparent)', color: 'var(--theme-accent-blue)'}}>Coming Soon</span>
-              </div>
-              <h3 className="mt-3 text-sm font-semibold" style={{color: 'var(--theme-text)'}}>Interactive Labs</h3>
-              <p className="mt-1.5 text-xs leading-5" style={{color: 'var(--theme-text-muted)'}}>Hands-on cybersecurity challenges in a safe sandbox environment</p>
-            </div>
             <div className="group rounded-xl border p-5 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,255,136,0.12)]" style={{borderColor: 'var(--theme-border)', backgroundColor: 'var(--theme-surface, var(--theme-card))'}}>
               <div className="flex items-center gap-2">
                 <span className="text-lg">🎯</span>

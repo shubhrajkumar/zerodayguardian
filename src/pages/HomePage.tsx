@@ -19,7 +19,7 @@ import {
 /** Command Center Hero summary for authenticated users — replaces old UserProgressSummary */
 const CommandCenterSummary = () => {
   const { user } = useAuth();
-  const { totalPoints = 0, completedDays = 0, completedSandboxLabs = 0, streak = 0, nextMissionHook } =
+  const { totalPoints = 0, completedDays = 0, streak = 0, nextMissionHook } =
     useMissionSystem();
   const { snapshot } = useGamificationSystem(user?.id, user?.name || undefined);
   const navigate = useNavigate();
@@ -33,7 +33,6 @@ const CommandCenterSummary = () => {
   const progressItems = [
     { label: "XP", value: totalPoints.toLocaleString(), icon: TrendingUp },
     { label: "Missions", value: completedDays.toString(), icon: Swords },
-    { label: "Labs", value: completedSandboxLabs.toString(), icon: Terminal },
     { label: "Streak", value: `${streak}d`, icon: Zap },
   ];
 

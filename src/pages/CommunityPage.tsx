@@ -1,18 +1,16 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Award, MessageCircle, Shield, ThumbsUp, Users, Zap } from "lucide-react";
+import { Award, MessageCircle, ThumbsUp, Users } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import { safeArray } from "@/utils/safeData";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 
 type LeaderboardRow = { position: number; alias: string; rank: string; points: number; streak: number; level: number };
-type Mission = { id: string; title: string; objective: string; rewardPoints: number };
 type Reply = { id: string; content: string; createdAt: number; upvotes: number };
 type Thread = { id: string; title: string; content: string; roleTag?: "Beginner" | "Pentester" | "Analyst"; upvotes: number; replies: number; createdAt: number; repliesList?: Reply[] };
 
 const CommunityPage = () => {
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
-  const [missions, setMissions] = useState<Mission[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [loadError, setLoadError] = useState("");
   const [sort, setSort] = useState<"trending" | "new" | "unanswered">("trending");
@@ -25,9 +23,8 @@ const CommunityPage = () => {
   const [latestSeenThreadId, setLatestSeenThreadId] = useState("");
 
   const load = useCallback(async (sortBy: "trending" | "new" | "unanswered" = sort) => {
-    const [boardResult, weeklyResult, threadResult] = await Promise.allSettled([
+    const [boardResult, threadResult] = await Promise.allSettled([
       api.get<{ leaderboard: LeaderboardRow[] }>("/api/intelligence/progression/leaderboard?period=alltime&limit=20").then((r) => r.data),
-      api.get<{ challenges: Mission[] }>("/api/intelligence/progression/weekly-challenges").then((r) => r.data),
       api.get<{ threads: Thread[] }>(`/api/intelligence/community/threads?sort=${sortBy}&limit=80`).then((r) => r.data),
     ]);
     const errors: string[] = [];
@@ -35,11 +32,6 @@ const CommunityPage = () => {
       setLeaderboard(boardResult.value.leaderboard || []);
     } else {
       errors.push("leaderboard");
-    }
-    if (weeklyResult.status === "fulfilled") {
-      setMissions(weeklyResult.value.challenges || []);
-    } else {
-      errors.push("challenges");
     }
     if (threadResult.status === "fulfilled") {
       const nextThreads = threadResult.value.threads || [];
@@ -110,9 +102,8 @@ const CommunityPage = () => {
           <h1 className="font-mono text-3xl md:text-4xl font-bold mb-4">
             ZeroDay-Guardian <span className="text-accent">Community Intelligence</span>
           </h1>
-          <p className="text-muted-foreground">Backend-backed discussions, challenge competition, and contribution-driven rank progression.</p>
+          <p className="text-muted-foreground">Ask questions, share what you found, and read what other learners are working on.</p>
           <div className="cyber-divider mt-4" />
-          <p className="mt-2 text-sm font-semibold text-cyan-100">Train. Compete. Dominate.</p>
         </GlassCard>
 
         {loadError ? (
@@ -122,47 +113,21 @@ const CommunityPage = () => {
           </div>
         ) : null}
 
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <GlassCard className="rounded-lg p-5">
-            <h2 className="font-semibold inline-flex items-center gap-2"><Award className="h-4 w-4 text-amber-300" /> Challenge Leaderboard</h2>
-            <div className="mt-3 text-sm space-y-2">
-              {safeArray(leaderboard).slice(0, 6).map((row) => (
-                <div key={row.alias} className="flex items-center justify-between">
-                  <span>{row.alias}</span>
-                  <span>{row.rank} - {row.points} pts</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 rounded border border-cyan-300/20 bg-black/20 p-2 text-xs">
-              Rank system: Recruit → Analyst → Hunter → Guardian → Elite
-            </div>
-          </GlassCard>
-          <GlassCard className="rounded-lg p-5">
-            <h2 className="font-semibold inline-flex items-center gap-2"><Zap className="h-4 w-4 text-cyan-300" /> Weekly Challenges</h2>
-            <div className="mt-3 text-sm space-y-2">
-              {safeArray(missions).length === 0 ? (
-                <p className="text-muted-foreground">No challenges are open yet.</p>
-              ) : null}
-              {safeArray(missions).map((m) => (
-                <div key={m.id}>
-                  <p className="font-semibold">{m.title}</p>
-                  <p className="text-muted-foreground">{m.objective}</p>
-                  {typeof m.rewardPoints === "number" && m.rewardPoints > 0 ? (
-                    <p className="text-cyan-200/80 text-xs">Reward: {m.rewardPoints} pts</p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-            {safeArray(missions).length > 0 ? (
-              <p className="mt-3 text-xs text-cyan-100/80">Top 20 finishers get Guardian badges and board priority.</p>
-            ) : null}
-          </GlassCard>
-          <GlassCard className="rounded-lg p-5">
-            <h2 className="font-semibold inline-flex items-center gap-2"><Shield className="h-4 w-4 text-cyan-300" /> Badges + Trust Signals</h2>
-            <p className="mt-3 text-sm text-muted-foreground">Automated moderation + contribution scoring keeps discussions ethical, practical, and high quality.</p>
-            <p className="mt-2 text-xs text-cyan-100/80">Earn: Recon Specialist, Web Defender, Incident Responder, Elite Guardian.</p>
-          </GlassCard>
-        </section>
+        {safeArray(leaderboard).length > 0 ? (
+          <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <GlassCard className="rounded-lg p-5">
+              <h2 className="font-semibold inline-flex items-center gap-2"><Award className="h-4 w-4 text-amber-300" /> Leaderboard</h2>
+              <div className="mt-3 text-sm space-y-2">
+                {safeArray(leaderboard).slice(0, 6).map((row) => (
+                  <div key={row.alias} className="flex items-center justify-between">
+                    <span>{row.alias}</span>
+                    <span>{row.rank} - {row.points} pts</span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          </section>
+        ) : null}
 
         <GlassCard className="rounded-lg p-6">
           <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">

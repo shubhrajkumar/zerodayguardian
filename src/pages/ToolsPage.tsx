@@ -133,7 +133,7 @@ const ToolsPage = () => {
   const dynamicHeadlines = [
     "Every tool here runs against live data.",
     "Pick a tool, run it, read what comes back.",
-    "Practice labs are separate and say so.",
+    "Results come from the source named in each panel.",
   ];
   const operatorOverride = hiddenChallenges.find((challenge) => challenge.id === "operator-override") || null;
 
@@ -224,11 +224,11 @@ const ToolsPage = () => {
                 </div>
                 <div className="space-y-4">
                   <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-                    Tools that run against real data, kept separate from the practice labs.
+                    Tools that run against real data.
                   </h1>
                   <p className="max-w-2xl text-base leading-7 text-slate-300/82">
                     DNS, MX, WHOIS, headers, website scans and AI-assisted lookups run against live data.
-                    The practice labs sit apart and say so. Search for what you need, or open a group.
+                    Search for what you need, or open a group.
                   </p>
                 </div>
                 <div className="relative max-w-2xl">
@@ -271,7 +271,7 @@ const ToolsPage = () => {
                 <div className="rounded-[26px] border border-white/10 bg-white/[0.04] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                   <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">How this page is organised</p>
                   <p className="mt-3 text-2xl font-semibold text-slate-50">Live tools, separate labs</p>
-                  <p className="mt-2 text-sm text-slate-300/85">Tools here run against live data. Practice labs are labelled and kept apart.</p>
+                  <p className="mt-2 text-sm text-slate-300/85">Tools here run against live data.</p>
                 </div>
                 {categoryMetrics.map((metric) => {
                   const Icon = getToolIcon(

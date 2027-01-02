@@ -118,9 +118,9 @@ function getWeakSkillRecommendations(skills: SkillArea[], completedDays: number)
     return [{
       id: "rec-all-done",
       title: "All 60 Missions Complete",
-      detail: "You've completed every mission! Continue practising in the sandbox labs.",
-      action: "Open Lab",
-      route: "/lab",
+      detail: "You've completed every mission. The written courses are where the depth is now.",
+      action: "Open courses",
+      route: "/learn",
       xp: 0,
       priority: "low",
     }];
@@ -141,10 +141,10 @@ function getWeakSkillRecommendations(skills: SkillArea[], completedDays: number)
     // Fallback: no weak skills found — show generic practice recommendation
     return [{
       id: "rec-gen-practice",
-      title: "Practice in Sandbox",
-      detail: "All skill areas are progressing. Keep practicing in the sandbox labs.",
-      action: "Open Lab",
-      route: "/lab",
+      title: "Revise a lesson",
+      detail: "All skill areas are progressing. Re-read a lesson you finished a while ago.",
+      action: "Open courses",
+      route: "/learn",
       xp: 100,
       priority: "medium",
     }];
@@ -180,9 +180,9 @@ function getWeakSkillRecommendations(skills: SkillArea[], completedDays: number)
       return {
         id: `rec-skill-${skill.id}`,
         title: `Build ${skill.name} Skills`,
-        detail: `Practice ${skill.name.toLowerCase()} techniques in the sandbox environment.`,
-        action: "Open Lab",
-        route: "/lab",
+        detail: `Read the lesson on ${skill.name.toLowerCase()} and try the exercise at the end.`,
+        action: "Open courses",
+        route: "/learn",
         xp: 100,
         priority: "medium",
       };

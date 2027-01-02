@@ -292,7 +292,9 @@ const LabPage = () => {
         const normalized = safeArray((labPayload as Record<string, unknown>).labs).map((lab) => normalizeSandboxLab(lab as Record<string, unknown>));
         setLabs(normalized);
         if (!normalized.length) {
-          setLabLoadError("The labs list could not be loaded just now.");
+          // No labs published yet is an empty state, not a failure: the range panel
+          // below says so plainly. An error here would offer a retry that cannot help.
+          setLabLoadError("");
           return;
         }
         const nextActive = normalized.find((lab) => lab.id === activeLabId)?.id || normalized[0]?.id || "";

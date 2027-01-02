@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Brain, Compass, GraduationCap, LayoutDashboard, Search, Shield, TerminalSquare } from "lucide-react";
+import { Brain, Compass, GraduationCap, LayoutDashboard, Search, Shield } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { useAuth } from "@/context/AuthContext";
 import { useUserProgress } from "@/context/UserProgressContext";
@@ -48,7 +48,6 @@ const AssistantCommandPalette = () => {
     () => [
       { id: "nav-dashboard", label: "Open Dashboard", to: "/dashboard", icon: LayoutDashboard },
       { id: "nav-learn", label: "Open Learn", to: "/learn", icon: GraduationCap },
-      { id: "nav-lab", label: "Open Labs", to: `/lab?mindset=${mindset}`, icon: TerminalSquare },
       { id: "nav-tools", label: "Open Tools", to: "/tools", icon: Compass },
       { id: "nav-resources", label: "Open Resources", to: "/resources", icon: Search },
       { id: "nav-osint", label: "Open OSINT", to: "/osint", icon: Shield },

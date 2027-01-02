@@ -18,7 +18,6 @@ import { hoverScale, tapScale, navbarReveal } from "@/lib/animations";
 
 const primaryNav = [
   { label: "Learn", to: "/learn" },
-  { label: "Labs", to: "/labs", requiresAuth: true },
   { label: "Program", to: "/program" },
 ];
 
@@ -65,11 +64,11 @@ const Navbar = () => {
   // dashboard instead of the page they asked for. Point those links at sign-in
   // with the destination preserved, and mark them, so the nav never promises a
   // page the visitor cannot open.
-  const navHref = (item: { to: string; requiresAuth?: boolean }) =>
+  const navHref = (item: { label?: string; to: string; requiresAuth?: boolean }) =>
     item.requiresAuth && !isUserAuthenticated
       ? `/auth?redirect=${encodeURIComponent(item.to)}`
       : item.to;
-  const navGated = (item: { requiresAuth?: boolean }) =>
+  const navGated = (item: { label?: string; to?: string; requiresAuth?: boolean }) =>
     Boolean(item.requiresAuth) && !isUserAuthenticated;
   const gatedHint = (label: string) => `${label} - sign in required`;
 

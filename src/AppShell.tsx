@@ -75,7 +75,6 @@ const BlogDetail = lazyWithRetry(() => import("./pages/BlogDetail"));
 const ResourcesPage = lazyWithRetry(() => import("./pages/ResourcesPage"));
 const CommunityPage = lazyWithRetry(() => import("./pages/CommunityPage"));
 const MissionsPage = lazyWithRetry(() => import("./pages/MissionsPage"));
-const LabPage = lazyWithRetry(() => import("./pages/LabPage"));
 const AboutPage = lazyWithRetry(() => import("./pages/AboutPage"));
 const DashboardPage = lazyWithRetry(() => import("./pages/DashboardPage"));
 const OsintPage = lazyWithRetry(() => import("./pages/OsintPage"));
@@ -110,7 +109,7 @@ const buildOrganizationJsonLd = () => ({
   name: "ZeroDay Guardian",
   url: SITE_ORIGIN,
   logo: `${SITE_ORIGIN}/favicon.ico`,
-  description: "A cyber-AI SaaS for guided labs, missions, OSINT investigations, and adaptive security mentorship.",
+  description: "Written cybersecurity courses, a day-by-day program, and live lookup tools for people learning defence.",
 });
 
 const buildWebSiteJsonLd = () => ({
@@ -129,7 +128,7 @@ const buildCourseJsonLd = (canonical: string) => ({
   "@context": "https://schema.org",
   "@type": "Course",
   name: "ZeroDay Guardian Cyber Learning Path",
-  description: "Hands-on cyber missions, real labs, adaptive mentorship, and guided learning tracks inside ZeroDay Guardian.",
+  description: "Written courses, a day-by-day program, live lookup tools and an AI mentor inside ZeroDay Guardian.",
   provider: {
     "@type": "Organization",
     name: "ZeroDay Guardian",
@@ -149,7 +148,7 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/dashboard"],
     title: "Threat Dashboard | ZeroDay Guardian",
-    description: "Track missions, streaks, badges, referrals, labs, and AI-guided progress from one elite cyber command dashboard.",
+    description: "Track missions, streaks and AI-guided progress from one dashboard.",
     keywords: "cyber dashboard, mission control, security streaks, cyber xp, cyber achievements",
   },
   {
@@ -158,12 +157,6 @@ const routeSeoConfig: RouteSeoConfig[] = [
     description: "Structured cyber learning paths, guided programs, daily missions, and practical breach-ready training.",
     keywords: "cyber course, cybersecurity learning path, guided cyber training, ethical hacking program",
     buildJsonLd: (canonical) => [buildCourseJsonLd(canonical)],
-  },
-  {
-    patterns: ["/labs", "/labs/demo-nmap"],
-    title: "Interactive Cyber Labs | ZeroDay Guardian",
-    description: "Cybersecurity labs at ZeroDay Guardian. Interactive labs are not available yet and are being built.",
-    keywords: "cyber labs, cybersecurity labs, hands-on security",
   },
   {
     patterns: ["/demo/assessment", "/demo/roadmap", "/roadmap"],
@@ -198,7 +191,7 @@ const routeSeoConfig: RouteSeoConfig[] = [
   {
     patterns: ["/about"],
     title: "About ZeroDay Guardian",
-    description: "Learn how ZeroDay Guardian helps security learners deploy elite labs, missions, and AI-guided cyber growth.",
+    description: "Learn how ZeroDay Guardian teaches cybersecurity through written courses, a day-by-day program and live lookup tools.",
     keywords: "about zero day guardian, cybersecurity platform, cyber ai company",
   },
   {
@@ -405,6 +398,12 @@ type AppRouteDefinition = {
 // there. The topics it used to show are kept in docs/roadmap-topics.md.
 const RoadmapRedirect = () => <Navigate to="/program" replace />;
 
+// /labs advertised a practice range that does not exist: no labs are published,
+// so every panel on it described something a visitor could not do. The one real
+// tool it pointed at, the port check, has its own page, so /labs sends visitors
+// there and the navigation no longer mentions labs at all.
+const LabsRedirect = () => <Navigate to="/scan" replace />;
+
 const appRoutes: AppRouteDefinition[] = [
   { path: "/", component: IndexPage },
   { path: "/tools", component: ToolsPage, requiresAuth: true },
@@ -423,7 +422,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/missions", component: MissionsPage, requiresAuth: true },
   { path: "/assistant", component: AssistantPage, requiresAuth: true },
   { path: "/scan", component: ScanPage, requiresAuth: true },
-  { path: "/labs", component: LabPage, requiresAuth: true },
+  { path: "/labs", component: LabsRedirect },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
   { path: "/demo/assessment", component: DemoAssessmentPage },
   { path: "/demo/roadmap", component: RoadmapRedirect },
