@@ -1482,22 +1482,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "What a shell is",
             "slug": "what-a-shell-is",
             "order": 1,
-            "objective": "Explain what a shell is, what a prompt is telling you, and where the commands you type actually come from.",
-            "body": "A shell is a program that reads one line of text, works out what you asked for, runs another program, and prints the result. That is the whole idea. The window you type into is a terminal; the thing reading your text inside it is the shell. On Ubuntu 24.04 LTS and Debian 12 the default is bash, on macOS it is zsh, and on Windows the Git Bash that ships with Git for Windows gives you bash too.\n\nThe prompt is not decoration. It tells you who you are and where you are before you type anything. A prompt ending in $ means a normal user; a prompt ending in # means root, the account that can break the machine. Slow down every time you see #.\n\nWhen you type ls, the shell does not contain a list command. It searches the directories listed in your PATH variable for a program called ls, finds /usr/bin/ls, and runs it. Everything you type is either a program on disk or a feature built into the shell itself, which is why \"command not found\" almost always means the program is not installed or not on your PATH.\n\nArguments are the words after the command. Options start with a dash and change behaviour, so ls -l asks for the long format. Case matters: ls is not LS.\n\nPractice: run echo $SHELL to see your shell, then command -v ls to see the file that runs when you type ls, then ls -l on your home folder. Nothing you run here changes anything.",
-            "practice": "Run echo $SHELL, then command -v ls, then ls -l in your home folder. Read the output and note which shell you have.",
-            "knowledgeCheck": {
-              "question": "Your prompt ends with # instead of $. What does that usually tell you?",
-              "options": [
-                "A. The shell is in a subdirectory",
-                "B. You are running as root",
-                "C. The previous command failed",
-                "D. The terminal is read only"
+            "objective": "Read your own prompt and find the program that runs when you type a command.",
+            "screens": {
+              "objective": "Read your own prompt and find the program that runs when you type a command.",
+              "tryIt": "Open a terminal on your Linux machine, or in WSL on Windows.\n\nRun these three, one line at a time:\n\necho $SHELL\ncommand -v ls\necho $PATH\n\nWrite three lines: the shell path you got, the full path of ls, and the first folder listed in your PATH. Do not read further until the three lines are written.",
+              "explanation": "The window is a terminal. The program reading your text inside it is the shell, and on Ubuntu and Debian that is bash.\n\nThe shell does not contain most of the commands you type. It splits your line into a command and its arguments, then searches the folders listed in PATH for a program with that name. `command -v ls` printed `/usr/bin/ls` because that is the file that runs. If no folder holds it you get `command not found`, which means the program is not installed or not on your PATH. It does not mean the machine is broken.\n\nA few commands are built into the shell itself. `cd` is one, and there is no `/usr/bin/cd`, because a separate program cannot change the folder of the shell that started it.\n\nRead the prompt before you type. `$` at the end means a normal account; `#` means root, which can overwrite the system. Case matters: `LS` and `ls` are different words.",
+              "questions": [
+                {
+                  "id": "shell-1",
+                  "prompt": "`command -v ls` prints `/usr/bin/ls`. What does that tell you?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "ls is built into the shell"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the shell will run the file /usr/bin/ls when you type ls"
+                    },
+                    {
+                      "id": "c",
+                      "text": "ls is installed in the folder you are standing in"
+                    },
+                    {
+                      "id": "d",
+                      "text": "you must type the full path every time"
+                    }
+                  ],
+                  "explanation": "command -v prints the file the shell would run. It searched PATH, found /usr/bin/ls, and will run that file.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "shell-2",
+                  "prompt": "Type the name of the variable the shell searches to find the program for a command. The name only, without the dollar sign.",
+                  "type": "short_answer",
+                  "explanation": "PATH is the list of folders the shell searches, in order, when you type a command name.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "shell-3",
+                  "prompt": "In your own words: why is `cd` not a file in /usr/bin like `ls`, and what does a prompt ending in # tell you? A complete answer covers both.",
+                  "type": "long_answer",
+                  "explanation": "cd is built into the shell because a separate program cannot change the folder of the shell that started it. A # prompt means you are running as root, where a single wrong path can damage the system.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. You are running as root.",
-              "explanation": "The trailing character is a convention: $ for a normal user, # for root. On a root prompt a single mistyped command can change or delete system files, so the habit is to notice the prompt before you type."
+              "independentTask": "Pick three commands you will actually use: `ls`, `grep`, and one more of your choice.\n\nFor each, run `command -v NAME` and write one line: the command, and the full path it printed. If it printed nothing, run `type NAME` and write `builtin` if that says so.\n\nThen run `echo $PATH` and write one more line naming a folder from that list that owns several of your commands.\n\nDo not install anything.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines. Three name a command with the full path your own machine printed, not a path copied from this lesson. The fourth names a real folder from your own PATH. \"Not installed\" is an honest answer only if you ran the command and saw that.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating the terminal and the shell as the same thing.",
+                  "why": "The window is only the frame. The shell inside it decides what your line means, and different shells read some lines differently.",
+                  "consequence": "A command that worked in a tutorial fails in your window, and you blame the command.",
+                  "avoid": "Run `echo $SHELL` before following a tutorial and compare it with the shell the tutorial used."
+                },
+                {
+                  "mistake": "Typing at a # prompt without noticing it.",
+                  "why": "The prompt character is the only warning that every word you type will run as root.",
+                  "consequence": "One mistyped path rewrites or deletes system files that your normal account could not touch.",
+                  "avoid": "Read the last character of the prompt before pressing enter, and type `exit` when the root task is done."
+                },
+                {
+                  "mistake": "Assuming a command exists because a tutorial used it.",
+                  "why": "The shell can only run a program that is installed and listed in PATH.",
+                  "consequence": "You get `command not found` and conclude the machine is broken, or you install something you did not need.",
+                  "avoid": "Run `command -v NAME` first. No output means it is not installed or not on your PATH."
+                }
+              ],
+              "nextStep": "Next lesson: Absolute and relative paths. You will turn a short path into the one place it points, before you run anything that changes files.\n\nBefore you move on, submit the four lines from the independent task."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1506,22 +1567,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Absolute and relative paths",
             "slug": "absolute-and-relative-paths",
             "order": 2,
-            "objective": "Tell an absolute path from a relative one, and predict where cd will take you before you press enter.",
-            "body": "A path is an address, and there are two kinds. An absolute path starts at the root of the filesystem with a slash and always points to the same place: /home/asha/notes, /etc/hosts, /var/log. A relative path starts wherever you currently are: notes, ../projects, ./run.sh.\n\nFour symbols do most of the work. A single slash is the root of everything. A tilde is your home folder, so ~/notes is the same as /home/asha/notes for that user. A single dot means here, and two dots mean one folder up. That is why cd .. moves you without naming a destination: it is relative to where you already stand.\n\nThe trap for beginners is that the same short name means different files in different folders. If you run rm notes in the wrong directory, you delete a different file and the command is still perfectly valid. This is why professionals read the path out loud before running anything that changes or deletes: \"I am in /home/asha/projects, and I am about to delete build\".\n\nTwo more shortcuts are worth knowing. cd with no argument takes you home. cd - takes you back to the previous folder, which is useful when you are moving between two places.\n\nPractice: run pwd, then cd /tmp, then pwd, then cd ~, then pwd, then cd -, then pwd again. Watch the path change each time and say out loud where you are before each move.\n\nTwo habits save time here. Press Tab to complete a path instead of typing it, because the shell completes real names and you cannot mistype what you did not type. And quote any path that contains a space, since the shell splits on spaces and would otherwise treat one folder name as two arguments.",
-            "practice": "Run pwd, cd /tmp, pwd, cd ~, pwd, cd -, pwd. Say where you are before each move and check that you were right.",
-            "knowledgeCheck": {
-              "question": "You are in /home/asha/projects and you run cd .. twice. Where are you?",
-              "options": [
-                "A. /home/asha/projects",
-                "B. /home",
-                "C. /",
-                "D. /home/asha"
+            "objective": "Turn any path into the one place it points, before a command touches a file.",
+            "screens": {
+              "objective": "Turn any path into the one place it points, before a command touches a file.",
+              "tryIt": "In a terminal:\n\npwd\ncd ..\npwd\ncd -\npwd\ncd\npwd\n\nWrite three lines: where you started, where `cd ..` put you, and where `cd -` put you. Then one more line: where did `cd` with no argument take you?",
+              "explanation": "A path is read left to right from a starting point. An absolute path starts at `/` and names the same place from anywhere. A relative path starts wherever you are now, which is why the same short path can mean two different files in two different folders.\n\n`.` is here, `..` is one folder up, and `~` is your home folder. `cd -` returns to the folder you came from. At `/`, `..` has nowhere to go, so it stays at `/`.\n\nA path with a space needs quoting, because the shell splits the line on spaces before it treats anything as a path: `cd \"my notes\"` is one folder, `cd my notes` is two arguments and an error.\n\n`~` expands only when the shell sees it unquoted. Inside quotes it is a literal tilde, and that path will not exist.\n\nThis is a safety habit, not tidiness. Almost every story about deleting the wrong thing starts with a relative path nobody read, run from a folder the person had forgotten.",
+              "questions": [
+                {
+                  "id": "path-1",
+                  "prompt": "You are in /srv/app/logs. You run: cd ../../etc. Where are you now?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "/srv/etc"
+                    },
+                    {
+                      "id": "b",
+                      "text": "/etc"
+                    },
+                    {
+                      "id": "c",
+                      "text": "/srv/app/etc"
+                    },
+                    {
+                      "id": "d",
+                      "text": "/srv/app/logs/etc"
+                    }
+                  ],
+                  "explanation": "Two steps up from logs: app, then srv. From /srv you enter etc, so the answer is /srv/etc, not /etc.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "path-2",
+                  "prompt": "Type the two characters that mean one folder up.",
+                  "type": "short_answer",
+                  "explanation": "Two dots, no space. One dot means the folder you are in.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "path-3",
+                  "prompt": "Why can the same relative path point at two different files on the same machine? A complete answer says what the path depends on and how you check before you act.",
+                  "type": "long_answer",
+                  "explanation": "A relative path is resolved against the folder you are standing in, so the same short path means different files in different folders. pwd tells you where you are, and reading the path before you run the command is the check.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. /home.",
-              "explanation": "The first cd .. takes you from /home/asha/projects to /home/asha, and the second takes you from /home/asha to /home. Two levels up, not one."
+              "independentTask": "Make a folder in your home and a file inside it with exactly this content:\n\nrelative paths start where you are\n\nUse an absolute path in the command that creates it:\n\nmkdir -p ~/zdg-linux\nprintf 'relative paths start where you are' > /home/YOURNAME/zdg-linux/paths.txt\nsha256sum ~/zdg-linux/paths.txt\n\nReplace YOURNAME with the name `whoami` prints. Then `cd` into that folder and read the file back with `cat` using only a relative path.\n\nSubmit the hash your terminal printed.",
+              "evidence": {
+                "required": true,
+                "kind": "computed_value",
+                "rubric": "The hash your terminal printed for paths.txt, copied whole. The server recomputes the SHA-256 of the same text, so a match proves the file exists with exactly that content. The hash does not prove where the file is; that is what reading it back with a relative path is for.",
+                "label": "checked_by_site"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading a relative path as an absolute one.",
+                  "why": "A relative path is resolved against the folder you are standing in, not the folder you were thinking about.",
+                  "consequence": "The command acts on a different file, or on nothing, and you cannot see why from the output.",
+                  "avoid": "Run `pwd` first, then read the last two folders of the path out loud before pressing enter."
+                },
+                {
+                  "mistake": "Leaving a path with a space unquoted.",
+                  "why": "The shell splits the line on spaces before the path exists as a value.",
+                  "consequence": "The command receives two arguments and acts on the wrong name, or fails with a confusing message.",
+                  "avoid": "Quote it: `cd \"my notes\"`, and check with `ls` that the name really has a space."
+                },
+                {
+                  "mistake": "Expecting ~ to expand inside quotes.",
+                  "why": "Only the unquoted shell expands ~. Inside quotes it is a literal character.",
+                  "consequence": "A script looks for a folder literally named ~ and finds nothing, and the error names a path you never typed.",
+                  "avoid": "Leave ~ unquoted, or write `$HOME`, which expands in both places."
+                }
+              ],
+              "nextStep": "Next lesson: Reading an error instead of ignoring it. You will read the line a failing command prints and say which part is the reason.\n\nBefore you move on, submit the hash from the independent task."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1530,22 +1652,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Reading an error instead of ignoring it",
             "slug": "reading-an-error-instead-of-ignoring-it",
             "order": 3,
-            "objective": "Read an error message as three pieces of information, and check whether a command actually succeeded.",
-            "body": "Most beginners see an error as a wall. It is closer to a sentence with three parts: which command failed, what it was working on, and why it failed. Take this one: ls: cannot access '/etc/shadow': Permission denied. The command is ls, the target is /etc/shadow, and the reason is permission. Read it in that order and you already know what to change.\n\nThe three errors you will meet first each point at a different fix. No such file or directory means the path is wrong, usually a typo or the wrong folder, so run pwd and check. Permission denied means the path is right but your account is not allowed, so check the permissions rather than trying again harder. command not found means the program is not installed or not on your PATH, so check with command -v before you assume the command is broken.\n\nEvery command also returns a number when it finishes, called an exit code. Zero means success. Anything else means something went wrong, and the number often says what. The shell keeps the last one in $?, which is why echo $? straight after a command is a habit worth building: it tells you what really happened rather than what you hoped happened.\n\nPractice: run ls /nope, read the message in three parts, then run echo $? and note the number. Then run ls on a folder you do have and check that $? is 0.\n\nOne detail explains a lot of confusion: error messages go to a different stream from normal output, called standard error. That is why a command can print an error and still look empty when you redirect its output to a file. Adding 2> captures the errors, and 2>&1 sends both to the same place, which is a line you will see constantly in scripts.",
-            "practice": "Run ls /nope and read the error in three parts, then echo $? and note the number. Repeat with a folder that exists and confirm $? is 0.",
-            "knowledgeCheck": {
-              "question": "A command prints nothing at all. What is the quickest way to know whether it succeeded?",
-              "options": [
-                "A. Run it again",
-                "B. Check the exit code with echo $?",
-                "C. Restart the terminal",
-                "D. Look in /var/log"
+            "objective": "Read a failing command's output and name the file, the reason, and the next thing to run.",
+            "screens": {
+              "objective": "Read a failing command's output and name the file, the reason, and the next thing to run.",
+              "tryIt": "Run these three in your home folder. Each fails on purpose and changes nothing:\n\nls /definitely-not-here\ncat /etc/shadow\ntouch /usr/bin/zdg-test\n\nWrite the exact line each one printed, word for word. Do not read further until you have all three.",
+              "explanation": "A failing command usually says three things in one line: the program that failed, the thing it was working on, and the reason. `cat: /etc/shadow: Permission denied` has that shape.\n\nRead the reason before the target. `No such file or directory` means the path is wrong or the file is gone. `Permission denied` means the path exists and your account may not read it. `command not found` means the shell never found a program with that name, so no file was touched. The three need different next steps, and only one of them might involve root.\n\nEvery command also returns an exit status: 0 for success, non-zero for failure. `echo $?` prints the status of the last command, which is how a script decides whether to continue. A command that prints an error and still returns 0 will be treated as success.\n\nThe error is the machine's account of what happened. Your guess about why it happened is not evidence.",
+              "questions": [
+                {
+                  "id": "err-1",
+                  "prompt": "`cat: /etc/shadow: Permission denied`. Which part is the reason?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "cat"
+                    },
+                    {
+                      "id": "b",
+                      "text": "/etc/shadow"
+                    },
+                    {
+                      "id": "c",
+                      "text": "Permission denied"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the whole line"
+                    }
+                  ],
+                  "explanation": "cat is the program, /etc/shadow is the target, and Permission denied is the reason. The reason decides your next step.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "err-2",
+                  "prompt": "Type the command that prints the exit status of the last command.",
+                  "type": "short_answer",
+                  "explanation": "echo $? prints the number: 0 for success, anything else for failure.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "err-3",
+                  "prompt": "What is the difference between `No such file or directory` and `Permission denied`, and what do you check first in each case?",
+                  "type": "long_answer",
+                  "explanation": "No such file or directory means the path does not exist, so you check the path with pwd and ls. Permission denied means the file exists and your account may not read it, so you check the owner and the permission string before considering root.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. Check the exit code with echo $?",
-              "explanation": "Silence is not success. Many Unix commands print nothing when they work, so the exit code is the only reliable answer: 0 means success, anything else is a failure you can look up."
+              "independentTask": "Cause three different failures in your own home folder, one at a time:\n\nls ./nope\ntouch ./zdg-locked && chmod 000 ./zdg-locked && cat ./zdg-locked\nzdg-not-a-command\n\nAfter each, run `echo $?` and write the number. Then restore the file with `chmod 600 ./zdg-locked`.\n\nWrite the three error lines word for word and the three numbers.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Three error lines copied word for word, each with its exit status. The three numbers must be non-zero. The third line should say the command was not found. A line retyped from memory rather than copied does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading only the last line of a long error.",
+                  "why": "The useful line is often the first, because it names the program and the target.",
+                  "consequence": "You fix the symptom printed at the bottom and the command fails again for the real reason.",
+                  "avoid": "Read the first line, then the last, then the exit status."
+                },
+                {
+                  "mistake": "Answering Permission denied with sudo.",
+                  "why": "Permission denied tells you who you are, not that the command is wrong.",
+                  "consequence": "You run an unfamiliar command with root's power and skip the reason it was blocked.",
+                  "avoid": "Read the permission string with `ls -l` first, then decide whether root is really needed."
+                },
+                {
+                  "mistake": "Ignoring exit status in a script.",
+                  "why": "The shell continues to the next line after a failed command unless you stop it.",
+                  "consequence": "A script reports success after a step that failed, and the fault surfaces later, further from its cause.",
+                  "avoid": "Check `$?`, or chain the next step with `&&` so it runs only after a success."
+                }
+              ],
+              "nextStep": "Next lesson: Listing files with detail. You will read a long listing column by column instead of scanning file names.\n\nBefore you move on, submit the three error lines and their exit statuses."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1569,22 +1752,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Listing files with detail",
             "slug": "listing-files-with-detail",
             "order": 1,
-            "objective": "Read the columns of ls -l and find hidden files without being surprised by them.",
-            "body": "ls on its own gives you names. ls -l gives you a row of columns that carries real information, and learning to read it is most of the way to understanding permissions. A typical row looks like this: -rw-r--r-- 1 asha asha 2148 Dec 30 10:14 notes.txt.\n\nRead it left to right. The first character is the type: a dash for a regular file, d for a directory, l for a symbolic link. The next nine characters are the permissions, in three groups of three, and the next module is entirely about those. After that comes the number of hard links, which you can ignore for now, then the owner, then the group, then the size in bytes, then the modification time, then the name.\n\nFlags combine, and the useful ones are short. -a shows files starting with a dot, which are hidden by default: configuration files in your home such as .bashrc or .zshrc live there. -h makes sizes readable as K and M instead of raw bytes. -t sorts by modification time with the newest first, which answers \"what did I just change\". -R recurses into folders, so use it with a narrow path or it will print for a long time.\n\nThese flags behave the same on Ubuntu, Debian, macOS and Git Bash, which is why they are worth learning once.\n\nPractice: run ls -la in your home folder, find one file whose name starts with a dot, and identify its owner, size and modification time from the columns.",
-            "practice": "Run ls -la in your home folder. Pick one dotfile and read its owner, group, size and modification time out loud from the columns.",
-            "knowledgeCheck": {
-              "question": "In ls -l output, what does the first character d mean?",
-              "options": [
-                "A. The file is deleted",
-                "B. It is a directory",
-                "C. It is a device",
-                "D. It is encrypted"
+            "objective": "Read a long listing column by column and pick the flag that answers your question.",
+            "screens": {
+              "objective": "Read a long listing column by column and pick the flag that answers your question.",
+              "tryIt": "In your home folder:\n\nls -l | head -5\nls -lh | head -5\nls -lt | head -5\n\nWrite the columns of the first row of `ls -l` in your own words, left to right. Then write which file in your home was changed most recently, and how you know.",
+              "explanation": "`ls` alone gives names. `ls -l` gives one row per entry: type and permissions, link count, owner, group, size in bytes, modification time, name.\n\nRead left to right and the row answers questions a name cannot. The first character is the type: `-` file, `d` folder, `l` symbolic link. The next nine characters are permissions, three groups of three. Then the number of hard links, which you can ignore until you need it. Then the owner, then the group, then the size, then the time it was last changed, then the name.\n\nFlags combine and stay short. `-a` adds the dot files that are hidden by default, which is where your shell keeps its own settings. `-h` prints sizes as K, M and G instead of raw bytes. `-t` sorts by modification time, newest first, which answers \"what did I just change\". `-r` reverses the order.\n\nOne trap: `ls -l` on a folder lists what is inside it. To see the folder's own row, use `ls -ld`.",
+              "questions": [
+                {
+                  "id": "ls-1",
+                  "prompt": "The first character of a row is `d`. What is that entry?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "a directory"
+                    },
+                    {
+                      "id": "b",
+                      "text": "a deleted file"
+                    },
+                    {
+                      "id": "c",
+                      "text": "a device"
+                    },
+                    {
+                      "id": "d",
+                      "text": "a hidden file"
+                    }
+                  ],
+                  "explanation": "d means directory. A dash means a regular file, l a symbolic link, and b or c a device.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "ls-2",
+                  "prompt": "Which single flag makes `ls` show the hidden dot files?",
+                  "type": "short_answer",
+                  "explanation": "-a adds entries that start with a dot, which ls hides by default.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "ls-3",
+                  "prompt": "Which column tells you who owns a file, which tells you its size, and why does `ls -l` on a folder not show the folder's own size?",
+                  "type": "long_answer",
+                  "explanation": "The owner comes after the link count, and the size follows the group, in bytes unless -h is used. ls -l on a folder lists the entries inside it, so the folder's own row needs ls -ld.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. It is a directory.",
-              "explanation": "The first character is the file type: a dash for a regular file, d for a directory, l for a symlink. The nine characters after it are the permissions, which are a separate question."
+              "independentTask": "In your home folder, pick three files and write one line for each, taken from `ls -l`:\n\nname, owner, group, size in bytes, modification time.\n\nThen answer two more lines: which of the three changed most recently, and which is the largest? Use the flags, not your memory.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Three lines with five real values each, taken from your own listing, and two answers that agree with those values. A guessed size or a line copied from this lesson does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading the size column as something else.",
+                  "why": "After the group comes the size in bytes. The readable size only appears with -h.",
+                  "consequence": "You judge a file by the wrong number, or compare a byte count with a megabyte figure.",
+                  "avoid": "Use `ls -lh` when size matters, and read the unit letter."
+                },
+                {
+                  "mistake": "Using `ls -l` on a folder to judge the folder.",
+                  "why": "That command lists the contents. The folder's own row needs -d.",
+                  "consequence": "You read the size of one entry inside and believe it is the folder.",
+                  "avoid": "`ls -ld FOLDER` shows the folder itself."
+                },
+                {
+                  "mistake": "Sorting by name and calling it the newest.",
+                  "why": "Default order is alphabetical, not by time.",
+                  "consequence": "You open the wrong file when you go looking for the change you just made.",
+                  "avoid": "`ls -lt` sorts newest first; `ls -lt | head -5` shows the last five changes."
+                }
+              ],
+              "nextStep": "Next lesson: Reading rwx. You will decode the nine permission characters into what three sets of accounts may do.\n\nBefore you move on, submit the three lines and the two answers."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1593,46 +1837,168 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Reading rwx",
             "slug": "reading-rwx",
             "order": 2,
-            "objective": "Translate any nine character permission string into what each group of accounts may do.",
-            "body": "Permissions answer one question: who may do what. The nine characters in ls -l are three groups of three, in a fixed order: the owner of the file, the group that owns it, and everyone else. Each group is read, write, execute, shown as rwx or replaced by a dash when the permission is absent.\n\nSo -rw-r--r-- means the owner can read and write, the group can read, and everyone else can read. Nothing is executable. drwxr-xr-x means a directory where the owner can do everything and everyone else can read and enter it. The leading d is the type, not a permission.\n\nOn a file, execute means the file can be run as a program. On a directory, the meaning changes and beginners miss this: read means you can list the names inside, execute means you can enter it or reach a file inside by name, and write means you can create or delete entries. A directory with r but no x lets you see names and not open anything, which looks like a broken system until you know why.\n\nEach permission has a number: read is 4, write is 2, execute is 1. Add them within a group. 7 is rwx, 6 is rw-, 5 is r-x, 4 is r--, 0 is nothing. That is where chmod 755 comes from: 7 for the owner, 5 for group, 5 for others, which is rwxr-xr-x. You will see 644 on ordinary files and 600 on private ones such as keys.\n\nPractice: run ls -l on three files in your home and write the numeric form of each permission string before checking yourself against the 4-2-1 rule.",
-            "practice": "Run ls -l on three files in your home. Write the numeric form of each permission string using 4-2-1, then check your arithmetic.",
-            "knowledgeCheck": {
-              "question": "What does a permission string of 640 allow?",
-              "options": [
-                "A. Owner read and write, group read, others nothing",
-                "B. Everyone read and write",
-                "C. Owner read only, group write",
-                "D. Owner execute, group read"
+            "objective": "Decode a nine-character permission string into what the owner, the group and everyone else may do.",
+            "screens": {
+              "objective": "Decode a nine-character permission string into what the owner, the group and everyone else may do.",
+              "tryIt": "Create one file you own and read it twice:\n\ntouch ~/zdg-perm.txt\nls -l ~/zdg-perm.txt\nchmod 640 ~/zdg-perm.txt\nls -l ~/zdg-perm.txt\n\nWrite the nine characters you saw each time, and one line on what changed between them.",
+              "explanation": "The nine characters are three sets of three: what the owner may do, what the group may do, and what everyone else may do. In each set, `r` reads, `w` writes, `x` executes, and `-` means that permission is not given. The order never changes: rwx, every time.\n\nA number is the same thing in octal. Read is 4, write is 2, execute is 1, added together: 7 is rwx, 6 is rw-, 4 is r--, 0 is ---. So 640 is rw- for the owner, r-- for the group, and nothing for everyone else.\n\nOn a file, `w` means the contents can change. On a folder the meaning shifts: `r` lists the names, `w` creates and deletes entries inside it, and `x` lets you enter it and reach the files within. A folder with `r` but no `x` shows you names you cannot open.\n\nNew files usually start at 644 and new folders at 755, because the default mask removes write for group and other. The owner is set when the file is created.",
+              "questions": [
+                {
+                  "id": "rwx-1",
+                  "prompt": "A file shows `-rw-r-----`. What may the group do?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "read only"
+                    },
+                    {
+                      "id": "b",
+                      "text": "read and write"
+                    },
+                    {
+                      "id": "c",
+                      "text": "nothing"
+                    },
+                    {
+                      "id": "d",
+                      "text": "execute"
+                    }
+                  ],
+                  "explanation": "The second set is r--, so the group may read and nothing more.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "rwx-2",
+                  "prompt": "Type the three-digit number that gives the owner read and write and nobody else anything.",
+                  "type": "short_answer",
+                  "explanation": "Read 4 plus write 2 is 6 for the owner, and 0 for group and other: 600.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "rwx-3",
+                  "prompt": "What does `w` allow on a folder, and why is that different from `w` on a file? A complete answer covers both.",
+                  "type": "long_answer",
+                  "explanation": "On a folder, w creates and deletes entries inside it. On a file, w changes its contents. Folder write does not let you edit a file you cannot write yourself, but it does let you remove or replace it.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "A. Owner read and write, group read, others nothing.",
-              "explanation": "6 is 4 plus 2, so read and write for the owner. 4 is read for the group. 0 is nothing for everyone else. A file with 640 is a common shape for something the owner edits and a team reads."
+              "independentTask": "Pick three files in your home folder. For each, write one line with the permission string from `ls -l`, the same permissions as a three-digit number, and one sentence naming who may change it.\n\nThen create one new file with `touch`, set it to 604, and write what `ls -l` shows for it.\n\nDo not change any file you did not create.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Three lines, each with the real string and the matching number, and a sentence that agrees with them. The 604 line shows rw----r--. Numbers that do not match their strings do not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading the three sets right to left.",
+                  "why": "The order is fixed: owner, group, other, always.",
+                  "consequence": "You grant or deny the wrong set of accounts, and the string looks correct at a glance.",
+                  "avoid": "Count three characters at a time from the left and name each set out loud."
+                },
+                {
+                  "mistake": "Thinking folder write lets you edit the files inside.",
+                  "why": "Folder write controls the entries, not their contents.",
+                  "consequence": "A folder anyone can write to lets anyone replace your file with one of theirs.",
+                  "avoid": "Read both rows: the folder's permissions and the file's."
+                },
+                {
+                  "mistake": "Using 777 to make a permission error go away.",
+                  "why": "777 gives every account on the machine write access.",
+                  "consequence": "The next program that reads that file runs whatever the last writer put there.",
+                  "avoid": "Fix the owner or the group, then grant the smallest set that works."
+                }
+              ],
+              "nextStep": "Next lesson: Owners, groups, and why 777 is a finding. You will find a world-writable entry on your own machine and judge whether it belongs there.\n\nBefore you move on, submit the three lines and the 604 result."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
           },
           {
-            "title": "Owners, groups and why 777 is a finding",
+            "title": "Owners, groups, and why 777 is a finding",
             "slug": "owners-groups-and-why-777-is-a-finding",
             "order": 3,
-            "objective": "Explain why a world-writable file is a security problem, and why /tmp is the exception.",
-            "body": "Every file has an owner and a group, and permissions are applied against those two plus everyone else. Change the owner and you change who the permissions describe. That is why chown usually needs root: reassigning a file is a privilege decision, not a formatting one.\n\nA world-writable file, one with w in the last group, means any account on the machine can change its contents. In a home folder that is usually a mistake. In a system directory it is a real finding, because the next program that reads that file runs whatever the last writer put there. A world-writable directory is worse: anyone can create or delete entries inside it, including replacing a program with their own.\n\n/tmp is world-writable on purpose, because every program needs a place to put temporary files. It is made safe by the sticky bit, which shows as a t in place of the last x, as in drwxrwxrwt. With the sticky bit set, you may only delete files you own, even though everyone can write there. That single character is the difference between a shared workspace and a shared liability.\n\nOne honest note for Windows users: Git Bash on Windows can show and even accept chmod, but it does not change Windows permissions. Windows uses access control lists instead, visible in a file's Properties under Security, or with icacls. The rwx model in this lesson describes Linux and macOS. On Windows, read permissions in the Security tab and treat chmod as a no-op that will not protect anything.\n\nPractice: run ls -l in your home and look for any file with a w in the last group of three. If you find one, note it. Do not change it yet.",
-            "practice": "Run ls -l in your home and find any file with w in the last permission group. Note it and say why it is or is not a problem there.",
-            "knowledgeCheck": {
-              "question": "Why is /tmp world-writable without being a security hole?",
-              "options": [
-                "A. It is encrypted",
-                "B. It has the sticky bit set, so only owners can delete their files",
-                "C. Only root can write there",
-                "D. It is emptied every hour"
+            "objective": "Find a world-writable entry on your machine and say whether it belongs there.",
+            "screens": {
+              "objective": "Find a world-writable entry on your machine and say whether it belongs there.",
+              "tryIt": "Two reads, nothing changed:\n\nls -ld /tmp\nls -l /tmp | head -10\n\nWrite the permission string of /tmp itself, and one line on what the last character of that string is. Then find one row inside /tmp whose permissions you did not expect.",
+              "explanation": "Every file has one owner and one group, and the permission string describes those two plus everyone else. Changing the owner is a privilege decision, so `chown` usually needs root.\n\n`777` means every account may read, write and execute. On a file in a system folder that is a finding, not a fix: the next program that reads it runs whatever the last writer put there. On a folder it is worse, because anyone may create or delete entries, including replacing a program with their own.\n\n`/tmp` is world-writable on purpose, because every program needs somewhere to put temporary files. It is made safe by the sticky bit, which shows as `t` in place of the last `x`, as in `drwxrwxrwt`. With the sticky bit set you may delete only your own files, even though everyone may write there.\n\nThat one character is the difference between a shared workspace and a shared liability. When you find 777 somewhere it was not intended, the fix is ownership or a group, never a wider permission.",
+              "questions": [
+                {
+                  "id": "own-1",
+                  "prompt": "What does the trailing `t` on `/tmp` change?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "only owners may delete their own files there"
+                    },
+                    {
+                      "id": "b",
+                      "text": "nobody may write there"
+                    },
+                    {
+                      "id": "c",
+                      "text": "files there are deleted automatically"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the folder becomes read-only"
+                    }
+                  ],
+                  "explanation": "The sticky bit restricts deletion to the file's owner. Everyone may still create files there.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "own-2",
+                  "prompt": "Type the three-digit permission that gives every account full control.",
+                  "type": "short_answer",
+                  "explanation": "7 is rwx, and three of them means owner, group and other all have it: 777.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "own-3",
+                  "prompt": "Why is `chmod 777` a bad answer to Permission denied? A complete answer says what it grants and who ends up trusting the file.",
+                  "type": "long_answer",
+                  "explanation": "It gives every account write access, so any user or any compromised program can change the file. The next program that reads it trusts what the last writer put there. The fix is ownership or a group, with the smallest permission that works.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. It has the sticky bit set, so only owners can delete their files.",
-              "explanation": "The sticky bit, shown as t in the permission string, allows anyone to create files but only the owner of a file to delete it. Without it, a world-writable shared directory would let any user remove another user's files."
+              "independentTask": "Find the world-writable entries in your own home folder:\n\nfind ~ -perm -o+w 2>/dev/null | head -10\n\nPick one. Write four lines: its path, its permission string from `ls -ld`, its owner, and whether it is a file or a folder. Then one more line: should it be writable by everyone, and why?\n\nDo not change any permission in this task.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with values from your own machine, and a judgement that gives a reason. An empty result is honest only if you ran the command and saw nothing; say so, then run the same search on /tmp instead.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Fixing Permission denied with 777.",
+                  "why": "It trades a small inconvenience for write access by every account.",
+                  "consequence": "Anything running as any user can change the file, and the next reader trusts it.",
+                  "avoid": "Check the owner and the group, then grant only what the task needs."
+                },
+                {
+                  "mistake": "Assuming a world-writable file is harmless because it is only a config file.",
+                  "why": "Configuration is read by programs that run with your privileges, or higher.",
+                  "consequence": "A replaced config file changes what a trusted program does the next time it starts.",
+                  "avoid": "Treat any unexpected world-writable file as a finding until you can name why it needs to be."
+                },
+                {
+                  "mistake": "Forgetting that a folder's write permission is about its entries.",
+                  "why": "Folder write lets someone delete or replace files inside it, whatever those files' own permissions say.",
+                  "consequence": "A file you own disappears from a folder someone else can write to.",
+                  "avoid": "Check the permissions of the folder a file lives in, not only the file."
+                }
+              ],
+              "nextStep": "Next lesson: What a process is. You will read a process list and say what a PID, a parent and an owner tell you.\n\nBefore you move on, submit the four lines and the judgement."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1656,22 +2022,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "What a process is",
             "slug": "what-a-process-is",
             "order": 1,
-            "objective": "Read a process list and identify the process that is your own shell.",
-            "body": "A program is a file on disk. A process is that program running, with its own memory, its own identity number and an owner. One program can produce many processes, which is why a browser with ten tabs shows up as a long list rather than one line.\n\nEvery process has a PID, a process identifier, which is a number the system assigns. Processes start other processes: a parent forks a child, and the child inherits the environment of the parent, including the user it runs as. That inheritance is why \"run it as administrator\" matters: a child of a privileged parent is privileged too.\n\nps aux lists every process with columns worth knowing. USER is the account that started it. PID is the identifier. %CPU and %MEM show how much it is using. STAT is the state: R means running or runnable, S means sleeping and waiting, Z means a zombie, which is a finished process whose parent has not collected its exit status yet. COMMAND is what was started, including its arguments.\n\nTwo habits follow. First, identify a process by PID, not by name, before you act on it, because names repeat. Second, note the user column before you ask \"why is this running\": a process started by root is a different question from one started by you.\n\nPractice: run ps aux and read the first five lines. Then run echo $$ to print the PID of the shell you are typing in, and find that PID in the list.",
-            "practice": "Run ps aux and read five lines. Then run echo $$ and find that same PID in the process list.",
-            "knowledgeCheck": {
-              "question": "What is a zombie process?",
-              "options": [
-                "A. A process using too much memory",
-                "B. A finished process whose parent has not collected its exit status",
-                "C. A process started by root",
-                "D. A process with no owner"
+            "objective": "Read a process list and say what a PID, a parent and an owner tell you about a running program.",
+            "screens": {
+              "objective": "Read a process list and say what a PID, a parent and an owner tell you about a running program.",
+              "tryIt": "In a terminal:\n\nps -eo pid,ppid,user,comm | head -15\nps -o pid,ppid,comm -p $$\n\nWrite three lines about one process you recognise: its name, its PID, and its parent's PID. Then one more line on what the second command said about your own shell.",
+              "explanation": "A program on disk is a file. When it runs, the kernel loads it into memory and starts executing it, and that running copy is a process. One program can produce many processes: a browser with twelve tabs is a long list of them.\n\nEach process has a number, the PID, unique while it runs. It has a parent, whose PID is the PPID, and an owner, the account that started it. Your shell is the parent of everything you start from it, which is why closing the terminal can end the programs you started there.\n\n`kill` sends a signal, and the default is TERM: a request to exit, which the process can handle and clean up after. `kill -9` sends KILL, which cannot be caught or ignored, so temporary files and half-written output stay behind. A process that ignores TERM is usually stuck, and that is when KILL is the honest choice.\n\nClosing a window is not stopping a program. Services started at boot have no window at all.",
+              "questions": [
+                {
+                  "id": "proc-1",
+                  "prompt": "What does a process's PPID tell you?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the account that owns it"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the process that started it"
+                    },
+                    {
+                      "id": "c",
+                      "text": "how much memory it uses"
+                    },
+                    {
+                      "id": "d",
+                      "text": "how long it has been running"
+                    }
+                  ],
+                  "explanation": "PPID is the parent's PID: the process that started this one.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "proc-2",
+                  "prompt": "Type the signal name `kill` sends when you do not name one.",
+                  "type": "short_answer",
+                  "explanation": "The default is TERM, signal 15: a request to stop and clean up.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "proc-3",
+                  "prompt": "Why send TERM before KILL? A complete answer says what each signal does and what the process loses with KILL.",
+                  "type": "long_answer",
+                  "explanation": "TERM asks the process to exit and lets it close files and remove temporary ones. KILL cannot be caught, so the process cannot clean up and leaves state behind. KILL is for a process that ignored TERM.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. A finished process whose parent has not collected its exit status.",
-              "explanation": "A zombie has finished running and released its memory, but its entry stays in the table until the parent reads the exit status. It uses almost nothing, which is why a few are normal and thousands are a bug in the parent."
+              "independentTask": "Start something harmless that you control:\n\nsleep 600 &\nps -o pid,comm -C sleep\necho $!\nkill %1\nps -o pid,comm -C sleep\n\nWrite four lines: the PID, what `echo $!` printed, whether the process was still listed after kill, and what the last `ps` printed. If `-C` prints nothing on your system, use `ps aux | grep sleep` instead and say which you used.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with values from your own machine. The PID and the `$!` value should match. The last line should show nothing, which is the point: TERM worked and no process was left.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Believing a closed window stopped the program.",
+                  "why": "A window is a view. Services and background processes keep running without one.",
+                  "consequence": "You start a second copy while the first still holds the port or the file.",
+                  "avoid": "Check the process list for the name, not the window."
+                },
+                {
+                  "mistake": "Reaching for kill -9 first.",
+                  "why": "KILL cannot be caught, so the process cannot clean up after itself.",
+                  "consequence": "Temporary files, locks and half-written data stay behind, and the next start fails for a new reason.",
+                  "avoid": "Send TERM, wait a few seconds, check the list, then use KILL."
+                },
+                {
+                  "mistake": "Killing by name without checking which process you matched.",
+                  "why": "A name can match more than one process, including one you did not start.",
+                  "consequence": "You end the wrong program, sometimes a system service.",
+                  "avoid": "Read the PID and the owner in the list first, then kill that PID."
+                }
+              ],
+              "nextStep": "Next lesson: Matching a listening port to a process. You will go from a port number to the process and account that opened it.\n\nBefore you move on, submit the four lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1680,22 +2107,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Matching a listening port to a process",
             "slug": "matching-a-listening-port-to-a-process",
             "order": 2,
-            "objective": "Find what is listening on a port and name the process and user behind it.",
-            "body": "A port is a number a program listens on so that other machines can reach it. A scan tells you a port is open; the machine itself tells you which program opened it, and that is the question worth answering before you draw any conclusion.\n\nThe tool depends on the system, and this is one place where copying a command from another operating system wastes an hour. On Linux, ss -tulpn lists listening TCP and UDP sockets with the process attached: t for TCP, u for UDP, l for listening, n for numeric ports, p for process. On macOS, use lsof -nP -iTCP -sTCP:LISTEN. On Windows, netstat -ano lists listeners with a PID, and tasklist /FI \"PID eq 1234\" names the program behind that PID.\n\nExpect a blank in the process column on Linux for other users' services. Seeing the process name for sockets owned by another account requires elevated privileges, and that is normal, not a bug. Your own processes will show.\n\nOne distinction is worth holding onto. A listening socket is not the same as a reachable one: a firewall may block the port, or the program may be bound only to the loopback address so it is reachable from the machine itself and nowhere else. \"Listening\" answers what is running, not what the internet can see.\n\nPractice: list the listening sockets on your machine with the command for your system, pick one, and name the process. If you cannot see a process name, say why rather than guessing.",
-            "practice": "List listening sockets with the command for your system (ss on Linux, lsof on macOS, netstat on Windows), pick one, and name the process behind it.",
-            "knowledgeCheck": {
-              "question": "You see an open port in a scan, but ss shows nothing listening on that port on the machine. What is a likely explanation?",
-              "options": [
-                "A. The scan was definitely wrong",
-                "B. The port is open on a different machine or a firewall is answering for it",
-                "C. The port is encrypted",
-                "D. ss only shows UDP"
+            "objective": "Go from a listening port number to the process and account that opened it.",
+            "screens": {
+              "objective": "Go from a listening port number to the process and account that opened it.",
+              "tryIt": "In a terminal:\n\nss -ltn\nss -ltnp 2>/dev/null | head\n\nWrite one listening port you see, the address it is bound to, and the process name if your output shows one. If the process column is empty, say so: reading other accounts' processes needs root.",
+              "explanation": "A port is a number that names one endpoint on a machine, so several services can share one address. A listening socket is a program waiting for a connection on a port. `ss -l` lists those, and `-t` narrows the list to TCP.\n\nThe address in the same row matters as much as the number. `127.0.0.1:5432` means only this machine can connect. `0.0.0.0:22` or `[::]:22` means every interface, so another machine can reach it if a firewall allows. Some builds print `*:22` for the same thing. One service is a different risk depending on where it is bound.\n\nTo turn a port into a process, add `-p`, which needs root to see processes you do not own: `sudo ss -ltnp`. `lsof -i :PORT` answers the same question on many systems.\n\nA listening port is not a vulnerability by itself. It is a fact, and what you do with it starts with naming the process and the account behind it.",
+              "questions": [
+                {
+                  "id": "port-1",
+                  "prompt": "One service is bound to 127.0.0.1:5432 and another to 0.0.0.0:22. Which can another machine reach?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "both"
+                    },
+                    {
+                      "id": "b",
+                      "text": "only the 0.0.0.0 one"
+                    },
+                    {
+                      "id": "c",
+                      "text": "only the 127.0.0.1 one"
+                    },
+                    {
+                      "id": "d",
+                      "text": "neither"
+                    }
+                  ],
+                  "explanation": "127.0.0.1 is loopback, reachable only from this machine. 0.0.0.0 means every interface.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "port-2",
+                  "prompt": "Which port does SSH listen on by default? Type the number.",
+                  "type": "short_answer",
+                  "explanation": "SSH listens on TCP 22 unless the server's configuration says otherwise.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "port-3",
+                  "prompt": "You find a listening port you do not recognise. What three things do you establish before you decide anything?",
+                  "type": "long_answer",
+                  "explanation": "Which process owns the port, from ss -ltnp or lsof. Which address it is bound to, because 0.0.0.0 is reachable from the network and 127.0.0.1 is not. Which account runs it, and whether you expected it to be running at all.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. The port is open on a different machine or a firewall is answering for it.",
-              "explanation": "Scans see what answers at an address. A load balancer, a proxy, or a firewall replying on behalf of a host can produce an open port with nothing listening locally. Reconcile the two views before reporting."
+              "independentTask": "List the listening TCP ports on your machine:\n\nss -ltn\n\nPick one, then find its process and owner with `sudo ss -ltnp` or `lsof -i :PORT`.\n\nWrite four lines: the port, the bind address, the process name, and the account that runs it. Then one more line: should this port be reachable from another machine, and why?",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with real values, and a judgement with a reason. If sudo was refused, say so and give the port and the address only; that is honest, and it does not count as the process line.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating every listening port as a hole.",
+                  "why": "A port is an endpoint. Whether it is a problem depends on the process, the account and the bind address.",
+                  "consequence": "Time is spent closing services the machine needs, and the real exposure is missed.",
+                  "avoid": "Name the process and the address first, then judge."
+                },
+                {
+                  "mistake": "Reading 0.0.0.0 as this machine only.",
+                  "why": "0.0.0.0 means every interface, not loopback.",
+                  "consequence": "A service you believed was local answers the network.",
+                  "avoid": "Bind local services to 127.0.0.1, and read the address column rather than the port number."
+                },
+                {
+                  "mistake": "Killing the process to free the port.",
+                  "why": "The port is held by a program that something else may depend on.",
+                  "consequence": "A service stops and its data can be left half-written.",
+                  "avoid": "Find out what the process is and who started it before you touch it."
+                }
+              ],
+              "nextStep": "Next lesson: Where logs live and how to read the end of one. You will find the log that answers a question about a service.\n\nBefore you move on, submit the four lines and the judgement."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1719,22 +2207,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Where logs live and how to read the end of one",
             "slug": "where-logs-live-and-how-to-read-the-end-of-one",
             "order": 1,
-            "objective": "Find where a system keeps its logs, and read the most recent lines of a log you own.",
-            "body": "Logs are the record of what happened, and every investigation starts by reading the newest entries first. Where they live depends on the system, and the honest answer is that you will rarely own the ones that matter.\n\nOn Linux, most logs sit in /var/log: syslog or messages for general events, auth.log on Debian and Ubuntu for authentication, kern.log for the kernel. Systems using systemd also keep a journal, read with journalctl, where journalctl -u ssh shows one service. On macOS the unified log is read with log show, for example log show --last 5m. On Windows, Event Viewer holds the equivalent under Windows Logs.\n\nMany of those files are readable only by root, which is correct. Do not plan on reading auth.log on a machine you do not administer. The log you actually own is your shell history: ~/.bash_history on bash, ~/.zsh_history on zsh, written as you work.\n\nReading the end of a file is the core skill. tail -n 20 file prints the last twenty lines. tail -f file follows the file and prints new lines as they arrive, which is how you watch something happen live; press Ctrl+C to stop following. head does the same at the top, and wc -l counts the lines when you want to know how big a file is before opening it.\n\nPractice: run tail -n 20 on your shell history file and read the last few commands you ran. Nothing here changes anything.\n\nLogs are also rotated, because an unbounded file fills the disk. That is why you will see names like syslog.1, syslog.2.gz and syslog.7.gz beside the live file: the newest is the plain name, older ones are numbered and often compressed. When you look for an event from last week, the answer is usually in a rotated file, not the one being written now.",
-            "practice": "Run tail -n 20 on your shell history file (~/.bash_history or ~/.zsh_history) and read your last few commands.",
-            "knowledgeCheck": {
-              "question": "What does tail -f do that tail -n 20 does not?",
-              "options": [
-                "A. It prints the whole file",
-                "B. It keeps the file open and prints new lines as they are added",
-                "C. It deletes old lines",
-                "D. It compresses the file"
+            "objective": "Find the log that would answer a question, and read its newest lines without opening the whole file.",
+            "screens": {
+              "objective": "Find the log that would answer a question, and read its newest lines without opening the whole file.",
+              "tryIt": "In a terminal:\n\nls -l /var/log | head -15\ntail -n 5 /var/log/syslog 2>/dev/null || journalctl -n 5 --no-pager\n\nWrite the last line you saw, and one line on the format of its timestamp. If the first of those two printed nothing, write which one worked instead.",
+              "explanation": "Logs are text that programs write as they run. On Debian and Ubuntu most land in `/var/log`: `syslog` holds general system messages when rsyslog is installed, `auth.log` holds sign-in attempts, and a program's own file is usually named after it. Where rsyslog is not installed, `journalctl` reads the same messages from the journal.\n\nThe newest line is at the end, so read the end. `tail -n 50 FILE` prints the last fifty, and `tail -f FILE` follows the file as it grows. `cat` prints the whole thing, which is how a terminal fills with text you then cannot find anything in.\n\n`journalctl -u SERVICE -n 50` shows one service's recent messages, and `--since \"10:00\"` narrows the time.\n\nLogs rotate. When a file reaches its size limit it is renamed with a number and a new one starts, so yesterday's entry can sit in `syslog.1` or `syslog.2.gz`. A log that begins today is normal.\n\nTreat log contents as private: they carry usernames, addresses and file paths.",
+              "questions": [
+                {
+                  "id": "log-1",
+                  "prompt": "Why read a log with tail instead of cat?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "tail is faster to type"
+                    },
+                    {
+                      "id": "b",
+                      "text": "cat prints the whole file and buries the newest lines"
+                    },
+                    {
+                      "id": "c",
+                      "text": "cat cannot read log files"
+                    },
+                    {
+                      "id": "d",
+                      "text": "tail decrypts the file"
+                    }
+                  ],
+                  "explanation": "Both read the file. tail prints only the end, which is where the newest entries are.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "log-2",
+                  "prompt": "Type the command that keeps printing a file as new lines are added to it.",
+                  "type": "short_answer",
+                  "explanation": "tail -f follows the file and prints each new line as it is written.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "log-3",
+                  "prompt": "A service stopped at 10:04. What do you read, in what order, and why might the entry not be in the file you opened first?",
+                  "type": "long_answer",
+                  "explanation": "The service's own log, or journalctl -u for that service, around 10:04. Read the lines just before the failure as well as the failure line, because the cause is usually above it. Rotation can have moved older entries into a rotated file, so the entry may be one file away.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. It keeps the file open and prints new lines as they are added.",
-              "explanation": "Following is how you watch a log during an event. It reads, it does not write, so it is safe on a live system, and Ctrl+C stops it."
+              "independentTask": "Open one log on your machine and answer four lines:\n\n1. its path, or the journalctl command you used,\n2. the timestamp of its newest line,\n3. one line that appears more than once,\n4. the program that wrote that line, named from the line itself.\n\nRead only. Do not delete or edit any log.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with values from your own machine. Line three must be a line you actually saw twice. A path you did not open does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading the beginning of the log.",
+                  "why": "Logs are appended, so the oldest entries come first.",
+                  "consequence": "You read an incident from last week and miss the one from ten minutes ago.",
+                  "avoid": "`tail -n 50`, or `journalctl -n 50`."
+                },
+                {
+                  "mistake": "Assuming the story ends where the file ends.",
+                  "why": "Rotation moves older entries into .1 and .gz files.",
+                  "consequence": "You conclude that nothing happened when the evidence is one file away.",
+                  "avoid": "List `/var/log` and read the rotated file too."
+                },
+                {
+                  "mistake": "Deleting a log to free space or hide a mistake.",
+                  "why": "The log is the only record of what happened, and someone else may need it.",
+                  "consequence": "The cause of the next failure is gone, and the deletion itself looks like concealment.",
+                  "avoid": "Rotate or archive it. Never delete a log to tidy up."
+                }
+              ],
+              "nextStep": "Next lesson: Filtering with grep and counting what repeats. You will pull the lines you need out of a log and count how often each one happens.\n\nBefore you move on, submit the four lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -1743,22 +2292,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Filtering with grep and counting what repeats",
             "slug": "filtering-with-grep-and-counting-what-repeats",
             "order": 2,
-            "objective": "Turn a long file into one number by filtering and counting, without reading the whole thing.",
-            "body": "Logs are too large to read. You filter them instead, and the two tools you need are grep and the pair sort with uniq.\n\ngrep prints the lines that match a pattern. grep error file.log shows matching lines, grep -i ignores case, grep -n adds line numbers so you can cite what you found, and grep -c prints only a count, which is usually the number you actually wanted. grep -v inverts the match, which is how you exclude noise.\n\nCounting what repeats is the step beginners skip, and it is where the answer usually hides. sort puts identical lines next to each other, uniq -c counts consecutive duplicates, and a second sort -nr orders by count with the largest first. The combination looks like a pipeline: cut out the field you care about, sort it, count it, sort the counts. That is how you answer \"which address failed the most times\" in one line instead of an hour of scrolling.\n\nA pipeline is worth reading left to right, because each stage feeds the next. If a result looks wrong, remove the last stage and look at what the previous one produced. That habit finds the mistake faster than rereading the whole command.\n\nPractice: create a small file with three lines using printf, then count one word in it with grep -c, then run the file through sort, uniq -c and sort -nr to see the counts in order.\n\nTwo cautions. grep -r searches a whole folder tree, which on a large path can take minutes and print thousands of lines, so give it a narrow path and pipe it into head while you explore. And a pattern is not the same as a word: grep admin also matches administrator, which is sometimes what you want and sometimes a wrong count, so anchor the pattern when precision matters.",
-            "practice": "Create a three line file with printf (for example two lines starting GET and one starting POST), count GET with grep -c, then pipe the file through sort | uniq -c | sort -nr.",
-            "knowledgeCheck": {
-              "question": "What does grep -c print?",
-              "options": [
-                "A. The matching lines",
-                "B. The number of matching lines",
-                "C. The file size",
-                "D. The line numbers of matches"
+            "objective": "Pull the lines you need out of a log, and count repeats instead of reading the whole file.",
+            "screens": {
+              "objective": "Pull the lines you need out of a log, and count repeats instead of reading the whole file.",
+              "tryIt": "On any log you can read:\n\ngrep -c '' /var/log/syslog\ngrep -i 'error' /var/log/syslog | tail -5\ngrep -c -i 'error' /var/log/syslog\n\nWrite three things: the total line count, one error line, and how many error lines there were. If /var/log/syslog does not exist, run the same three against `journalctl --no-pager` and say so.",
+              "explanation": "`grep` prints the lines that match, not the files. `-i` ignores case, `-c` counts the matching lines instead of printing them, `-n` adds line numbers, `-v` inverts the match, and `-r` searches a folder tree.\n\nMost real answers come from a pipe. `grep -i error FILE | sort | uniq -c | sort -rn` counts how often each distinct line appears, most frequent first. That turns a wall of text into a short list, and a short list is something you can reason about.\n\nPatterns are regular expressions, lightly: `.` matches one character, `*` repeats, `[]` matches a set. Quote the pattern, because the shell expands some of those characters before grep ever sees them.\n\nOne number needs care. Four hundred lines containing \"error\" is not four hundred incidents: one failure can write the same line on every retry. Count distinct messages, and read the times, before you call it a pattern.",
+              "questions": [
+                {
+                  "id": "grep-1",
+                  "prompt": "What does `grep -c` print?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the matching lines"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the number of matching lines"
+                    },
+                    {
+                      "id": "c",
+                      "text": "the number of files searched"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the exit status"
+                    }
+                  ],
+                  "explanation": "-c counts the matching lines instead of printing them.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "grep-2",
+                  "prompt": "Which option makes grep ignore case?",
+                  "type": "short_answer",
+                  "explanation": "-i matches regardless of upper or lower case.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "grep-3",
+                  "prompt": "You count 412 lines containing error in one log. Why is that not 412 incidents, and what do you do instead?",
+                  "type": "long_answer",
+                  "explanation": "One incident writes many lines, and the same line repeats on every retry. Count distinct messages with sort and uniq, and read the times, so the number describes events rather than text.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. The number of matching lines.",
-              "explanation": "The c stands for count. -n is the flag that adds line numbers, and it is the one to use when you need to cite the exact line you found."
+              "independentTask": "Take one log you can read, then:\n\ngrep -i 'WORD' FILE | sort | uniq -c | sort -rn | head -5\n\nWrite four lines: the word you searched, the total count, the three most frequent distinct matching lines with their counts, and one sentence on what one of them means in your own words.\n\nRead only.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with real output from your machine. The counts must match the lines shown. The last sentence must explain one message in your own words rather than repeating it.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Counting matches and calling them incidents.",
+                  "why": "Retries and repeated lines inflate the number.",
+                  "consequence": "A single failing job looks like an attack or an outage.",
+                  "avoid": "Count distinct messages with `sort | uniq -c`, and read the times."
+                },
+                {
+                  "mistake": "Leaving the pattern unquoted.",
+                  "why": "The shell expands `*` and `?` before grep sees them.",
+                  "consequence": "grep searches the wrong pattern, or the shell matches file names instead.",
+                  "avoid": "Quote the pattern: `grep -i 'fail.*auth' FILE`."
+                },
+                {
+                  "mistake": "Searching one file and concluding the machine is clean.",
+                  "why": "Each program writes its own log, and some write to the journal instead.",
+                  "consequence": "A finding in another log is missed, and the conclusion is wrong.",
+                  "avoid": "Name the logs you searched, and say which you did not."
+                }
+              ],
+              "nextStep": "That is the end of Linux Fundamentals. Next course: Networking Fundamentals, starting with IP addresses and the two versions. The bind address you read in lesson 8 is the same idea at a larger scale.\n\nBefore you move on, submit the four lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []

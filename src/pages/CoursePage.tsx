@@ -365,31 +365,16 @@ const CoursePage = () => {
     (lesson) => (lesson.body || "").trim().length > 0 || Boolean((lesson as { screens?: LessonScreensData }).screens)
   );
 
-  // Ready means the eight components exist. The server stores that verdict on the
-  // lesson, so its answer is used when it is there. For locally served lessons the
-  // same components are checked here; the answer keys are not in the client copy,
-  // so this check counts the question set and the label, and the server still
-  // decides whether an answer is right.
-  const readyLessons = allLessons.filter((lesson) => {
-    const stored = (lesson as { readiness?: { status?: string } }).readiness?.status;
-    if (stored) return stored === "ready";
-    const screens = (lesson as { screens?: LessonScreensData }).screens;
-    if (!screens) return false;
-    const checked = (screens.questions || []).filter((question) => (question.label || "checked_by_site") === "checked_by_site");
-    const mistakes = (screens.mistakes || []).filter((item) => String(item.mistake || "").trim() && String(item.why || "").trim());
-    return Boolean(
-      String(screens.objective || "").trim() &&
-        String(screens.tryIt || "").trim() &&
-        String(screens.explanation || "").trim() &&
-        checked.length >= 2 &&
-        String(screens.independentTask || "").trim() &&
-        screens.evidence?.required &&
-        screens.evidence?.kind &&
-        String(screens.evidence?.rubric || "").trim() &&
-        mistakes.length >= 2 &&
-        String(screens.nextStep || "").trim()
-    );
-  });
+  // Ready means the eight components exist AND an automated review event has been
+  // recorded for this content version. The server stores that verdict on the
+  // lesson and it is the only thing that can say ready. The browser can see the
+  // components, but it cannot see a review event, so a locally served lesson is
+  // never counted ready here: the header reports written until the server's
+  // stored readiness says otherwise, which is the same state the lesson page
+  // shows in its disclosure line.
+  const readyLessons = allLessons.filter(
+    (lesson) => (lesson as { readiness?: { status?: string } }).readiness?.status === "ready",
+  );
 
   const courseStatus: "ready" | "written" | "partial" | "outline" =
     allLessons.length > 0 && readyLessons.length === allLessons.length
