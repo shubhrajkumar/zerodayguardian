@@ -194,14 +194,14 @@ const LessonScreens = ({ courseSlug, lessonSlug, screens }: Props) => {
               onChange={(event) => setEvidenceText(event.target.value)}
               rows={6}
               placeholder="Paste or type what you found."
-              className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-slate-200 outline-none focus:border-cyan-400/40"
+              className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-slate-200 outline-none focus:border-emerald-500/50"
             />
             <div className="mt-3 flex items-center gap-3">
               <button
                 type="button"
                 onClick={submitEvidence}
                 disabled={evidenceState === "sending"}
-                className="rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-cyan-200 disabled:opacity-50"
+                className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
               >
                 {evidenceState === "sending" ? "Storing..." : evidenceState === "done" ? "Stored" : "Submit evidence"}
               </button>
@@ -269,7 +269,7 @@ const LessonScreens = ({ courseSlug, lessonSlug, screens }: Props) => {
           <button
             type="button"
             onClick={() => setIndex((value) => Math.min(steps.length - 1, value + 1))}
-            className="rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-1.5 text-xs font-semibold text-cyan-200"
+            className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
           >
             Next
           </button>

@@ -565,11 +565,7 @@ const CoursePage = () => {
                               </div>
                             ) : null}
                           </div>
-                        ) : (
-                          <p className="mt-3 text-sm leading-6 text-slate-400">
-                            Not written yet. The lesson title is fixed; the text is still being produced.
-                          </p>
-                        )}
+                        ) : null}
 
                         {openLesson === lesson.slug ? (
                           <LessonReviewNote courseSlug={course.slug} lessonSlug={lesson.slug} />

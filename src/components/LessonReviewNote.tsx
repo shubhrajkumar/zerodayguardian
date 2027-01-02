@@ -28,7 +28,7 @@ const LessonReviewNote = ({ courseSlug, lessonSlug }: Props) => {
   }, [courseSlug, lessonSlug]);
 
   if (!line) return null;
-  return <p className="mt-3 terminal-font text-[10px] leading-5 text-slate-500">{line}</p>;
+  return <p className="mt-3 text-[var(--theme-text-muted)]" style={{ fontSize: "var(--text-caption)", lineHeight: 1.5 }}>{line}</p>;
 };
 
 export default LessonReviewNote;

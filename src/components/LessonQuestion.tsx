@@ -86,7 +86,7 @@ const LessonQuestion = ({ courseSlug, lessonSlug, question }: Props) => {
             disabled={state === "done"}
             rows={5}
             placeholder="Type your answer"
-            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm leading-6 text-slate-100 outline-none focus:border-cyan-500/50"
+            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm leading-6 text-slate-100 outline-none focus:border-emerald-600/60"
           />
         ) : (
           <input
@@ -94,7 +94,7 @@ const LessonQuestion = ({ courseSlug, lessonSlug, question }: Props) => {
             onChange={(event) => setText(event.target.value)}
             disabled={state === "done"}
             placeholder="Type your answer"
-            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-500/50"
+            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-600/60"
           />
         )
       ) : (
