@@ -178,7 +178,8 @@ const features: {
   },
   {
     title: "The terminal assistant",
-    line: "A chat that answers questions and points you to the lesson or the tool that fits.",
+    line: "Ask a question in the terminal at the top of this page. It answers and points you to the lesson or the tool that fits.",
+    to: "/#terminal",
     identity: "tools",
     icon: Terminal,
   },
