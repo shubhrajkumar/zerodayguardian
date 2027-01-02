@@ -86,6 +86,7 @@ const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
 const TermsPage = lazyWithRetry(() => import("./pages/TermsPage"));
 const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage"));
 const LabsPage = lazyWithRetry(() => import("./pages/LabsPage"));
+const LabRunner = lazyWithRetry(() => import("./pages/Labs/LabRunner"));
 const DemoNmapLab = lazyWithRetry(() => import("./pages/Labs/DemoNmapLab"));
 const DemoAssessmentPage = lazyWithRetry(() => import("./pages/Labs/DemoAssessmentPage"));
 const ScanPage = lazyWithRetry(() => import("./pages/ScanPage"));
@@ -397,6 +398,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/scan", component: ScanPage, requiresAuth: true },
   { path: "/labs", component: LabsPage },
   { path: "/labs/demo-nmap", component: DemoNmapLab },
+  { path: "/labs/:labId", component: LabRunner },
   { path: "/demo/assessment", component: DemoAssessmentPage },
   { path: "/demo/roadmap", component: RoadmapRedirect },
   { path: "/osint", component: OsintPage, requiresAuth: true },
