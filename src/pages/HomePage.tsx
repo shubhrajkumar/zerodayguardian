@@ -1,8 +1,8 @@
 import { useEffect } from "react";
+import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
-import { getMissionTitle, getMissionDifficulty } from "@/data/missionCatalog";
 import { useAuth } from "@/context/AuthContext";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { useGamificationSystem, getLevelLabel, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
@@ -82,40 +82,38 @@ const HomeBackground = () => (
 
 
 /**
- * The whole program as a syllabus. Every day has a real title and difficulty
- * from the mission catalogue, so the page shows the full scope of the product.
- * Only Day 1 is written, so only Day 1 is an entry a visitor can open. The
- * other days are the path, not a promise that they are ready to start.
+ * The program as a brand, not as a syllabus. The day-by-day map lives on
+ * /program, where a visitor who wants the detail can read all sixty entries.
+ * Here it is the name, one line of what it is, and a rhythm of sixty marks
+ * that carries the idea without listing a single day. The marks claim no
+ * progress: they are all the same weight.
  */
-const ProgramMap = () => {
-  const days = Array.from({ length: PROGRAM_TOTAL_DAYS }, (_, index) => index + 1);
+const ProgramBrand = () => {
+  const marks = Array.from({ length: PROGRAM_TOTAL_DAYS }, (_, index) => index + 1);
 
   return (
     <section className="relative z-10 border-t border-[color:var(--ds-border)]">
       <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-        <h2 className="ds-section ds-ink">The 60-day program</h2>
-        <p className="ds-body ds-ink-2 mt-3 max-w-2xl">
-          Every day below has its own title, objective and difficulty. Day 1 is written and open to read now.
-        </p>
-
-        <ol className="mt-10 grid gap-x-8 gap-y-0 sm:grid-cols-2 lg:grid-cols-3">
-          {days.map((day) => (
-            <li key={day} className="border-t border-[color:var(--ds-border)] py-3">
-              <div className="flex items-baseline gap-3">
-                <span className="ds-label ds-ink-2 w-10 shrink-0">{String(day).padStart(2, "0")}</span>
-                <div className="min-w-0">
-                  <p className="ds-small ds-ink">{getMissionTitle(day)}</p>
-                  <p className="ds-label ds-ink-2 mt-1">{getMissionDifficulty(day)}</p>
-                </div>
-              </div>
-              {day === 1 ? (
-                <Link to="/program" className="ds-btn ds-btn-quiet mt-2 px-0">
-                  Open Day 1
-                </Link>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <p className="ds-label ds-ink-2">The program</p>
+            <h2 className="ds-display ds-ink mt-4 max-w-2xl">
+              The {PROGRAM_TOTAL_DAYS}-day program
+            </h2>
+            <p className="ds-body ds-ink-2 mt-4 max-w-xl">
+              One mission a day, each with its own title, an objective and a difficulty. Day 1 is open and
+              readable now without an account, and the whole path is on the program page.
+            </p>
+            <Link to="/program" className="ds-btn ds-btn-quiet mt-6 px-0">
+              Read the program
+            </Link>
+          </div>
+          <div className="zdg-sixty" aria-hidden="true">
+            {marks.map((mark) => (
+              <i key={mark} style={{ "--i": mark } as CSSProperties} />
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -219,7 +217,7 @@ const HomePage = () => {
       <HomeBackground />
       <LandingHero />
       <FeatureCatalogue />
-      <ProgramMap />
+      <ProgramBrand />
       <CareerPathsSection />
       {isAuthenticated && authState === "authenticated" && <CommandCenterSummary />}
     </div>

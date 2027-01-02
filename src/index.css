@@ -1537,3 +1537,59 @@ body[data-consent-banner="open"] .zorvix-launcher {
    Never text, never a link, never a button fill. */
 [data-identity="learn"] { box-shadow: inset 0 2px 0 0 var(--ds-identity-learn); }
 [data-identity="tools"] { box-shadow: inset 0 2px 0 0 var(--ds-identity-tools); }
+
+/* ==========================================================================
+   Brand marks, home page, 2 Jan 2027
+   The wordmark gets one thin identity rule and the program gets sixty marks
+   of one weight. Transform and opacity only, one moving thing per viewport,
+   and both are still under prefers-reduced-motion.
+   ========================================================================== */
+.zdg-wordmark {
+  position: relative;
+  letter-spacing: -0.03em;
+}
+.zdg-wordmark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -12px;
+  height: 2px;
+  width: 104px;
+  background: linear-gradient(90deg, var(--ds-identity-learn), var(--ds-identity-tools));
+  transform-origin: left center;
+  animation: zdg-rule-in var(--ds-dur-3) var(--ds-ease) both;
+}
+@keyframes zdg-rule-in {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+.zdg-sixty {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 56px;
+  overflow: hidden;
+}
+.zdg-sixty i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--ds-identity-learn), var(--ds-identity-tools));
+  opacity: 0.45;
+  transform-origin: bottom center;
+  animation: zdg-sixty-in var(--ds-dur-3) var(--ds-ease) both;
+  animation-delay: calc(var(--i, 0) * 6ms);
+}
+@keyframes zdg-sixty-in {
+  from { opacity: 0.1; transform: scaleY(0.5); }
+  to { opacity: 0.45; transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zdg-wordmark::after,
+  .zdg-sixty i {
+    animation: none;
+  }
+  .zdg-sixty i { transform: none; }
+}
