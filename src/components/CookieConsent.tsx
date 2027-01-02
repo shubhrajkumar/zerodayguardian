@@ -134,11 +134,11 @@ const CookieConsent = () => {
               We also use optional cookies to improve your experience. 
               By clicking "Accept All", you consent to all cookies. 
               See our{" "}
-              <a href="/privacy" className="text-[var(--theme-accent-blue)] hover:underline" target="_blank" rel="noopener noreferrer">
+              <a href="/privacy" className="text-[var(--theme-link)] underline underline-offset-2 hover:text-[var(--theme-text)]" target="_blank" rel="noopener noreferrer">
                 Privacy Policy
               </a>{" "}
               and{" "}
-              <a href="/terms" className="text-[var(--theme-accent-blue)] hover:underline" target="_blank" rel="noopener noreferrer">
+              <a href="/terms" className="text-[var(--theme-link)] underline underline-offset-2 hover:text-[var(--theme-text)]" target="_blank" rel="noopener noreferrer">
                 Terms of Service
               </a>.
             </p>

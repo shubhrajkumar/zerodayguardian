@@ -109,6 +109,7 @@
   --theme-border: rgba(30, 41, 59, 0.6);
   --theme-text: #e2e8f0;
   --theme-text-muted: #64748b;
+  --theme-link: #94a3b8;
   --theme-text-dim: #475569;
   --theme-accent-cyan: #22d3ee;
   --theme-accent-emerald: #34d399;
@@ -209,6 +210,7 @@
   --theme-border: rgba(0, 100, 200, 0.15);
   --theme-text: #0f172a;
   --theme-text-muted: #334155;
+  --theme-link: #334155;
   --theme-text-dim: #64748b;
   --theme-accent-cyan: #0e7490;
   --theme-accent-emerald: #047857;

@@ -73,7 +73,7 @@ const Footer = () => {
                     <Link
                       key={link.to}
                       to={link.to}
-                      className="text-sm text-slate-500 hover:text-cyan-300 transition-colors font-mono"
+                      className="text-sm text-[var(--theme-link)] underline underline-offset-4 decoration-slate-600 transition-colors hover:text-slate-200 hover:decoration-slate-400 font-mono"
                     >
                       {link.label}
                     </Link>
