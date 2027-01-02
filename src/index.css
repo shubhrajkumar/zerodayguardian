@@ -1148,3 +1148,76 @@ body[data-consent-banner="open"] .zorvix-launcher {
   font-size: var(--text-caption) !important;
   line-height: 1.45 !important;
 }
+
+/* ── Reading surfaces ──────────────────────────────────────────────────────
+   Work happens on dark surfaces; reading happens on paper. Every site the
+   design study measured does this, and a lesson set in the same near-black as
+   the dashboard is the single biggest reason the lessons feel like a console
+   rather than a course. Lessons, and only lessons, get this surface. */
+:root {
+  --reading-bg: #fbfaf7;
+  --reading-card: #ffffff;
+  --reading-text: #1c1917;
+  --reading-muted: #44403c;
+  --reading-strong: #0c0a09;
+  --reading-border: #e7e5e4;
+  --reading-accent: #0f766e;
+}
+
+.reading-surface {
+  background: var(--reading-bg);
+  color: var(--reading-text);
+  border-radius: 24px;
+  padding: 1.5rem;
+}
+
+.reading-surface p,
+.reading-surface li,
+.reading-surface h1,
+.reading-surface h2,
+.reading-surface h3,
+.reading-surface strong {
+  color: inherit;
+}
+
+.reading-surface .text-slate-200,
+.reading-surface .text-slate-300,
+.reading-surface .text-slate-400,
+.reading-surface .text-slate-500,
+.reading-surface .text-slate-300\/85 {
+  color: var(--reading-muted) !important;
+}
+
+.reading-surface .bg-black\/20,
+.reading-surface .bg-black\/30,
+.reading-surface .bg-white\/\[0\.03\],
+.reading-surface .bg-slate-950\/60 {
+  background: var(--reading-card) !important;
+}
+
+.reading-surface .border-white\/8,
+.reading-surface .border-white\/10,
+.reading-surface .border-slate-700 {
+  border-color: var(--reading-border) !important;
+}
+
+.reading-surface .text-cyan-300,
+.reading-surface .text-cyan-200,
+.reading-surface .text-cyan-100 {
+  color: var(--reading-accent) !important;
+}
+
+.reading-surface .bg-cyan-400\/10 {
+  background: rgba(15, 118, 110, 0.08) !important;
+}
+
+.reading-surface .border-cyan-400\/30 {
+  border-color: rgba(15, 118, 110, 0.35) !important;
+}
+
+.reading-surface input,
+.reading-surface textarea {
+  background: var(--reading-card) !important;
+  color: var(--reading-text) !important;
+  border-color: var(--reading-border) !important;
+}

@@ -531,11 +531,13 @@ const CoursePage = () => {
                             ) : null}
 
                             {hasScreens ? (
+                              <div className="reading-surface">
                               <LessonScreens
                                 courseSlug={course.slug}
                                 lessonSlug={lesson.slug}
                                 screens={(lesson as { screens?: LessonScreensData }).screens || {}}
                               />
+                              </div>
                             ) : null}
 
 {!hasScreens && lesson.knowledgeCheck?.question ? (
