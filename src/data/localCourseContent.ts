@@ -2416,22 +2416,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "IP addresses and the two versions",
             "slug": "ip-addresses-and-the-two-versions",
             "order": 1,
-            "objective": "Read an IP address, tell IPv4 from IPv6, and explain what the address identifies.",
-            "body": "An IP address identifies a network interface so that packets can be delivered to it. It is not a person and it is not a device: one machine can have several addresses, and one address can be shared by thousands of machines behind a router.\n\nThe version you will meet first is IPv4, written as four numbers from 0 to 255 separated by dots, such as 192.168.1.20. Four bytes, about 4.3 billion possible values, which ran out for public use years ago. IPv6 is the replacement: 128 bits written as eight groups of hexadecimal digits, such as 2001:db8:85a3::8a2e:370:7334. The double colon means \"as many zeros as needed here\", and it may appear only once in an address.\n\nTwo addresses are special and worth memorising. 127.0.0.1 and its IPv6 equivalent ::1 mean this machine, which is why a service listening only on loopback is reachable from the machine itself and nowhere else.\n\nAn address on its own does not tell you where the machine is. It tells you which network it is on, and that is the only thing routing cares about. A device can move between countries and keep the same address, or sit in one room and change address every day.\n\nPractice: find your own address using your system's network settings, ip addr on Linux, ipconfig on Windows, or ifconfig on macOS. Write it down and decide whether it is IPv4 or IPv6 before reading on. An address can also change while the device stays exactly where it is, because leases expire and new ones get handed out.",
-            "practice": "Find your own IP address (ip addr on Linux, ipconfig on Windows, ifconfig on macOS) and note whether it is IPv4 or IPv6.",
-            "knowledgeCheck": {
-              "question": "What does the address 127.0.0.1 mean?",
-              "options": [
-                "A. The router",
-                "B. This machine, on loopback",
-                "C. A public address",
-                "D. The DNS server"
+            "objective": "Find the addresses your own machine uses and tell IPv4 from IPv6 on sight.",
+            "screens": {
+              "objective": "Find the addresses your own machine uses and tell IPv4 from IPv6 on sight.",
+              "tryIt": "Open a terminal.\n\nLinux: ip addr\nWindows: ipconfig\n\nWrite every address you see, one per line, and next to each one where it appears to come from. Do not read further until the list is written.",
+              "explanation": "An IP address names a machine on a network, the way a house number names a building on a street.\n\nThere are two versions. IPv4 looks like `192.168.1.10`: four numbers, each 0 to 255. There are about four billion of them, and the world ran out. IPv6 looks like `2001:db8::1`: eight groups of letters and numbers, separated by colons. There are enough for every device.\n\nMost machines have more than one address. `127.0.0.1` always means this machine. The address from your router is how your neighbours reach you. A public address is how the internet reaches you, and it often belongs to the router rather than your laptop.\n\nAn address is not a name. `example.com` is a name; the address is the number it turns into. You will see how that happens in lesson 4.",
+              "questions": [
+                {
+                  "id": "ip-1",
+                  "prompt": "Which of these is an IPv6 address?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "192.168.1.10"
+                    },
+                    {
+                      "id": "b",
+                      "text": "10.0.0.5"
+                    },
+                    {
+                      "id": "c",
+                      "text": "2001:db8::1"
+                    },
+                    {
+                      "id": "d",
+                      "text": "255.255.255.0"
+                    }
+                  ],
+                  "explanation": "IPv6 uses colons and hexadecimal groups. The other three are IPv4, four numbers with dots.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "ip-2",
+                  "prompt": "Type the address that always means this machine, and nothing else.",
+                  "type": "short_answer",
+                  "explanation": "127.0.0.1 is loopback: every machine uses it for itself. localhost is the name for the same thing.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "ip-3",
+                  "prompt": "Why does one machine usually have more than one address? A complete answer says what at least two of them are for.",
+                  "type": "long_answer",
+                  "explanation": "One address is for the machine talking to itself (127.0.0.1), one is for the local network from the router, and a public address, often the router's, is how the internet reaches it.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. This machine, on loopback.",
-              "explanation": "Loopback is a virtual interface that never leaves the machine. A service bound to 127.0.0.1 is reachable locally and invisible to the network, which is a common and deliberate choice for databases and admin panels."
+              "independentTask": "Run `ip addr` on Linux, or `ipconfig` on Windows.\n\nWrite one line per address you find: the address, and one of these three words for what it is: loopback, local, or public.\n\nThen one more line: which of them could another machine on your home network use to reach you?",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "One line per address, each labelled loopback, local or public, and a final line naming one address another machine on the same network could use. A list copied from this lesson instead of from your own machine does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Thinking an IP address identifies a person.",
+                  "why": "An address names a machine at a moment in time, and machines are shared, rented and reassigned.",
+                  "consequence": "You draw a conclusion about a person from a number that belongs to a coffee shop's router.",
+                  "avoid": "Treat an address as a location, and look for evidence beyond it."
+                },
+                {
+                  "mistake": "Believing the public address is your laptop's.",
+                  "why": "Most home networks share one public address through the router.",
+                  "consequence": "You look for your laptop on the internet and find the router instead.",
+                  "avoid": "Read the address your router gives you, and expect the public one to be the router's."
+                },
+                {
+                  "mistake": "Assuming IPv6 can be ignored.",
+                  "why": "Phones and home routers hand out IPv6 addresses by default now.",
+                  "consequence": "A machine with no IPv6 plan is reachable by an address nobody wrote down.",
+                  "avoid": "Run `ip addr` and read the colon-separated addresses as well as the dotted ones."
+                }
+              ],
+              "nextStep": "Next lesson: Private and public ranges. You will decide from the number alone whether the internet can reach it.\n\nBefore you move on, submit the address lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2440,22 +2501,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Private and public ranges",
             "slug": "private-and-public-ranges",
             "order": 2,
-            "objective": "Tell a private address from a public one, and explain why the difference matters.",
-            "body": "Most addresses you will see on a home or office network are private, and that is deliberate. Three ranges are reserved for private use by RFC 1918: 10.0.0.0 to 10.255.255.255, 172.16.0.0 to 172.31.255.255, and 192.168.0.0 to 192.168.255.255. Any address in those ranges is not routable on the public internet, no matter what it is connected to.\n\nThe mechanism that makes this useful is network address translation, NAT. Your router holds one public address and gives every device inside a private one. When a device sends a packet out, the router rewrites the source address to its own and remembers which internal machine the reply belongs to. From outside, every device in the house looks like one address.\n\nTwo consequences follow. First, a private address tells you almost nothing about location, because everyone uses the same ranges. Second, an open port on a private address is only reachable from inside that network unless a port forward exists, which is why \"it works on my laptop\" and \"it does not work from outside\" are both true at the same time.\n\nThere is a third range worth knowing: 169.254.x.x. If a machine shows one of those, it asked for an address and got no answer, so it invented one. It is not connected properly, whatever the icon says.\n\nPractice: look at your own address and decide whether it is private or public. Then look at the gateway address in the same output and decide the same thing about it. Two houses on different streets can use the same internal address without any conflict, because neither is ever routed on the internet.",
-            "practice": "Classify your own address and your gateway address as private or public using the three RFC 1918 ranges.",
-            "knowledgeCheck": {
-              "question": "A laptop shows the address 169.254.10.4. What does that usually mean?",
-              "options": [
-                "A. It has a public address",
-                "B. It could not get an address from the network",
-                "C. It is on a VPN",
-                "D. It is using IPv6"
+            "objective": "Decide from an address alone whether the internet can reach it.",
+            "screens": {
+              "objective": "Decide from an address alone whether the internet can reach it.",
+              "tryIt": "In a terminal:\n\nLinux: ip route\nWindows: ipconfig\n\nWrite your own address and your default gateway. Then answer in one line: do both of them start with the same two numbers?",
+              "explanation": "Some addresses are private. They only work inside a network, and the internet never routes them. There are three blocks: `10.` anything, `172.16.` to `172.31.`, and `192.168.` anything.\n\nYour router hands out private addresses. When you reach the internet, the router rewrites your private address to its own public one and remembers the swap. That rewrite is called NAT. It is why two homes can both use `192.168.1.10` without colliding.\n\nPrivate does not mean secret. It means not routable. Your traffic still leaves the house; it just leaves under the router's address.\n\nIf a stranger's address is `192.168.1.10`, they are telling you they are behind a router, not where they are.",
+              "questions": [
+                {
+                  "id": "priv-1",
+                  "prompt": "Which of these can the internet route to directly?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "192.168.1.5"
+                    },
+                    {
+                      "id": "b",
+                      "text": "10.4.4.4"
+                    },
+                    {
+                      "id": "c",
+                      "text": "172.20.5.4"
+                    },
+                    {
+                      "id": "d",
+                      "text": "8.8.8.8"
+                    }
+                  ],
+                  "explanation": "8.8.8.8 is a public address. The other three are inside private blocks.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "priv-2",
+                  "prompt": "Is 172.20.5.4 a private address? Type yes or no.",
+                  "type": "short_answer",
+                  "explanation": "172.16.0.0 to 172.31.255.255 is private, and 172.20 is inside that range.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "priv-3",
+                  "prompt": "Two different homes both use 192.168.1.10. Why does that not break anything, and what does the router do about it?",
+                  "type": "long_answer",
+                  "explanation": "Private addresses are not routed on the internet, so the same one can exist in many homes. The router rewrites the private address to its own public address on the way out, which is NAT.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. It could not get an address from the network.",
-              "explanation": "The 169.254 range is link local: a machine assigns itself one when DHCP does not answer. It is a symptom of a connection problem, not a working configuration."
+              "independentTask": "Find two addresses on your own machine or network:\n\n1. the private address your machine was given,\n2. your public address, from `curl ifconfig.me` on Linux or by searching \"what is my ip\" in a browser.\n\nWrite both, then one sentence on why they are different, and one sentence on which of the two a website sees.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Both addresses, a sentence that names the router's rewrite as the reason they differ, and a sentence saying the site sees the public one. Guessed addresses do not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating private as secret.",
+                  "why": "Private addresses are not routable, but the traffic still leaves through the router.",
+                  "consequence": "You assume a private address hides you, and it does not.",
+                  "avoid": "Read private as \"inside only\", and look for what actually leaves the network."
+                },
+                {
+                  "mistake": "Reading any address starting with 192 as private.",
+                  "why": "Only 192.168. is private. 192.0.2.5, for example, is not.",
+                  "consequence": "You misjudge who can reach a machine from one glance at the first number.",
+                  "avoid": "Check the full range, not the first three digits."
+                },
+                {
+                  "mistake": "Assuming the public address is the laptop's.",
+                  "why": "NAT means the public address belongs to the router.",
+                  "consequence": "You look for the wrong machine when something arrives from outside.",
+                  "avoid": "Compare the router's address with the one a website reports."
+                }
+              ],
+              "nextStep": "Next lesson: Subnets and gateways in plain terms. You will read your routing table and say which addresses are local.\n\nBefore you move on, submit the two addresses and the two sentences."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2464,22 +2586,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Subnets and gateways in plain terms",
             "slug": "subnets-and-gateways-in-plain-terms",
             "order": 3,
-            "objective": "Explain what a subnet mask and a default gateway do without doing binary arithmetic.",
-            "body": "A subnet mask answers one question: which addresses are my neighbours, and which need to be sent somewhere else. It is written as a number like 255.255.255.0, or as a prefix length like /24, which is the same thing counted differently.\n\nThe practical reading is simple. A /24 mask means the first three numbers of an address identify the network, so 192.168.1.20 and 192.168.1.99 are neighbours and 192.168.2.20 is not. A /16 means the first two numbers identify the network. A /8 means the first one does. Your machine compares the destination with its own network using the mask, and if the destination is outside, the packet goes to the default gateway.\n\nThe default gateway is the router. It is the machine your computer hands packets to when it does not know where else to send them. When someone says \"the gateway is down\", they mean nothing can leave the network, even though local devices can still talk to each other.\n\nThis is the layer where a lot of confusing behaviour lives. Two machines on the same switch but different subnets cannot talk directly, even with a cable between them. A device that can reach the printer but not the internet has a working local network and a broken gateway. Reading the address, mask and gateway together tells you which of those two it is.\n\nPractice: from the same network output you already used, note your address, your mask and your gateway. Write one sentence saying what your mask means in plain words.",
-            "practice": "Note your address, subnet mask and default gateway, then write one sentence explaining what your mask means without using binary.",
-            "knowledgeCheck": {
-              "question": "Your machine can reach the printer but not the internet. Which setting is the first suspect?",
-              "options": [
-                "A. The subnet mask",
-                "B. The default gateway",
-                "C. The MAC address",
-                "D. The DNS suffix"
+            "objective": "Read your routing table and say which addresses your machine reaches directly.",
+            "screens": {
+              "objective": "Read your routing table and say which addresses your machine reaches directly.",
+              "tryIt": "In a terminal:\n\nLinux: ip route\nWindows: route print\n\nWrite the line that starts with `default` and the address in it. Then write the other line, the one that names your own network.",
+              "explanation": "A subnet is a group of addresses that can reach each other without a router. Your home network is one.\n\nThe gateway is the machine that forwards everything else. On a home network it is the router. Its address appears on the `default` line.\n\nYour machine checks the destination before sending. If the address is inside your subnet, it sends straight there. If it is outside, it hands the packet to the gateway and lets the router work it out.\n\nThe `/24` in `192.168.1.10/24` says how much of the address names the network. A `/24` means the first three numbers are the network and the last one is the machine. Two addresses with the same first three numbers are neighbours.\n\nYou do not need the arithmetic yet. You need to read the two lines.",
+              "questions": [
+                {
+                  "id": "sub-1",
+                  "prompt": "Your address is 192.168.1.10/24. Which of these is in your subnet?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "192.168.2.5"
+                    },
+                    {
+                      "id": "b",
+                      "text": "192.168.1.200"
+                    },
+                    {
+                      "id": "c",
+                      "text": "10.0.0.5"
+                    },
+                    {
+                      "id": "d",
+                      "text": "8.8.8.8"
+                    }
+                  ],
+                  "explanation": "With /24, the first three numbers must match: 192.168.1.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "sub-2",
+                  "prompt": "In 192.168.1.10/24, how many bits name the network? Type the number.",
+                  "type": "short_answer",
+                  "explanation": "The number after the slash is the network part: 24 bits, which is the first three numbers.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "sub-3",
+                  "prompt": "What does the gateway do, and when does your machine use it?",
+                  "type": "long_answer",
+                  "explanation": "The gateway forwards packets to addresses outside your subnet. Your machine uses it whenever the destination is not local, and sends directly when it is.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. The default gateway.",
-              "explanation": "Local traffic stays inside the subnet and never needs the gateway. Anything outside goes to the gateway first, so local works and internet fails when the gateway is wrong or down."
+              "independentTask": "Run `ip route` on Linux, or `route print` on Windows.\n\nWrite three lines: your default gateway, your own subnet, and the address your machine uses.\n\nThen answer one question in a sentence: if you pinged 1.1.1.1, would the packet go through the gateway or straight out? Say how you know.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Three values taken from your own routing table, and a sentence that answers the question with a reason from the table, such as 1.1.1.1 not being in your subnet.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Thinking the gateway is the internet.",
+                  "why": "The gateway is the next machine on the way out, and there are more after it.",
+                  "consequence": "You blame your router for a problem three networks away.",
+                  "avoid": "Read the default route as \"hand it to this machine\", not \"arrive here\"."
+                },
+                {
+                  "mistake": "Assuming every network is a /24.",
+                  "why": "The size is set by the network you joined, and it can be much larger or smaller.",
+                  "consequence": "You decide two machines are neighbours when they are not.",
+                  "avoid": "Read the number after the slash before comparing addresses."
+                },
+                {
+                  "mistake": "Assuming two private addresses are on the same network.",
+                  "why": "Private ranges are large, and they are cut into many separate subnets.",
+                  "consequence": "You expect a machine at 10.1.2.3 to reach 10.9.8.7 directly, and it cannot.",
+                  "avoid": "Compare the network part of both addresses, not just the first number."
+                }
+              ],
+              "nextStep": "Next lesson: Why DNS exists. You will turn a name into an address and see what the answer really is.\n\nBefore you move on, submit the three lines and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2503,22 +2686,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Why DNS exists",
             "slug": "why-dns-exists",
             "order": 1,
-            "objective": "Explain what DNS is for and why every connection starts with a name lookup.",
-            "body": "Humans remember names and routers deliver to numbers, so something has to translate. DNS is that something: a distributed system that maps a name like example.com to an address, and it is the first step of almost every connection you make.\n\nIt is distributed on purpose. No single machine holds the whole internet. Your resolver asks a root server where to look, the root points at the servers for the top level domain, those point at the servers for the domain itself, and one of those returns the answer. The result is cached at each step for a period set by the record, which is why a change can take time to appear everywhere and why \"it works on my phone\" is a real clue rather than an excuse.\n\nRecords come in types, and three matter for beginners. A holds an IPv4 address. AAAA holds an IPv6 address. CNAME says this name is another name, which is how a domain points at a service you do not host. Mail uses MX, and TXT records often contain the verification strings a company pasted to prove it owns the domain.\n\nTwo operational notes. Modern browsers may use encrypted DNS, so a local capture shows less than it used to. And a wrong DNS answer is a classic attack: if you can control the answer, you control where the victim connects, even though the name they typed was correct.\n\nPractice: run nslookup example.com and read the answer. Then run nslookup example.com 1.1.1.1 to ask a different resolver and compare.",
-            "practice": "Run nslookup example.com, then nslookup example.com 1.1.1.1. Compare the two answers and note whether they match.",
-            "knowledgeCheck": {
-              "question": "What does a CNAME record do?",
-              "options": [
-                "A. Holds an IPv4 address",
-                "B. Points one name at another name",
-                "C. Stores mail servers",
-                "D. Encrypts the lookup"
+            "objective": "Turn a name into an address yourself, and explain why the answer can change.",
+            "screens": {
+              "objective": "Turn a name into an address yourself, and explain why the answer can change.",
+              "tryIt": "In a terminal:\n\ngetent hosts example.com\n\nWrite the line it printed, and count how many addresses came back. Then run it a second time and write whether the answer was the same.",
+              "explanation": "People remember names. Machines route addresses. DNS is the system that turns one into the other.\n\nNo single computer holds every name. A resolver asks, step by step: the root servers, then the servers for the ending (`.com`), then the server that owns the name. The answer comes back with a lifetime, in seconds, and the resolver keeps it until it expires.\n\nOne name can return several addresses, and the order can change between lookups. That is normal: it spreads load and lets a service move a machine without renaming anything.\n\nA name is not a machine. `example.com` can point at one address today and a different one next month, and nothing about the name changes. When you investigate a problem, write down the address you actually got and when you got it.",
+              "questions": [
+                {
+                  "id": "dns-1",
+                  "prompt": "What does DNS do?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "turns a name into an address"
+                    },
+                    {
+                      "id": "b",
+                      "text": "encrypts a connection"
+                    },
+                    {
+                      "id": "c",
+                      "text": "blocks bad traffic"
+                    },
+                    {
+                      "id": "d",
+                      "text": "assigns addresses to machines"
+                    }
+                  ],
+                  "explanation": "DNS translates names to addresses. Addressing is done by DHCP or by hand, encryption by TLS.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "dns-2",
+                  "prompt": "Which record type holds the IPv4 address for a name? Type the single letter.",
+                  "type": "short_answer",
+                  "explanation": "An A record holds an IPv4 address. AAAA holds an IPv6 one.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "dns-3",
+                  "prompt": "Why can the same name return different addresses on two lookups? A complete answer gives two reasons.",
+                  "type": "long_answer",
+                  "explanation": "A name can have several addresses for load spreading, and the answer is cached with a lifetime, so different resolvers or different times can return different ones.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. Points one name at another name.",
-              "explanation": "A CNAME is an alias. The resolver follows it and keeps asking until it reaches a record that holds an address. It is how www points at a hosted service without you owning the address."
+              "independentTask": "Resolve two names and compare:\n\ngetent hosts example.com\ngetent hosts cloudflare.com\n\nWrite one line per name with the addresses you got. Then one sentence: what did the two answers have in common, and what was different?",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "One line per name with the real addresses your machine returned, and a sentence that names a real difference, such as one returning IPv6 addresses and the other IPv4, or different numbers of answers.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Believing a name belongs to one fixed machine.",
+                  "why": "A name points at whatever address its owner set, and that can change at any time.",
+                  "consequence": "You compare notes with someone, see different addresses, and assume one of you is wrong.",
+                  "avoid": "Record the address and the time, and expect the answer to move."
+                },
+                {
+                  "mistake": "Thinking DNS is one server somewhere.",
+                  "why": "It is a hierarchy of servers, plus caches in between.",
+                  "consequence": "You cannot explain why one person sees the new site and another still sees the old one.",
+                  "avoid": "Remember the cache and its lifetime when an answer looks stale."
+                },
+                {
+                  "mistake": "Confusing the name with the site.",
+                  "why": "The name only says which address to try; the site is what answers there.",
+                  "consequence": "You blame DNS for an error that came from the web server.",
+                  "avoid": "Resolve the name first. If you get an address, DNS is not the problem."
+                }
+              ],
+              "nextStep": "Next lesson: What a lookup asks, and what happens when it fails. You will read a failed lookup and say which part failed.\n\nBefore you move on, submit the two lines and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2527,22 +2771,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "What a lookup asks and what happens when it fails",
             "slug": "what-a-lookup-asks-and-what-happens-when-it-fails",
             "order": 2,
-            "objective": "Read a DNS answer and its failure cases, and know which failure you are looking at.",
-            "body": "A lookup asks one question: what is the address for this name, for this record type. The answer comes back with a status, and the status is the useful part.\n\nA successful answer returns one or more records and a time to live, the number of seconds a resolver may keep the answer. A name that does not exist returns NXDOMAIN, which is a clear answer: this name is not registered. A name that exists but has no record of the type you asked for returns an empty answer, which is different from not existing. A resolver that cannot be reached at all returns nothing, and that is a network problem rather than a DNS problem.\n\nThose three failures look identical in a browser: the page does not load. Telling them apart takes one command. If the lookup returns NXDOMAIN, the name is wrong or the domain has expired. If it returns an address but the page still fails, DNS is fine and the problem is further along: the port, the connection, or the server. If the lookup times out, you have a network or resolver problem.\n\nThis is why \"it is always DNS\" is a joke with a real edge. A name lookup failure stops everything downstream, and it is the cheapest thing to check first.\n\nPractice: look up a name that certainly does not exist, such as thisdoesnotexist.example, and read the response. Then look up a name that does exist and compare the two outputs. Keep those two apart in your notes: NXDOMAIN is an answer, a timeout is silence.",
-            "practice": "Look up thisdoesnotexist.example and read the failure, then look up a real name and compare. Say in one line which failure you saw.",
-            "knowledgeCheck": {
-              "question": "A lookup returns an address, but the site still will not load. What have you ruled out?",
-              "options": [
-                "A. Nothing",
-                "B. DNS resolution",
-                "C. The firewall",
-                "D. The server"
+            "objective": "Read a failed lookup and say whether the name, the resolver or the answer failed.",
+            "screens": {
+              "objective": "Read a failed lookup and say whether the name, the resolver or the answer failed.",
+              "tryIt": "In a terminal, run both:\n\ngetent hosts example.com\ngetent hosts does-not-exist-zdg.example\n\nWrite the exact line each one printed. One succeeded and one did not. Do not read further until both lines are written.",
+              "explanation": "A lookup asks one question: what address belongs to this name?\n\nThe answers fail in different ways, and each way points somewhere else.\n\n`NXDOMAIN` means the name does not exist. The resolver asked and was told there is nothing there. Check your spelling.\n\n`SERVFAIL` means the resolver could not get an answer at all. The name may exist; the lookup failed.\n\nA timeout means nothing answered. The resolver itself, or the network to it, is the problem.\n\nOne more thing sits in front of DNS. `/etc/hosts` on Linux, and a hosts file on Windows, can name an address directly. It is read first, so an entry there wins over DNS and explains a lookup that returns the wrong address.",
+              "questions": [
+                {
+                  "id": "look-1",
+                  "prompt": "What does NXDOMAIN mean?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the name does not exist"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the resolver is down"
+                    },
+                    {
+                      "id": "c",
+                      "text": "the site is down"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the address is private"
+                    }
+                  ],
+                  "explanation": "NXDOMAIN is an answer: the name is not there. SERVFAIL and timeouts are failures to get an answer.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "look-2",
+                  "prompt": "Type the path of the Linux file that can name an address directly and is read before DNS.",
+                  "type": "short_answer",
+                  "explanation": "/etc/hosts is checked first, which is why a wrong entry there beats a correct DNS answer.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "look-3",
+                  "prompt": "NXDOMAIN, SERVFAIL and a timeout each point somewhere different. Say where each one points.",
+                  "type": "long_answer",
+                  "explanation": "NXDOMAIN means the name does not exist, so check the spelling. SERVFAIL means the resolver could not get an answer. A timeout means nothing answered, so the resolver or the network to it is the problem.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. DNS resolution.",
-              "explanation": "If the name resolved, DNS did its job. The failure is further along: the port is blocked, the connection fails, or the server answers with an error. Each of those has a different next check."
+              "independentTask": "Cause two different failures and compare them:\n\ngetent hosts does-not-exist-zdg.example\ndig @1.1.1.1 does-not-exist-zdg.example\n\nWrite the exact message each one printed, then one sentence on whether they failed the same way, and why.\n\nIf `dig` is not installed, say so and use `nslookup` instead.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Both messages copied word for word, and a sentence that names the real difference, such as the same NXDOMAIN coming from a different resolver. A guessed message does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Reading every failed lookup as \"the site is down\".",
+                  "why": "A lookup failure is about the name, not about the service behind it.",
+                  "consequence": "You wait for a site that is running, or chase an outage that is not there.",
+                  "avoid": "Read which failure it was before deciding anything."
+                },
+                {
+                  "mistake": "Editing DNS settings when the hosts file is the cause.",
+                  "why": "The hosts file is read first and wins.",
+                  "consequence": "You change resolvers for an hour while the wrong line sits in a file on your own machine.",
+                  "avoid": "Read `/etc/hosts` before touching DNS settings."
+                },
+                {
+                  "mistake": "Retrying a SERVFAIL until it works.",
+                  "why": "A SERVFAIL is an answer about the resolver's failure, not a coin flip.",
+                  "consequence": "You learn nothing and the same failure returns.",
+                  "avoid": "Try a different resolver once, and compare the two answers."
+                }
+              ],
+              "nextStep": "Next lesson: Ports. You will see how one address serves many services.\n\nBefore you move on, submit the two messages and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2566,22 +2871,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "Ports",
             "slug": "ports",
             "order": 1,
-            "objective": "Explain what a port is, why one address can host many services, and how to read a port number in a URL.",
-            "body": "An address gets a packet to a machine. A port gets it to a program on that machine. Without ports, one address could only host one service, and every server would need a separate address for its website, its mail and its database.\n\nA port is a number from 0 to 65535. The range below 1024 is reserved for well known services and normally needs elevated privileges to bind. A few numbers are worth knowing because you will read them constantly: 22 for SSH, 53 for DNS, 80 for plain HTTP, 443 for HTTPS, 3306 for MySQL, 3389 for remote desktop on Windows. Those are conventions, not rules, and a service can be moved to any port, which is exactly why a scan does not stop at the well known list.\n\nA URL hides the port when it uses the default. https://example.com means https://example.com:443. Writing the port explicitly is a useful habit when you are testing, because it makes the connection target visible.\n\nTwo ideas are easy to mix up. A port being open means a program is listening. A port being reachable means a firewall and the network allow you to get there. A database listening on 3306 on a machine you can only reach over a private network is open and not reachable from outside, and both statements are true.\n\nPractice: run curl -v https://example.com and find the line that says which address and port it connected to. Nothing is changed by a GET request to a public page.",
-            "practice": "Run curl -v https://example.com and find the address and port it connected to. Note the port number.",
-            "knowledgeCheck": {
-              "question": "A service listens on port 8443 instead of 443. Is that a vulnerability?",
-              "options": [
-                "A. Yes, ports above 1024 are insecure",
-                "B. Not by itself, the port number is a convention",
-                "C. Yes, HTTPS must use 443",
-                "D. Only on Windows"
+            "objective": "Read a connection and tell the server's port from the client's.",
+            "screens": {
+              "objective": "Read a connection and tell the server's port from the client's.",
+              "tryIt": "Open a browser tab to any site, then in a terminal:\n\nss -tun\n\nWrite one line with two addresses in it, and mark which side has the lower port number.",
+              "explanation": "One address can serve many services. The port number says which one.\n\nA server listens on a fixed port that everyone agrees on: 22 for SSH, 80 for HTTP, 443 for HTTPS, 53 for DNS. You do not choose it; the service does.\n\nA client uses a high, random port for each connection, so two tabs to the same site do not collide. That port is temporary.\n\nA connection is named by both ends: your address and port, and their address and port. The pair is what identifies one conversation out of many.\n\nSo when you read `192.168.1.10:51544 -> 93.184.216.34:443`, the right-hand port tells you the service, and the left-hand port is your side of this one conversation.",
+              "questions": [
+                {
+                  "id": "port-1",
+                  "prompt": "In 192.168.1.10:51544 -> 93.184.216.34:443, which side is the server?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the left, port 51544"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the right, port 443"
+                    },
+                    {
+                      "id": "c",
+                      "text": "both"
+                    },
+                    {
+                      "id": "d",
+                      "text": "neither"
+                    }
+                  ],
+                  "explanation": "443 is the fixed HTTPS port, so the right-hand side is the server. 51544 is the client's temporary port.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "port-2",
+                  "prompt": "Which port does HTTPS use by default? Type the number.",
+                  "type": "short_answer",
+                  "explanation": "HTTPS listens on 443. HTTP listens on 80.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "port-3",
+                  "prompt": "Why is the client's port random and the server's fixed?",
+                  "type": "long_answer",
+                  "explanation": "The server's port is fixed so clients know where to connect. The client's port is random and temporary so many connections from one machine do not collide.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. Not by itself, the port number is a convention.",
-              "explanation": "Any service can listen on any free port. What matters is what is listening and who can reach it. A non standard port can slow down a casual scan, which is obscurity, not security."
+              "independentTask": "With a browser open, run `ss -tun`.\n\nPick one connection and write four lines: your address and port, the remote address and port, which port names the service, and what service you think it is. Then one sentence on how you decided.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with real values from your own machine, and a sentence that ties the service to the fixed port, not to a guess about the address.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Thinking a port number proves what the service is.",
+                  "why": "Any program can listen on any port, and 8080 can be anything.",
+                  "consequence": "You label a service from its port and are wrong about what is running.",
+                  "avoid": "Match the port to the process, as the Linux course's port lesson shows."
+                },
+                {
+                  "mistake": "Expecting the client port to stay the same.",
+                  "why": "Each connection gets its own temporary port.",
+                  "consequence": "You look for a connection that has already closed, under a number that changed.",
+                  "avoid": "Match on the remote address and port instead."
+                },
+                {
+                  "mistake": "Treating an open port as a vulnerability by itself.",
+                  "why": "A port is where a service answers, and most services are meant to.",
+                  "consequence": "You chase every listening port and miss the one that should not be there.",
+                  "avoid": "Ask what the service is and who needs it before judging the port."
+                }
+              ],
+              "nextStep": "Next lesson: TCP and UDP in one page each. You will say which of the two a job needs.\n\nBefore you move on, submit the four lines and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2590,22 +2956,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "TCP and UDP in one page each",
             "slug": "tcp-and-udp-in-one-page-each",
             "order": 2,
-            "objective": "Choose between TCP and UDP for a given job, and explain the trade in one sentence each.",
-            "body": "TCP and UDP are the two ways applications send data over IP, and the difference is what each one guarantees.\n\nTCP is the careful one. Before any data moves, both sides complete a handshake: one side sends SYN, the other replies SYN-ACK, and the first sends ACK. After that, every segment is acknowledged, missing ones are resent, and the receiving side puts them back in order. That costs time and headers, and it buys reliability and ordering. The web, email, file transfer and remote shells all use TCP, because a missing byte in a document or a command is not acceptable.\n\nUDP is the fast one. There is no handshake, no acknowledgement and no ordering. A packet is sent and forgotten. That is perfect for anything where a late packet is worse than a lost one: live voice and video, DNS lookups, and online games. HTTP/3, the newest version of the web protocol, runs over QUIC, which is built on UDP and adds reliability where it wants it.\n\nThe practical consequence for security work: a TCP port scan is a conversation, while a UDP scan is guesswork with timeouts. UDP scans are slow, unreliable, and easy to misread, which is why \"no UDP results\" does not mean \"no UDP services\".\n\nPractice: run curl -v https://example.com and look for the connection line, which shows TCP being used. Then run nslookup example.com, which uses UDP, and note that nothing about the output mentions a handshake. That is also why a UDP port scan needs a long timeout before its silence means anything.",
-            "practice": "Run curl -v https://example.com and note the TCP connection, then nslookup example.com for a UDP lookup. Compare what each one shows you.",
-            "knowledgeCheck": {
-              "question": "Why is DNS usually sent over UDP?",
-              "options": [
-                "A. It is encrypted",
-                "B. A single small question and answer does not justify a handshake",
-                "C. UDP is more reliable",
-                "D. TCP cannot carry DNS"
+            "objective": "Say which of the two transports a job needs, and why.",
+            "screens": {
+              "objective": "Say which of the two transports a job needs, and why.",
+              "tryIt": "In a terminal:\n\nss -tun\n\nWrite one line that starts with tcp and one that starts with udp. If you see no udp line, open a browser and run it again, then write what you see.",
+              "explanation": "Two transports carry most traffic, and they make different promises.\n\nTCP sets up a connection first, numbers every byte, asks for anything lost, and puts the pieces back in order. Web pages, SSH and email use it. The cost is a round trip before any data moves.\n\nUDP sends each message on its own, with no setup and no confirmation. DNS, live video and games use it. The cost is that a lost message is simply lost, and the program has to cope.\n\nBoth travel inside IP packets, and neither one is secure on its own. Encryption is a separate layer, which is what TLS adds.\n\nSo the question is not which is better. It is what the job needs: every byte in order, or the newest data as fast as possible.",
+              "questions": [
+                {
+                  "id": "tcp-1",
+                  "prompt": "Which transport suits a live video call?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "TCP, because every frame must arrive"
+                    },
+                    {
+                      "id": "b",
+                      "text": "UDP, because the newest frame matters more than the lost ones"
+                    },
+                    {
+                      "id": "c",
+                      "text": "Neither"
+                    },
+                    {
+                      "id": "d",
+                      "text": "Both equally"
+                    }
+                  ],
+                  "explanation": "A late frame is useless in a call. UDP lets the program drop it and carry on.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "tcp-2",
+                  "prompt": "Which transport confirms delivery and re-sends what was lost? Type the three letters.",
+                  "type": "short_answer",
+                  "explanation": "TCP numbers the bytes, acknowledges them and re-sends losses. UDP does none of that.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "tcp-3",
+                  "prompt": "Why does a file download use TCP while a DNS lookup usually uses UDP?",
+                  "type": "long_answer",
+                  "explanation": "A download needs every byte in order, so TCP's acknowledgement and retransmission matter. A DNS lookup is one small question and one small answer, where setting up a connection would cost more than it saves.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. A single small question and answer does not justify a handshake.",
-              "explanation": "A lookup is one small request and one small reply. Opening a TCP connection first would roughly double the work for no benefit. DNS does fall back to TCP for large answers and for zone transfers."
+              "independentTask": "Run `ss -tun` and find one TCP connection and one UDP socket.\n\nWrite three lines: the TCP one and what it is for, the UDP one and what it is for, and one sentence on what would go wrong if each used the other transport.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Two real entries from your own machine, each tied to a service you can name, and a sentence that gives a concrete consequence for each swap.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Calling UDP useless because it is unreliable.",
+                  "why": "Unreliable means it does not re-send, not that it fails.",
+                  "consequence": "You build a delay into something that needed speed.",
+                  "avoid": "Ask what happens to one lost message before choosing."
+                },
+                {
+                  "mistake": "Thinking TCP means secure.",
+                  "why": "TCP guarantees delivery and order, nothing more.",
+                  "consequence": "You trust a connection that anyone on the path can read.",
+                  "avoid": "Look for TLS when confidentiality matters."
+                },
+                {
+                  "mistake": "Blaming the transport for a blocked port.",
+                  "why": "A blocked port is a firewall or a service that is not running.",
+                  "consequence": "You debug the protocol while the packet never arrives.",
+                  "avoid": "Check the service and the rules before the transport."
+                }
+              ],
+              "nextStep": "Next lesson: What a firewall actually blocks. You will say what a rule can see, and what it cannot.\n\nBefore you move on, submit the three lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2614,22 +3041,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "What a firewall actually blocks",
             "slug": "what-a-firewall-actually-blocks",
             "order": 3,
-            "objective": "Explain what a firewall decides, and why a blocked port and a closed port look different.",
-            "body": "A firewall is a set of rules applied to packets, and every rule answers the same question: may this traffic pass. Rules match on address, port, protocol and direction, and the first rule that matches decides. A default deny policy means anything not explicitly allowed is dropped.\n\nThe word dropped matters. A firewall can reject traffic, which sends a refusal back, or drop it silently, which sends nothing. That is why a scan reports a port as closed when something refused and filtered when nothing answered. Both may mean the port is unusable, and only one of them tells you a firewall is in the path.\n\nFirewalls work in layers, and this is where beginners lose track. There is one on the machine itself, Windows Defender Firewall or nftables on Linux. There is one on the router at the edge of the network. Cloud providers add security groups and network policies in front of both. A port can be open on the host and still unreachable because three other layers said no.\n\nTwo habits follow. When something is unreachable, find out which layer is blocking rather than guessing, because each layer has its own place to look. And treat \"the firewall will protect it\" as a design decision to be written down, not a feeling.\n\nPractice: open your own firewall settings and note whether it is on and which applications are allowed. Do not change anything, and do not attempt to disable it. Read the rules from the top, because the first match wins and the order is the policy.",
-            "practice": "Open your system firewall settings, note whether it is enabled, and read the list of allowed applications. Change nothing.",
-            "knowledgeCheck": {
-              "question": "A scan reports a port as filtered rather than closed. What does that suggest?",
-              "options": [
-                "A. The service crashed",
-                "B. Something dropped the packets instead of refusing them",
-                "C. The port is encrypted",
-                "D. The host is down"
+            "objective": "Say what a firewall rule can match on, and what it cannot see.",
+            "screens": {
+              "objective": "Say what a firewall rule can match on, and what it cannot see.",
+              "tryIt": "In a terminal:\n\nss -ltn\n\nWrite every listening port and the address it is bound to. Note any bound to 0.0.0.0 or [::] rather than 127.0.0.1.",
+              "explanation": "A firewall decides, per connection, whether to let it through. Its rules match on facts about the packet: the source and destination address, the port, the protocol, and the direction.\n\nMost firewalls end with a default rule. Either everything not allowed is dropped, or everything not blocked is allowed. The first is safer, and it is what \"default deny\" means.\n\nWhat a firewall cannot see is what happens after the connection. If the service behind the port is badly written, the firewall let the attack in through an open door.\n\nIt also cannot fix where a service listens. A program bound to 0.0.0.0 answers every network it can reach; bound to 127.0.0.1, only this machine can connect. That choice is made by the service, not by a rule.\n\nA firewall narrows who can knock. It never makes the room inside safe.",
+              "questions": [
+                {
+                  "id": "fw-1",
+                  "prompt": "What can a firewall rule match on?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the contents of a web form"
+                    },
+                    {
+                      "id": "b",
+                      "text": "address, port, protocol and direction"
+                    },
+                    {
+                      "id": "c",
+                      "text": "whether a password is strong"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the file a program writes"
+                    }
+                  ],
+                  "explanation": "Rules work on connection facts. What a form contains is invisible to them.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "fw-2",
+                  "prompt": "Type the address a service binds to if only this machine may connect to it.",
+                  "type": "short_answer",
+                  "explanation": "127.0.0.1 is loopback. A service bound there is unreachable from the network, whatever the firewall says.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "fw-3",
+                  "prompt": "Why does a firewall not make a badly written service safe? A complete answer says what the firewall decides and what it never sees.",
+                  "type": "long_answer",
+                  "explanation": "The firewall decides whether the connection is allowed, and then it is out of the picture. It never sees what the service does with the request, so a vulnerability behind an allowed port is still reachable.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. Something dropped the packets instead of refusing them.",
-              "explanation": "Closed means the host replied with a refusal. Filtered means nothing came back, which is the signature of a firewall dropping traffic or a host that is not answering at all."
+              "independentTask": "Run `ss -ltn` and pick one listening port.\n\nWrite four lines: the port, the address it is bound to, whether that address means this machine only or every network, and one sentence on whether a firewall rule alone would make it safe.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with real values, and a sentence that separates what the bind address controls from what the firewall controls. If every service is on 127.0.0.1, say so: that is a real answer.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating NAT as a firewall.",
+                  "why": "NAT rewrites addresses. It was not designed to decide what is allowed.",
+                  "consequence": "You count on a side effect for protection it does not provide.",
+                  "avoid": "Look for actual rules, not for the router's address translation."
+                },
+                {
+                  "mistake": "Believing a firewall inspects application content.",
+                  "why": "Ordinary rules see addresses, ports and protocols.",
+                  "consequence": "You assume a form is protected when only the port is filtered.",
+                  "avoid": "Fix the service, and use content inspection only where it exists."
+                },
+                {
+                  "mistake": "Opening a port \"temporarily\" and forgetting it.",
+                  "why": "Rules outlive the reason they were added.",
+                  "consequence": "A service stays reachable long after the test that needed it.",
+                  "avoid": "Write down every rule you add, with the reason and the date to remove it."
+                }
+              ],
+              "nextStep": "Next lesson: HTTP requests and responses. You will read a status code and say whose problem it is.\n\nBefore you move on, submit the four lines."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2653,22 +3141,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "HTTP requests and responses",
             "slug": "http-requests-and-responses",
             "order": 1,
-            "objective": "Read a raw HTTP exchange and name each part of the request and the response.",
-            "body": "HTTP is a text conversation with a fixed shape, and reading one exchange teaches more than a page of description.\n\nA request has a method, a path, the protocol version, then headers, then an optional body. GET asks for a resource and should not change anything. POST submits data. PUT replaces, DELETE removes. In practice many applications use only GET and POST, which is worth noting rather than admiring. Headers carry the context: Host names the site, User-Agent names the client, Cookie carries the session, Content-Type describes the body.\n\nA response has a status code, a reason phrase, headers, then a body. The code is the part to read first. 200 means fine. 301 and 302 mean a redirect, and the Location header says where to. 401 means you are not authenticated, 403 means you are authenticated and not allowed, 404 means the path is not there, 500 means the server failed while handling a correct request. Those distinctions matter when you are testing, because 403 and 401 point at different bugs.\n\nTwo later details are worth knowing. HTTP/2 and HTTP/3 change how the bytes travel and add multiplexing, but the request and response model is the same. And every response carries headers that affect security, such as Content-Security-Policy and Strict-Transport-Security, which is a topic of its own.\n\nPractice: run curl -I https://example.com to send a HEAD request and read only the status line and headers. Then run curl -v to see the request and response in full. A HEAD request is the same as GET without the body, which makes it the cheapest way to read headers.",
-            "practice": "Run curl -I https://example.com and read the status line and headers, then curl -v for the full exchange.",
-            "knowledgeCheck": {
-              "question": "What is the difference between 401 and 403?",
-              "options": [
-                "A. Nothing, they are the same",
-                "B. 401 means not authenticated, 403 means authenticated but not allowed",
-                "C. 401 is a server error, 403 is a client error",
-                "D. 403 means the page is missing"
+            "objective": "Read one request and one response and say what the status code tells you.",
+            "screens": {
+              "objective": "Read one request and one response and say what the status code tells you.",
+              "tryIt": "In a terminal:\n\ncurl -sSI https://example.com\ncurl -sS -o /dev/null -w '%{http_code}\\n' https://example.com/nope-zdg\n\nWrite the status line from the first, and the number the second printed.",
+              "explanation": "A request is a method, a path and some headers. `GET /index.html` asks for a page. The headers say what the client can accept and who it is.\n\nA response is a status, some headers and usually a body. The status is three digits, and the first digit is the whole story:\n\n2xx worked. 3xx look somewhere else. 4xx the request was wrong: 404 means no such path. 5xx the server failed while handling a good request.\n\nHeaders carry the details: the type of the body, its length, caching, and cookies.\n\nHTTPS is the same conversation inside TLS. The words on the wire are encrypted; the meaning is identical.\n\nSo when something breaks, the first question is which side failed. 4xx is usually yours to fix. 5xx is usually theirs.",
+              "questions": [
+                {
+                  "id": "http-1",
+                  "prompt": "A page returns 500. Whose side failed?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "yours: the request was wrong"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the server's: it failed while handling a good request"
+                    },
+                    {
+                      "id": "c",
+                      "text": "the network's"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the certificate's"
+                    }
+                  ],
+                  "explanation": "5xx is the server failing. 4xx is the request being wrong.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "http-2",
+                  "prompt": "Type the three-digit status that means the request succeeded.",
+                  "type": "short_answer",
+                  "explanation": "200 OK is the ordinary success. Any 2xx means it worked.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "http-3",
+                  "prompt": "A response is 302. What does that tell you, and where do you look next?",
+                  "type": "long_answer",
+                  "explanation": "302 means the resource has moved and the response says where. You follow the Location header and read the response from that address.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. 401 means not authenticated, 403 means authenticated but not allowed.",
-              "explanation": "The distinction points at different fixes. A 401 means the request carried no valid session, so the answer is to log in. A 403 means the identity is known and the permission is missing, which is where access control bugs live."
+              "independentTask": "Request three things with curl:\n\n1. a page that exists,\n2. a path that does not,\n3. a URL that redirects (try http://example.com).\n\nWrite the status for each, one header from each response, and one sentence saying which side each problem was on.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Three statuses you actually received, one real header from each response, and a sentence that puts each status on the right side. A status you did not see does not count.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating every error as the server's fault.",
+                  "why": "4xx means the request was wrong, and that is usually the client's side.",
+                  "consequence": "You wait for someone else to fix a path you typed wrong.",
+                  "avoid": "Read the first digit before deciding whose problem it is."
+                },
+                {
+                  "mistake": "Ignoring a redirect.",
+                  "why": "A 3xx answer is not the page; it is directions to the page.",
+                  "consequence": "You read the wrong body and conclude the page is empty.",
+                  "avoid": "Follow the Location header and read that response."
+                },
+                {
+                  "mistake": "Assuming 200 means the page is correct.",
+                  "why": "200 means the request worked, not that the content is right.",
+                  "consequence": "A wrong page served successfully passes your check.",
+                  "avoid": "Read the body as well as the status."
+                }
+              ],
+              "nextStep": "Next lesson: What TLS protects and what it does not. You will read a certificate and say what it proves.\n\nBefore you move on, submit the three statuses, the headers and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
@@ -2677,22 +3226,83 @@ export const localCourseContent: Record<string, LocalCourse> = {
             "title": "What TLS protects and what it does not",
             "slug": "what-tls-protects-and-what-it-does-not",
             "order": 2,
-            "objective": "State what TLS guarantees, what it leaves visible, and why the padlock is not a safety rating.",
-            "body": "TLS turns a plain connection into an encrypted one and proves who is on the other end. That is two guarantees, and both matter.\n\nThe encryption part protects what is said: request paths, headers, cookies and bodies are unreadable to anyone watching the wire. The identity part uses certificates: the server presents a certificate, the client checks that it chains to a trusted authority and that the name matches the one requested. Current practice is TLS 1.3, defined in RFC 8446, with older versions deprecated.\n\nWhat TLS does not do is just as important. It does not hide the address you connected to, the port, the timing, or roughly how much data moved. In most connections the requested server name is visible in the clear during the handshake, because the client has to say which site it wants before encryption starts. It does not prove the site is honest: a phishing site with a valid certificate is still a phishing site, and the padlock means the connection is private, not that the owner is trustworthy.\n\nFor defenders this sets the boundary of what a packet capture can tell you. You can see that a host contacted a domain at 3am for four minutes and moved two megabytes. You cannot see what was said. Reporting the second as if you had seen the first is how investigations go wrong.\n\nPractice: open any site in a browser, click the padlock and open the certificate details. Note the issuer, the validity dates and the name it is valid for.",
-            "practice": "Open a site's certificate details in your browser and note the issuer, the validity dates and the exact name it covers.",
-            "knowledgeCheck": {
-              "question": "A site has a valid certificate and a padlock. What does that prove?",
-              "options": [
-                "A. The site is trustworthy",
-                "B. The connection is encrypted and the server controls the certificate",
-                "C. The site has no malware",
-                "D. The owner is verified as a company"
+            "objective": "Read a certificate and say what the padlock proves and what it leaves uncovered.",
+            "screens": {
+              "objective": "Read a certificate and say what the padlock proves and what it leaves uncovered.",
+              "tryIt": "In a terminal:\n\necho | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -subject -issuer -enddate\n\nWrite the name on the certificate, who issued it, and the date it expires.",
+              "explanation": "TLS does three things. It encrypts the connection, so nobody in between can read it. It checks that the server holds a certificate for the name you asked for. And it detects tampering, so a changed byte is noticed.\n\nThat is a real protection, and it is also a narrow one.\n\nThe padlock does not say the site is honest. A convincing fake shop has a valid certificate too.\n\nIt does not hide the name you visited or the address you visited from anyone watching the network.\n\nIt does not protect the server from a badly written program behind it.\n\nAnd it expires. An expired certificate is a warning that the site stopped renewing it, not proof of an attack, but not something to click past without thinking either.",
+              "questions": [
+                {
+                  "id": "tls-1",
+                  "prompt": "What does the padlock prove?",
+                  "type": "single_choice",
+                  "options": [
+                    {
+                      "id": "a",
+                      "text": "the site is trustworthy"
+                    },
+                    {
+                      "id": "b",
+                      "text": "the connection is encrypted to a server holding a certificate for that name"
+                    },
+                    {
+                      "id": "c",
+                      "text": "the site has no vulnerabilities"
+                    },
+                    {
+                      "id": "d",
+                      "text": "the site is new"
+                    }
+                  ],
+                  "explanation": "The padlock is about the connection and the name. It says nothing about the people behind the site.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "tls-2",
+                  "prompt": "Which port does HTTPS use by default? Type the number.",
+                  "type": "short_answer",
+                  "explanation": "HTTPS is HTTP inside TLS, on port 443.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "tls-3",
+                  "prompt": "Name two things TLS does not protect, and say why each one still matters.",
+                  "type": "long_answer",
+                  "explanation": "It does not prove the site is honest, because a fake site can hold a valid certificate. It does not hide which name you visited, because the name is visible on the way to the server.",
+                  "label": "checked_by_site"
+                }
               ],
-              "answer": "B. The connection is encrypted and the server controls the certificate.",
-              "explanation": "A certificate proves control of a name, nothing more. Phishing sites routinely have valid certificates, and domain validated certificates do not verify a business at all."
+              "independentTask": "Inspect one certificate from any site you use:\n\necho | openssl s_client -connect SITE:443 -servername SITE 2>/dev/null | openssl x509 -noout -subject -issuer -enddate\n\nWrite four lines: the site, the name on the certificate, the issuer, and the expiry date. Then one sentence on what that certificate does not tell you about the site.",
+              "evidence": {
+                "required": true,
+                "kind": "written_response",
+                "rubric": "Four lines with values from the certificate you actually fetched, and a sentence that names something TLS does not cover, such as the site's honesty or its code.",
+                "label": "your_own_word"
+              },
+              "mistakes": [
+                {
+                  "mistake": "Treating the padlock as a safety verdict.",
+                  "why": "It proves the connection is encrypted to the named server, nothing more.",
+                  "consequence": "You trust a phishing site because the browser showed a lock.",
+                  "avoid": "Read the name on the certificate, not just the icon."
+                },
+                {
+                  "mistake": "Clicking past an expired certificate without reading it.",
+                  "why": "Expiry is a fact about the site's maintenance, and it can also be an interception attempt.",
+                  "consequence": "You accept a certificate that was not meant for that name.",
+                  "avoid": "Read the name and the issuer before you continue."
+                },
+                {
+                  "mistake": "Assuming TLS hides which site you visited.",
+                  "why": "The name is visible in the handshake and in DNS.",
+                  "consequence": "You believe a visit is private when the network can see where you went.",
+                  "avoid": "Treat the destination as visible, and protect the content, not the visit."
+                }
+              ],
+              "nextStep": "That is the end of Networking Fundamentals. Next course: Security Fundamentals, starting with confidentiality, integrity and availability.\n\nBefore you move on, submit the four lines and the sentence."
             },
             "estimatedMinutes": 20,
-            "contentVersion": "1.0",
+            "contentVersion": "2.0",
             "reviewedAt": null,
             "reviewedBy": "",
             "references": []
