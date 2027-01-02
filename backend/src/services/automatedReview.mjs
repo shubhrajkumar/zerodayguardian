@@ -68,10 +68,18 @@ export const reviewLesson = async ({ courseSlug, lessonSlug }) => {
   // lesson as empty when it is full.
   const bundled = lessonScreensBySlug?.[lessonSlug] || null;
   const storedScreens = lesson.screens || {};
-  const hasContent = (value) => {
-    if (Array.isArray(value)) return value.length > 0;
-    if (value && typeof value === "object") return Object.keys(value).length > 0;
-    return String(value || "").trim().length > 0;
+  // An object is not content just because it has keys: the stored lesson carries
+  // sub-documents with default fields (evidence {required:false, kind:"", rubric:""}),
+  // and judging by key presence made an empty lesson look written. Only a non-empty
+  // string, a non-empty array or an object with real content inside counts.
+  const hasContent = (value, depth = 0) => {
+    if (depth > 4) return false;
+    if (Array.isArray(value)) return value.some((item) => hasContent(item, depth + 1));
+    if (value && typeof value === "object") {
+      return Object.values(value).some((item) => hasContent(item, depth + 1));
+    }
+    if (typeof value === "boolean" || typeof value === "number") return false;
+    return String(value ?? "").trim().length > 0;
   };
   const storedHasContent = Object.values(storedScreens).some(hasContent);
   const screens = storedHasContent ? storedScreens : bundled?.screens || storedScreens;

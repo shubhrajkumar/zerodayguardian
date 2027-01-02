@@ -15,10 +15,18 @@ const resolveScreens = (lesson = {}) => {
   // A field counts as content only if it actually holds some. Objects used to be
   // stringified here, and "{}" reads as non-empty, so a stored lesson carrying an
   // empty evidence object looked written and the bundled screens were ignored.
-  const hasContent = (value) => {
-    if (Array.isArray(value)) return value.length > 0;
-    if (value && typeof value === "object") return Object.keys(value).length > 0;
-    return String(value || "").trim().length > 0;
+  // An object is not content just because it has keys: the stored lesson carries
+  // sub-documents with default fields (evidence {required:false, kind:"", rubric:""}),
+  // and judging by key presence made an empty lesson look written. Only a non-empty
+  // string, a non-empty array or an object with real content inside counts.
+  const hasContent = (value, depth = 0) => {
+    if (depth > 4) return false;
+    if (Array.isArray(value)) return value.some((item) => hasContent(item, depth + 1));
+    if (value && typeof value === "object") {
+      return Object.values(value).some((item) => hasContent(item, depth + 1));
+    }
+    if (typeof value === "boolean" || typeof value === "number") return false;
+    return String(value ?? "").trim().length > 0;
   };
   const storedHasContent = Object.values(stored).some(hasContent);
   const bundled = lessonScreensBySlug?.[String(lesson.slug || "").toLowerCase()];
