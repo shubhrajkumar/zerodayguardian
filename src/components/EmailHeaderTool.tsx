@@ -30,6 +30,8 @@ type HeaderResponse = {
 
 const API_PATH = "/api/tools/email-headers";
 
+const formatDelay = (seconds: number) => (seconds >= 0 ? `+${seconds}s` : `${seconds}s`);
+
 const verdictClass = (value: string | null) => {
   if (!value) return "text-slate-500";
   if (value === "pass") return "text-emerald-400";
@@ -194,7 +196,7 @@ export default function EmailHeaderTool() {
                     <span className="ml-2 text-slate-500">
                       {hop.timestamp || "no timestamp"}
                       {data.hopDelaysSeconds[index - 1] !== undefined && data.hopDelaysSeconds[index - 1] !== null
-                        ? ` (+${data.hopDelaysSeconds[index - 1]}s)`
+                        ? ` (${formatDelay(data.hopDelaysSeconds[index - 1] as number)})`
                         : ""}
                     </span>
                   </div>

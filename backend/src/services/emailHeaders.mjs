@@ -117,6 +117,13 @@ export const analyseEmailHeaders = (raw) => {
   if (spf === null && dkim === null && dmarc === null) {
     flag("no_authentication_results", "info", "No Authentication-Results header is present, so this block carries no SPF, DKIM or DMARC verdict to read.");
   }
+  // A hop stamped earlier than the hop before it means the Received headers are
+  // out of order, or something added one that no mail server wrote. Either way the
+  // transit arithmetic is not a number we can show, so it is reported instead.
+  const outOfOrder = hopDelays.some((delay) => delay !== null && delay < 0);
+  if (outOfOrder) {
+    flag("hops_out_of_order", "warn", "At least one hop is stamped earlier than the hop before it, so the Received headers are out of order or one was added by something other than a mail server. The transit time is not reported for this message.");
+  }
   const slowHop = hopDelays.findIndex((delay) => delay !== null && delay > 600);
   if (slowHop !== -1) {
     flag("slow_hop", "info", `Hop ${slowHop + 1} took ${hopDelays[slowHop]} seconds, which is long enough to be worth noting.`);
@@ -142,9 +149,9 @@ export const analyseEmailHeaders = (raw) => {
     hops: hops.map((hop) => ({ ...hop })),
     hopCount: hops.length,
     hopDelaysSeconds: hopDelays,
-    totalTransitSeconds: hopDelays.every((delay) => delay !== null) && hopDelays.length > 0
-      ? hopDelays.reduce((total, delay) => total + delay, 0)
-      : null,
+    totalTransitSeconds: outOfOrder || hopDelays.length === 0 || hopDelays.some((delay) => delay === null)
+      ? null
+      : hopDelays.reduce((total, delay) => total + delay, 0),
     flags,
     note: "These are facts read from the headers you pasted. None of them proves who sent the message: the authentication verdicts are the receiving server's, and the rest is comparison.",
   };
