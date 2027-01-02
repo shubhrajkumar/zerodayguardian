@@ -41,6 +41,7 @@ import lessonAssessmentRoutes from "./routes/lessonAssessmentRoutes.js";
 import lessonProgressRoutes from "./routes/lessonProgressRoutes.js";
 import lessonReviewRoutes from "./routes/lessonReviewRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
+import practiceLabRoutes from "./routes/practiceLabRoutes.js";
 import { registerGrader } from "./services/lessonGrading.mjs";
 import { geminiGrader } from "./services/geminiGrader.mjs";
 
@@ -764,6 +765,10 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   // verifiable at a public address. It is a record of work done here, not a
   // certification or an accreditation, and the copy on every surface says so.
   app.use("/api/certificates", requireCsrf, intelligenceRateLimit, certificateRoutes);
+
+  // Practice labs the server can check itself: a live DNS lookup and a hash
+  // recomputed over the bytes it served. No sandbox, no client claims trusted.
+  app.use("/api/practice-labs", requireCsrf, intelligenceRateLimit, practiceLabRoutes);
   app.use("/api/learning", requireCsrf, intelligenceRateLimit, learningRoutes);
   app.use("/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
