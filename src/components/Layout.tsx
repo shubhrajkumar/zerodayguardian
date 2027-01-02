@@ -1,5 +1,5 @@
 import { ReactNode, Suspense, lazy, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Swords } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -10,7 +10,10 @@ import { useAuth } from "@/context/AuthContext";
 /** Premium ZORVIX AI floating launcher — Cyber Mentor with holographic pulse */
 function ZorvixLauncher() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { isAuthenticated } = useAuth();
+  // The assistant page is the assistant: a launcher there covers the composer it points at.
+  if (pathname === "/assistant" || pathname.startsWith("/assistant/")) return null;
   return (
     <div className="zorvix-launcher fixed bottom-6 right-6 z-[1400]">
       <button

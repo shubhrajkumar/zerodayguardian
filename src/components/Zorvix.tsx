@@ -36,6 +36,8 @@ const MENTOR_TAGLINE = "I assess, guide, and push you further — like a senior 
 const MAX_ATTACHMENT_BYTES = 2_000_000;
 const DEFAULT_ATTACHMENT_PROMPT = "Analyze this attachment from a cybersecurity perspective.";
 const WELCOME_PATTERN = /^##\s*zorvi/i;
+// The session probe must always produce a decision: after this, the page shows either the chat or a plain failure line.
+const SESSION_LOAD_TIMEOUT_MS = 8000;
 const STREAM_ERROR_TEXT = "The live stream was interrupted. ZORVIX kept the workspace stable, but please retry for a complete answer.";
 const GROQ_DIRECT_MAX_LENGTH = 500;
 const GROQ_DIRECT_TIMEOUT_MS = 30_000;
@@ -779,6 +781,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
   const [, setIsSuggestionOpen] = useState(false);
   const [, setIsUtilityMenuOpen] = useState(false);
   const [isLoadingSession, setIsLoadingSession] = useState(false);
+  const [sessionLoadFailed, setSessionLoadFailed] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isPreparingAttachment, setIsPreparingAttachment] = useState(false);
   const [statusHint, setStatusHint] = useState("ZORVIX Mentor ready. Share your current challenge or ask for guidance.");
@@ -816,6 +819,7 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
     (prompt?: string, topicOverride?: NeuroTopicContext | null, attachmentOverride?: ChatAttachmentPayload | null) => Promise<void>
   >(async () => {});
   const sessionBannerTimerRef = useRef<number | null>(null);
+  const sessionLoadTokenRef = useRef(0);
   const attachmentPreviewUrlRef = useRef<string | null>(null);
 
   const visibleMessages = useMemo(
@@ -1009,47 +1013,70 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
   }, []);
 
   const loadSession = useCallback(async () => {
+    const token = sessionLoadTokenRef.current + 1;
+    sessionLoadTokenRef.current = token;
+    const isCurrent = () => sessionLoadTokenRef.current === token;
     setIsLoadingSession(true);
-    const chatReady = await syncBackendHealth();
-    if (authStillLoading) {
-      setStatusHint("ZORVIX session sync ho rahi hai...");
-      setIsLoadingSession(false);
-      return;
-    }
-    if (!canUseSyncedSession) {
+    setSessionLoadFailed(false);
+    // A probe that never settles must not leave the page on a spinner for ever.
+    const timeoutId = window.setTimeout(() => {
+      if (!isCurrent()) return;
+      sessionLoadTokenRef.current = token + 1;
       setMessages([]);
       setActiveTopic(null);
-      setStatusHint("Sign in to sync your ZORVIX session.");
-      showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
+      setSessionLoadFailed(true);
+      setStatusHint("The assistant session could not be loaded.");
       setIsLoadingSession(false);
-      window.setTimeout(() => scrollToBottom("auto"), 0);
-      return;
-    }
-    setStatusHint("Preparing the ZORVIX workspace...");
+    }, SESSION_LOAD_TIMEOUT_MS);
     try {
-      const sessionResponse = await api.get<SessionResponse>("/api/neurobot/session");
-      const payload = sessionResponse.data;
-      const nextMessages = normalizeMessages(payload.messages || []);
-      setMessages(nextMessages);
-      setActiveTopic(payload.activeTopic ?? null);
-      setLastFailure(null);
-      if (!nextMessages.some((message, index) => !(index === 0 && message.role === "assistant" && WELCOME_PATTERN.test(message.content)))) {
-        showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
-      } else {
-        hideFreshSessionBanner(true);
-        setStatusHint(chatReady ? "Workspace ready." : "Chat path unavailable.");
+      const chatReady = await syncBackendHealth();
+      if (!isCurrent()) return;
+      if (authStillLoading) {
+        setStatusHint("ZORVIX session sync ho rahi hai...");
+        setIsLoadingSession(false);
+        return;
       }
-    } catch {
-      setMessages([]);
-      setActiveTopic(null);
-      setInput("");
-      setLastFailure(null);
-      resetAttachment();
-      showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
-      setStatusHint("Workspace ready. Your next prompt will initialize a fresh session.");
+      if (!canUseSyncedSession) {
+        setMessages([]);
+        setActiveTopic(null);
+        setStatusHint("Sign in to sync your ZORVIX session.");
+        showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
+        setIsLoadingSession(false);
+        window.setTimeout(() => scrollToBottom("auto"), 0);
+        return;
+      }
+      setStatusHint("Preparing the ZORVIX workspace...");
+      try {
+        const sessionResponse = await api.get<SessionResponse>("/api/neurobot/session");
+        if (!isCurrent()) return;
+        const payload = sessionResponse.data;
+        const nextMessages = normalizeMessages(payload.messages || []);
+        setMessages(nextMessages);
+        setActiveTopic(payload.activeTopic ?? null);
+        setLastFailure(null);
+        if (!nextMessages.some((message, index) => !(index === 0 && message.role === "assistant" && WELCOME_PATTERN.test(message.content)))) {
+          showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
+        } else {
+          hideFreshSessionBanner(true);
+          setStatusHint(chatReady ? "Workspace ready." : "Chat path unavailable.");
+        }
+      } catch {
+        if (!isCurrent()) return;
+        setMessages([]);
+        setActiveTopic(null);
+        setInput("");
+        setLastFailure(null);
+        resetAttachment();
+        showFreshSessionBanner(chatReady ? "ZORVIX is ready." : "ZORVIX chat path unavailable.");
+        setStatusHint("Workspace ready. Your next prompt will initialize a fresh session.");
+      } finally {
+        if (isCurrent()) {
+          setIsLoadingSession(false);
+          window.setTimeout(() => scrollToBottom("auto"), 0);
+        }
+      }
     } finally {
-      setIsLoadingSession(false);
-      window.setTimeout(() => scrollToBottom("auto"), 0);
+      window.clearTimeout(timeoutId);
     }
   }, [authStillLoading, canUseSyncedSession, hideFreshSessionBanner, resetAttachment, scrollToBottom, showFreshSessionBanner, syncBackendHealth]);
 
@@ -1709,10 +1736,10 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
     await runAssistant(lastFailure.prompt, lastFailure.topic, lastFailure.attachmentPayload);
   }, [isPreparingAttachment, isStreaming, lastFailure, runAssistant]);
 
-  // ── Full-screen mode: auto-load session on mount ──
+  // ── Full-screen mode: auto-load the session on mount, and again once auth settles ──
   useEffect(() => {
     if (fullScreen && !messages.length) void loadSession();
-  }, [fullScreen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fullScreen, authStillLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Full-screen mode: render chat shell directly (no portal, no overlay, no launcher) ──
   if (fullScreen) {
@@ -1751,7 +1778,14 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
 
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              {isLoadingSession && !visibleMessages.length ? (
+              {!visibleMessages.length && sessionLoadFailed ? (
+                <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col items-center justify-center gap-3 py-10 text-center">
+                  <p className="text-sm font-medium text-[var(--theme-text)]">The assistant session could not be loaded just now.</p>
+                  <button type="button" onClick={() => void loadSession()} className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--theme-accent-green)] px-4 text-sm font-semibold text-[var(--theme-bg)] transition hover:shadow-[0_0_0_1px_rgba(0,255,136,0.18),0_14px_32px_rgba(0,255,136,0.18)]">
+                    Try again
+                  </button>
+                </div>
+              ) : (isLoadingSession || authStillLoading) && !visibleMessages.length ? (
                 <div className="mx-auto flex min-h-full w-full max-w-[880px] items-center justify-center py-10">
                   <div className="inline-flex items-center gap-3 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 py-3 text-sm font-medium text-[var(--theme-text)]">
                     <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
