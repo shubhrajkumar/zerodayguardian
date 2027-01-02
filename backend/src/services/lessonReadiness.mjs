@@ -12,12 +12,23 @@ export const READINESS_STATES = ["incomplete", "written", "ready"];
 // was missing everything.
 const resolveScreens = (lesson = {}) => {
   const stored = lesson.screens || {};
-  const storedHasContent = Object.values(stored).some((value) =>
-    Array.isArray(value) ? value.length > 0 : String(value || "").trim().length > 0
-  );
-  if (storedHasContent) return stored;
+  // A field counts as content only if it actually holds some. Objects used to be
+  // stringified here, and "{}" reads as non-empty, so a stored lesson carrying an
+  // empty evidence object looked written and the bundled screens were ignored.
+  const hasContent = (value) => {
+    if (Array.isArray(value)) return value.length > 0;
+    if (value && typeof value === "object") return Object.keys(value).length > 0;
+    return String(value || "").trim().length > 0;
+  };
+  const storedHasContent = Object.values(stored).some(hasContent);
   const bundled = lessonScreensBySlug?.[String(lesson.slug || "").toLowerCase()];
-  return bundled?.screens || stored;
+  if (storedHasContent) {
+    return { screens: stored, contentVersion: String(lesson.contentVersion || "") };
+  }
+  if (bundled?.screens) {
+    return { screens: bundled.screens, contentVersion: String(bundled.contentVersion || lesson.contentVersion || "") };
+  }
+  return { screens: stored, contentVersion: String(lesson.contentVersion || "") };
 };
 
 export const wordCount = (value) =>
@@ -49,8 +60,11 @@ const hasContent = (screens = {}) =>
  * @returns {{status: string, missing: string[], computedAt: Date, computedBy: string}}
  */
 export const computeLessonReadiness = (lesson = {}, context = {}) => {
-  const screens = resolveScreens(lesson);
-  const contentVersion = String(context.contentVersion || lesson.contentVersion || "");
+  const resolved = resolveScreens(lesson);
+  const screens = resolved.screens;
+  // The version follows the content that was actually scored: a bundled lesson is
+  // reviewed as its bundled version, not as the empty document's stored version.
+  const contentVersion = String(resolved.contentVersion || context.contentVersion || lesson.contentVersion || "");
   const latestAutomatedReview = context.latestAutomatedReview || null;
   const missing = [];
 

@@ -68,11 +68,16 @@ export const reviewLesson = async ({ courseSlug, lessonSlug }) => {
   // lesson as empty when it is full.
   const bundled = lessonScreensBySlug?.[lessonSlug] || null;
   const storedScreens = lesson.screens || {};
-  const storedHasContent = Object.values(storedScreens).some((value) =>
-    Array.isArray(value) ? value.length > 0 : String(value || "").trim().length > 0
-  );
+  const hasContent = (value) => {
+    if (Array.isArray(value)) return value.length > 0;
+    if (value && typeof value === "object") return Object.keys(value).length > 0;
+    return String(value || "").trim().length > 0;
+  };
+  const storedHasContent = Object.values(storedScreens).some(hasContent);
   const screens = storedHasContent ? storedScreens : bundled?.screens || storedScreens;
-  const contentVersion = String(lesson.contentVersion || bundled?.contentVersion || "");
+  const contentVersion = String(
+    (storedHasContent ? lesson.contentVersion : bundled?.contentVersion) || lesson.contentVersion || ""
+  );
 
   const scope = CHECKS.filter(([, test]) => test(screens)).map(([name]) => name);
   const failed = CHECKS.filter(([, test]) => !test(screens)).map(([name]) => name);
