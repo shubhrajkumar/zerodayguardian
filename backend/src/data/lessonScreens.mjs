@@ -118,7 +118,7 @@ export const lessonScreens = [
           "avoid": "For each input, ask which check sits in front of it, not just who signed in."
         }
       ],
-      "nextStep": "Next lesson: Bits, bytes and why size matters. You will read a file size and decide whether it is plausible for what the file claims to be.\n\nBefore you move on, finish the five lines above and submit them."
+      "nextStep": "Next lesson: Bits, bytes and why size matters. You will read a file size and decide whether it is plausible for what the file claims to be.\n\nBefore you move on, finish the five lines from the independent task and submit them."
     }
   },
   {
@@ -234,7 +234,7 @@ export const lessonScreens = [
           "avoid": "Use size as a signal, not a verdict: pair it with the file's first bytes and where it came from."
         }
       ],
-      "nextStep": "Next lesson: Files, folders and paths. You will read a path out loud and know where it points before you act on it.\n\nBefore you move on, finish the four lines above and submit them."
+      "nextStep": "Next lesson: Files, folders and paths. You will read a path out loud and know where it points before you act on it.\n\nBefore you move on, finish the four lines from the independent task and submit them."
     }
   },
   {
@@ -389,7 +389,7 @@ export const lessonScreens = [
           "avoid": "Check the notation before doing arithmetic, and remember one byte is always two hex digits."
         }
       ],
-      "nextStep": "Next: module 2 starts with what an operating system is responsible for, and why the split between kernel and user space makes a computer safer.\n\nBefore you move on, submit the base64 value above."
+      "nextStep": "Next: module 2 starts with what an operating system is responsible for, and why the split between kernel and user space makes a computer safer.\n\nBefore you move on, submit the base64 value from the independent task."
     }
   },
 ];

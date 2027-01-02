@@ -63,13 +63,13 @@ const storageKey = (courseSlug: string, lessonSlug: string) =>
 const LessonScreens = ({ courseSlug, lessonSlug, screens }: Props) => {
   const steps = useMemo(() => {
     const list: Array<{ title: string; kind: string }> = [];
-    if (String(screens.objective || "").trim()) list.push({ title: "TUM YE KAR PAOGE", kind: "objective" });
-    if (String(screens.tryIt || "").trim()) list.push({ title: "PEHLE YE TRY KARO", kind: "tryIt" });
-    if (String(screens.explanation || "").trim()) list.push({ title: "AB JO HUA WO YE THA", kind: "explanation" });
-    if (Array.isArray(screens.questions) && screens.questions.length) list.push({ title: "YE YAAD RAHA?", kind: "questions" });
-    if (String(screens.independentTask || "").trim()) list.push({ title: "AB AKELA KARO", kind: "independentTask" });
-    if (Array.isArray(screens.mistakes) && screens.mistakes.length) list.push({ title: "YAHAN LOG GALAT KARTE HAIN", kind: "mistakes" });
-    if (String(screens.nextStep || "").trim()) list.push({ title: "AAGE KYA", kind: "nextStep" });
+    if (String(screens.objective || "").trim()) list.push({ title: "WHAT YOU'LL BE ABLE TO DO", kind: "objective" });
+    if (String(screens.tryIt || "").trim()) list.push({ title: "TRY THIS FIRST", kind: "tryIt" });
+    if (String(screens.explanation || "").trim()) list.push({ title: "WHAT JUST HAPPENED", kind: "explanation" });
+    if (Array.isArray(screens.questions) && screens.questions.length) list.push({ title: "KEEP THIS IN MIND", kind: "questions" });
+    if (String(screens.independentTask || "").trim()) list.push({ title: "NOW DO IT YOURSELF", kind: "independentTask" });
+    if (Array.isArray(screens.mistakes) && screens.mistakes.length) list.push({ title: "WHERE PEOPLE GO WRONG", kind: "mistakes" });
+    if (String(screens.nextStep || "").trim()) list.push({ title: "WHAT'S NEXT", kind: "nextStep" });
     return list;
   }, [screens]);
 

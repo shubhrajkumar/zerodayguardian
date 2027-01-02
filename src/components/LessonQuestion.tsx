@@ -79,13 +79,24 @@ const LessonQuestion = ({ courseSlug, lessonSlug, question }: Props) => {
       <p className="mt-2 text-sm leading-6 text-slate-200">{question.prompt}</p>
 
       {isText ? (
-        <input
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          disabled={state === "done"}
-          placeholder="Type your answer"
-          className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-500/50"
-        />
+        isLong ? (
+          <textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            disabled={state === "done"}
+            rows={5}
+            placeholder="Type your answer"
+            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm leading-6 text-slate-100 outline-none focus:border-cyan-500/50"
+          />
+        ) : (
+          <input
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            disabled={state === "done"}
+            placeholder="Type your answer"
+            className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-500/50"
+          />
+        )
       ) : (
         <ul className="mt-3 space-y-1.5">
           {(question.options || []).map((option, index) => {
