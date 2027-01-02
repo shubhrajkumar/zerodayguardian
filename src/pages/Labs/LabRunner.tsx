@@ -79,8 +79,11 @@ const DnsRunner = ({ lab }: { lab: DnsLab }) => {
       body.results.forEach((row: { id: string; correct: boolean; expected: string | number }) => {
         rows.push(`${row.id}: ${row.correct ? "correct" : `expected ${row.expected}`}`);
       });
+      const mailExchangers = (body.facts.mailExchangers || []).map((row: string) =>
+        row.trim() === "" ? "null MX (accepts no mail)" : row,
+      );
       rows.push(`name servers: ${(body.facts.nameServers || []).join(", ") || "none listed"}`);
-      rows.push(`mail exchangers: ${(body.facts.mailExchangers || []).join(", ") || "none listed"}`);
+      rows.push(`mail exchangers: ${mailExchangers.join(", ") || "none listed"}`);
       rows.push(`SOA primary: ${body.facts.primaryNameServer || "not published"}`);
       setVerdict(rows);
     } catch (thrown) {
