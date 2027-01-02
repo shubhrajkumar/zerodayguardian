@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, FlaskConical, GraduationCap, Layers, Newspaper, Radar, Search, Terminal } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
 import { useAuth } from "@/context/AuthContext";
@@ -129,50 +129,64 @@ const ProgramBrand = () => {
  * /osint, /assistant and the labs all sit behind sign-in today, so they are
  * named here and not linked.
  */
-const features: { title: string; line: string; to?: string; identity: "learn" | "tools" }[] = [
+const features: {
+  title: string;
+  line: string;
+  to?: string;
+  identity: "learn" | "tools";
+  icon: typeof BookOpen;
+}[] = [
   {
     title: "The 60-day program",
     line: "Sixty days, each with a title, an objective and a difficulty. Day 1 is written and readable.",
     to: "/program",
     identity: "learn",
+    icon: BookOpen,
   },
   {
     title: "Port scanning",
     line: "A real TCP connect check from our server against 23 common ports. No account needed.",
     to: "/labs/demo-nmap",
     identity: "tools",
+    icon: Radar,
   },
   {
     title: "Courses and reading",
     line: "Written courses, from computing fundamentals through Linux and networking to security.",
     to: "/learn",
     identity: "learn",
+    icon: GraduationCap,
   },
   {
     title: "Blog and news",
     line: "A live cybersecurity news feed with short summaries, refreshed through the day.",
     to: "/blog",
     identity: "learn",
+    icon: Newspaper,
   },
   {
     title: "OSINT tools",
     line: "Lookups for domains, addresses, certificates and email headers, each one naming its source.",
     identity: "tools",
+    icon: Search,
   },
   {
     title: "Practice labs",
     line: "Hands-on exercises to work through what a lesson has just taught.",
     identity: "tools",
+    icon: FlaskConical,
   },
   {
     title: "The terminal assistant",
     line: "A chat that answers questions and points you to the lesson or the tool that fits.",
     identity: "tools",
+    icon: Terminal,
   },
   {
     title: "Flashcards",
     line: "Decks built from the lessons, for the terms and ports worth remembering.",
     identity: "learn",
+    icon: Layers,
   },
 ];
 
@@ -181,27 +195,48 @@ const FeatureCatalogue = () => (
     <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
       <h2 className="ds-section ds-ink">What the platform provides</h2>
       <p className="ds-body ds-ink-2 mt-3 max-w-2xl">
-        Every part of it, each with its own page.
+        The parts of the platform, and what each one gives a visitor today.
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {features.map((feature) =>
-          feature.to ? (
-            <Link key={feature.title} to={feature.to} className="ds-card flex flex-col p-6" data-motion="tilt glow" data-identity={feature.identity}>
-              <h3 className="ds-card-title ds-ink">{feature.title}</h3>
-              <p className="ds-small ds-ink-2 mt-3 flex-1">{feature.line}</p>
-              <span className="ds-small ds-accent mt-6 inline-flex items-center gap-2">
-                Open
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        {features.map((feature) => {
+          const Icon = feature.icon;
+          const body = (
+            <>
+              <span className="zdg-feature__icon">
+                <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
+              <h3 className="ds-card-title ds-ink mt-4">{feature.title}</h3>
+              <p className="ds-small ds-ink-2 mt-3 flex-1">{feature.line}</p>
+              {feature.to ? (
+                <span className="zdg-feature__path">
+                  {feature.to}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              ) : null}
+            </>
+          );
+
+          return feature.to ? (
+            <Link
+              key={feature.title}
+              to={feature.to}
+              className="ds-card zdg-feature flex flex-col p-6"
+              data-motion="tilt glow"
+              data-identity={feature.identity}
+            >
+              {body}
             </Link>
           ) : (
-            <div key={feature.title} className="ds-card flex flex-col p-6" data-identity={feature.identity}>
-              <h3 className="ds-card-title ds-ink">{feature.title}</h3>
-              <p className="ds-small ds-ink-2 mt-3 flex-1">{feature.line}</p>
+            <div
+              key={feature.title}
+              className="ds-card zdg-feature flex flex-col p-6"
+              data-identity={feature.identity}
+            >
+              {body}
             </div>
-          )
-        )}
+          );
+        })}
       </div>
     </div>
   </section>
@@ -216,10 +251,10 @@ const HomePage = () => {
     <div className="zdg-home relative min-h-screen">
       <HomeBackground />
       <LandingHero />
+      {isAuthenticated && authState === "authenticated" && <CommandCenterSummary />}
+      <CareerPathsSection />
       <FeatureCatalogue />
       <ProgramBrand />
-      <CareerPathsSection />
-      {isAuthenticated && authState === "authenticated" && <CommandCenterSummary />}
     </div>
   );
 };

@@ -1593,3 +1593,82 @@ body[data-consent-banner="open"] .zorvix-launcher {
   }
   .zdg-sixty i { transform: none; }
 }
+
+/* ==========================================================================
+   Feature cards as product, 2 Jan 2027
+   Each card carries one thin identity colour: a hairline at the top, a corner
+   wash, and the icon. Cyan is learning, violet is tooling. The colour never
+   becomes text, a link or a button fill, and nothing here moves on its own.
+   ========================================================================== */
+.zdg-feature {
+  position: relative;
+  isolation: isolate;
+  transition: translate var(--ds-dur-1) var(--ds-ease), border-color var(--ds-dur-1) var(--ds-ease);
+}
+.zdg-feature[data-identity="learn"] { --brand: 34 211 238; }
+.zdg-feature[data-identity="tools"] { --brand: 167 139 250; }
+.zdg-feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 85% at 100% 0%, rgb(var(--brand) / 0.13), transparent 62%);
+  opacity: 0.9;
+  z-index: -1;
+}
+a.zdg-feature:hover,
+a.zdg-feature:focus-visible {
+  translate: 0 -2px;
+  border-color: rgb(var(--brand) / 0.5);
+}
+.zdg-feature__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--brand) / 0.32);
+}
+.zdg-feature__path {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  font-family: var(--ds-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ds-ink-2);
+}
+a.zdg-feature:hover .zdg-feature__path,
+a.zdg-feature:focus-visible .zdg-feature__path {
+  color: var(--ds-ink);
+}
+
+/* The button glow, deeper: two layers that follow the pointer, plus a hairline
+   ring that comes up on hover. Opacity and background only. */
+[data-motion~="glow"]::after {
+  background:
+    radial-gradient(240px circle at var(--mx) var(--my), rgb(45 212 167 / 0.26), transparent 62%),
+    radial-gradient(420px circle at var(--mx) var(--my), rgb(34 211 238 / 0.12), transparent 72%);
+}
+.zdg-home .ds-btn-primary {
+  box-shadow: inset 0 0 0 1px rgb(45 212 167 / 0.28);
+  transition: box-shadow var(--ds-dur-1) var(--ds-ease), background-color var(--ds-dur-1) var(--ds-ease);
+}
+.zdg-home .ds-btn-primary:hover,
+.zdg-home .ds-btn-primary:focus-visible {
+  box-shadow: inset 0 0 0 1px rgb(45 212 167 / 0.55), 0 0 24px rgb(45 212 167 / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zdg-feature,
+  a.zdg-feature:hover,
+  a.zdg-feature:focus-visible {
+    translate: none;
+    transition: none;
+  }
+}

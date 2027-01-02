@@ -46,11 +46,18 @@ const CareerPathsSection = () => (
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {paths.map((path) => {
+        {paths.map((path, index) => {
           const Icon = path.icon;
           return (
-            <div key={path.title} className="ds-card flex flex-col p-6" data-motion="tilt glow">
-              <Icon className="h-5 w-5 ds-accent" aria-hidden="true" />
+            <div
+              key={path.title}
+              className="ds-card zdg-feature flex flex-col p-6"
+              data-motion="tilt glow"
+              data-identity={index % 2 === 0 ? "learn" : "tools"}
+            >
+              <span className="zdg-feature__icon">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
               <h3 className="ds-card-title ds-ink mt-4">{path.title}</h3>
               <p className="ds-label ds-ink-2 mt-1">{path.level}</p>
               <p className="ds-small ds-ink-2 mt-3 flex-1">{path.line}</p>
