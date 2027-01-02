@@ -1,5 +1,5 @@
 import { Course } from "../models/Course.mjs";
-import { computeLessonReadiness } from "./lessonReadiness.mjs";
+import { computeLessonReadiness, resolveScreens } from "./lessonReadiness.mjs";
 import { recordReviewEvent } from "./lessonReviews.mjs";
 import { LessonReviewEvent } from "../models/LessonReviewEvent.mjs";
 import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
@@ -67,7 +67,8 @@ export const reviewLesson = async ({ courseSlug, lessonSlug }) => {
   // review has to look at the same screens the learner sees, or it records a
   // lesson as empty when it is full.
   const bundled = lessonScreensBySlug?.[lessonSlug] || null;
-  const storedScreens = lesson.screens || {};
+  const rawScreens = lesson.screens;
+  const storedScreens = rawScreens && typeof rawScreens.toObject === "function" ? rawScreens.toObject() : rawScreens || {};
   // An object is not content just because it has keys: the stored lesson carries
   // sub-documents with default fields (evidence {required:false, kind:"", rubric:""}),
   // and judging by key presence made an empty lesson look written. Only a non-empty
@@ -154,7 +155,11 @@ export const ensureReviewForLesson = async ({ courseSlug, lessonSlug }) => {
     const lesson = findLesson(course, lessonSlug);
     if (!lesson) return null;
 
-    const contentVersion = String(lesson.contentVersion || "");
+    // The version that matters is the one of the content that will be reviewed -
+    // the bundled screens when the stored copy is empty. Using the stored version
+    // here made the route find an old review for an empty document and stop.
+    const resolved = resolveScreens(lesson);
+    const contentVersion = String(resolved.contentVersion || lesson.contentVersion || "");
     const existing = await LessonReviewEvent.findOne({
       courseSlug,
       lessonSlug,

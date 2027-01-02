@@ -10,8 +10,11 @@ export const READINESS_STATES = ["incomplete", "written", "ready"];
 // their screens on the course document and some are shipped in
 // src/data/lessonScreens.mjs; scoring an empty stored copy said a written lesson
 // was missing everything.
-const resolveScreens = (lesson = {}) => {
-  const stored = lesson.screens || {};
+export const resolveScreens = (lesson = {}) => {
+  // A Mongoose sub-document carries internal fields, so its Object.values are never
+  // empty even when the lesson holds nothing. Convert it to a plain object first.
+  const rawScreens = lesson.screens;
+  const stored = rawScreens && typeof rawScreens.toObject === "function" ? rawScreens.toObject() : rawScreens || {};
   // A field counts as content only if it actually holds some. Objects used to be
   // stringified here, and "{}" reads as non-empty, so a stored lesson carrying an
   // empty evidence object looked written and the bundled screens were ignored.
