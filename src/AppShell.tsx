@@ -5,14 +5,13 @@
  * Extracted from App.tsx to reduce the critical path JS bundle.
  * Loaded via React.lazy() after the initial paint.
  */
-import { ComponentType, LazyExoticComponent, ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { ComponentType, LazyExoticComponent, ReactNode, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import PageTransition from "./components/PageTransition";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SEOManager, { type JsonLdEntry } from "./components/SEOManager";
 import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
-import WakeUpLoader from "./components/ui/WakeUpLoader";
 import ServerWakeUpBanner from "./components/ui/ServerWakeUpBanner";
 import { clearAnonymousClientState } from "./lib/apiClient";
 import { UserProgressProvider, useUserProgress } from "./context/UserProgressContext";
@@ -85,7 +84,6 @@ const AssistantPage = lazyWithRetry(() => import("./pages/AssistantPage"));
 const PublicProfilePage = lazyWithRetry(() => import("./pages/PublicProfilePage"));
 const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
 const TermsPage = lazyWithRetry(() => import("./pages/TermsPage"));
-const ContactPage = lazyWithRetry(() => import("./pages/ContactPage"));
 const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage"));
 const DemoNmapLab = lazyWithRetry(() => import("./pages/Labs/DemoNmapLab"));
 const DemoAssessmentPage = lazyWithRetry(() => import("./pages/Labs/DemoAssessmentPage"));
@@ -284,41 +282,11 @@ const GlobalScrollReveal = () => {
 };
 
 const ColdStartWatcher = () => {
-  const [coldStart, setColdStart] = useState(false);
-  const [retryCountdown, setRetryCountdown] = useState(0);
-  const retryRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    const handleColdStart = () => {
-      setColdStart(true);
-      setRetryCountdown(3);
-      retryRef.current = () => {};
-    };
-
-    const handleApiSuccess = () => {
-      setColdStart(false);
-    };
-
-    window.addEventListener("api:coldstart", handleColdStart);
-    window.addEventListener("api:success", handleApiSuccess);
-    return () => {
-      window.removeEventListener("api:coldstart", handleColdStart);
-      window.removeEventListener("api:success", handleApiSuccess);
-    };
-  }, []);
-
-  return (
-    <WakeUpLoader
-      visible={coldStart}
-      message="Server is waking up, retrying..."
-      subMessage="This may take 30 seconds on first load"
-      retryCountdown={retryCountdown}
-      onRetry={() => {
-        retryRef.current?.();
-        setColdStart(false);
-      }}
-    />
-  );
+  // The page is never covered while a cold backend wakes. The toast in the api
+  // client already says the server is waking; a full-screen overlay turned a slow
+  // first load into a blank site, which is the worst thing a new visitor can meet.
+  // Each section shows its own loading state and fills in when the data arrives.
+  return null;
 };
 
 /** Detect new users (0 XP, 0 missions) and trigger onboarding */
@@ -404,6 +372,11 @@ const RoadmapRedirect = () => <Navigate to="/program" replace />;
 // there and the navigation no longer mentions labs at all.
 const LabsRedirect = () => <Navigate to="/scan" replace />;
 
+// /contact offered a support page that said, at length, that no support existed.
+// There is no working address to publish, so the page is gone and its link with
+// it; the route stays and points at the page that does describe the project.
+const ContactRedirect = () => <Navigate to="/about" replace />;
+
 const appRoutes: AppRouteDefinition[] = [
   { path: "/", component: IndexPage },
   { path: "/tools", component: ToolsPage, requiresAuth: true },
@@ -431,7 +404,7 @@ const appRoutes: AppRouteDefinition[] = [
   { path: "/about", component: AboutPage },
   { path: "/privacy", component: PrivacyPage },
   { path: "/terms", component: TermsPage },
-  { path: "/contact", component: ContactPage },
+  { path: "/contact", component: ContactRedirect },
   { path: "/auth", component: AuthPage },
   { path: "/verify-email", component: VerifyEmailPage },
   { path: "/u/:handle", component: PublicProfilePage, requiresAuth: true },

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Swords, Shield, Terminal, Radar } from "lucide-react";
+import { Swords, Radar } from "lucide-react";
 
 const footerColumns = [
   {
@@ -25,7 +25,6 @@ const footerColumns = [
       { label: "About", to: "/about" },
       { label: "Privacy", to: "/privacy" },
       { label: "Terms", to: "/terms" },
-      { label: "Contact", to: "/contact" },
     ],
   },
 ];
@@ -59,22 +58,6 @@ const Footer = () => {
                 An open training program: written courses, and a 60-day path with every day listed.
                 Read it all before you sign up for anything.
               </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Shield className="h-3.5 w-3.5 text-emerald-400" />
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Support</p>
-                </div>
-                <p className="text-sm text-slate-300">Support is not available yet.</p>
-              </div>
-              <div className="rounded-lg border border-slate-800/40 bg-slate-800/20 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Terminal className="h-3.5 w-3.5 text-cyan-400" />
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Security</p>
-                </div>
-              </div>
             </div>
           </div>
 
