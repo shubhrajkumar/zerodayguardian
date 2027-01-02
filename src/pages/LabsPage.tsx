@@ -28,11 +28,13 @@ const labs: Lab[] = [
     name: "DNS records",
     what: "Look up the A, AAAA, MX, TXT and NS records of a domain.",
     checks: "What each record points to, and which mail and name servers a domain actually uses.",
+    to: "/labs/dns",
   },
   {
     name: "File hash",
     what: "Paste or upload a file and take its SHA-256 fingerprint.",
     checks: "Whether two files are byte-identical, and whether a published hash matches the file you have.",
+    to: "/labs/hash",
   },
 ];
 
