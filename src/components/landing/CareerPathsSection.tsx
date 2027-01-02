@@ -49,7 +49,7 @@ const CareerPathsSection = () => (
         {paths.map((path) => {
           const Icon = path.icon;
           return (
-            <div key={path.title} className="ds-card flex flex-col p-6">
+            <div key={path.title} className="ds-card flex flex-col p-6" data-motion="tilt glow">
               <Icon className="h-5 w-5 ds-accent" aria-hidden="true" />
               <h3 className="ds-card-title ds-ink mt-4">{path.title}</h3>
               <p className="ds-label ds-ink-2 mt-1">{path.level}</p>

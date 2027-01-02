@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
@@ -7,6 +8,7 @@ import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { useGamificationSystem, getLevelLabel, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
 import LandingHero from "@/components/landing/LandingHero";
 import CareerPathsSection from "@/components/landing/CareerPathsSection";
+import { installPointerMotion } from "@/lib/pointerMotion";
 
 /**
  * Signed-in summary. Same scale as the rest of the home page: the next mission
@@ -129,42 +131,50 @@ const ProgramMap = () => {
  * /osint, /assistant and the labs all sit behind sign-in today, so they are
  * named here and not linked.
  */
-const features: { title: string; line: string; to?: string }[] = [
+const features: { title: string; line: string; to?: string; identity: "learn" | "tools" }[] = [
   {
     title: "The 60-day program",
     line: "Sixty days, each with a title, an objective and a difficulty. Day 1 is written and readable.",
     to: "/program",
+    identity: "learn",
   },
   {
     title: "Port scanning",
     line: "A real TCP connect check from our server against 23 common ports. No account needed.",
     to: "/labs/demo-nmap",
+    identity: "tools",
   },
   {
     title: "Courses and reading",
     line: "Written courses, from computing fundamentals through Linux and networking to security.",
     to: "/learn",
+    identity: "learn",
   },
   {
     title: "Blog and news",
     line: "A live cybersecurity news feed with short summaries, refreshed through the day.",
     to: "/blog",
+    identity: "learn",
   },
   {
     title: "OSINT tools",
     line: "Lookups for domains, addresses, certificates and email headers, each one naming its source.",
+    identity: "tools",
   },
   {
     title: "Practice labs",
     line: "Hands-on exercises to work through what a lesson has just taught.",
+    identity: "tools",
   },
   {
     title: "The terminal assistant",
     line: "A chat that answers questions and points you to the lesson or the tool that fits.",
+    identity: "tools",
   },
   {
     title: "Flashcards",
     line: "Decks built from the lessons, for the terms and ports worth remembering.",
+    identity: "learn",
   },
 ];
 
@@ -179,7 +189,7 @@ const FeatureCatalogue = () => (
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {features.map((feature) =>
           feature.to ? (
-            <Link key={feature.title} to={feature.to} className="ds-card flex flex-col p-6">
+            <Link key={feature.title} to={feature.to} className="ds-card flex flex-col p-6" data-motion="tilt glow" data-identity={feature.identity}>
               <h3 className="ds-card-title ds-ink">{feature.title}</h3>
               <p className="ds-small ds-ink-2 mt-3 flex-1">{feature.line}</p>
               <span className="ds-small ds-accent mt-6 inline-flex items-center gap-2">
@@ -188,7 +198,7 @@ const FeatureCatalogue = () => (
               </span>
             </Link>
           ) : (
-            <div key={feature.title} className="ds-card flex flex-col p-6">
+            <div key={feature.title} className="ds-card flex flex-col p-6" data-identity={feature.identity}>
               <h3 className="ds-card-title ds-ink">{feature.title}</h3>
               <p className="ds-small ds-ink-2 mt-3 flex-1">{feature.line}</p>
             </div>
@@ -201,6 +211,8 @@ const FeatureCatalogue = () => (
 
 const HomePage = () => {
   const { isAuthenticated, authState } = useAuth();
+
+  useEffect(() => installPointerMotion(), []);
 
   return (
     <div className="zdg-home relative min-h-screen">

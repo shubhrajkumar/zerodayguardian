@@ -1,6 +1,7 @@
 import { ArrowRight, Terminal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
+import TerminalPanel from "@/components/terminal/TerminalPanel";
 
 /**
  * First screen: one message, two actions, one piece of real proof.
@@ -13,6 +14,16 @@ import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
  * The background is CSS only, transform and opacity only, and stops entirely
  * under prefers-reduced-motion. No canvas, no animation library.
  */
+const PROOF_LINES = [
+  "$ zdg-portcheck --tcp-connect github.com",
+  "3 open · 20 filtered · 0 closed",
+  "23 ports checked in 9810ms",
+  "22 SSH · open",
+  "80 HTTP · open",
+  "443 HTTPS · open",
+  "Run from our server, not a simulation. TCP connect only: no version detection, no banner grab, no OS fingerprint.",
+];
+
 const LandingHero = () => {
   return (
     <section className="relative z-10 overflow-hidden">
@@ -30,36 +41,27 @@ const LandingHero = () => {
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link to="/learn" className="ds-btn ds-btn-primary">
+            <Link to="/learn" className="ds-btn ds-btn-primary" data-motion="glow">
               Start learning free
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link to="/labs/demo-nmap" className="ds-btn ds-btn-secondary">
+            <Link to="/labs/demo-nmap" className="ds-btn ds-btn-secondary" data-motion="glow">
               <Terminal className="h-4 w-4" aria-hidden="true" />
               Run the port check
             </Link>
           </div>
         </div>
 
-        <figure className="ds-card overflow-hidden">
+        <figure className="ds-card overflow-hidden" data-motion="tilt glow">
           <div className="flex items-center justify-between gap-3 border-b border-[color:var(--ds-border)] px-4 py-3">
             <span className="ds-label ds-ink-2">Port check, real output</span>
             <span className="ds-label ds-ink-2">2 Jan 2027</span>
           </div>
-          <div className="ds-mono px-4 py-4 text-[14px] leading-6">
-            <p className="ds-ink-2">$ zdg-portcheck --tcp-connect github.com</p>
-            <p className="ds-ink mt-3">
-              3 open · 20 filtered · 0 closed
-            </p>
-            <p className="ds-ink-2 mt-1">23 ports checked in 9810ms</p>
-            <p className="ds-ink mt-3">22 SSH · open</p>
-            <p className="ds-ink">80 HTTP · open</p>
-            <p className="ds-ink">443 HTTPS · open</p>
-            <p className="ds-ink-2 mt-4">
-              Run from our server, not a simulation. TCP connect only: no version detection, no banner grab, no OS
-              fingerprint.
-            </p>
-          </div>
+          <TerminalPanel
+            durationMs={9810}
+            className="rounded-none border-0"
+            lines={PROOF_LINES}
+          />
           <figcaption className="border-t border-[color:var(--ds-border)] px-4 py-3">
             <Link to="/labs/demo-nmap" className="ds-btn ds-btn-quiet px-0">
               Check a host you own
