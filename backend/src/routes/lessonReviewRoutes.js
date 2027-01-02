@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { Course } from "../models/Course.mjs";
 import { reviewLesson } from "../services/automatedReview.mjs";
+import { requireAuth } from "../middleware/auth.mjs";
+import { LessonReviewEvent } from "../models/LessonReviewEvent.mjs";
 
 const router = Router();
 
@@ -25,6 +27,69 @@ const authorize = (req, res) => {
   }
   return true;
 };
+
+// A recheck that corrects a record the server itself now knows is wrong. It takes
+// no event id and offers no general delete: the server recomputes the review, and
+// only if the stored automated event for the same content version disagrees with
+// the recomputation does it delete that stored event and record the fresh one.
+router.post("/:courseSlug/:lessonSlug/recheck", requireAuth, async (req, res) => {
+  try {
+    const courseSlug = String(req.params.courseSlug || "").trim().toLowerCase();
+    const lessonSlug = String(req.params.lessonSlug || "").trim().toLowerCase();
+
+    const before = await LessonReviewEvent.find({ courseSlug, lessonSlug, kind: "automated" })
+      .sort({ at: -1 })
+      .lean();
+
+    const result = await reviewLesson({ courseSlug, lessonSlug });
+    if (!result.ok) {
+      return res.status(404).json({ success: false, code: result.code });
+    }
+
+    const fresh = await LessonReviewEvent.findOne({
+      courseSlug,
+      lessonSlug,
+      kind: "automated",
+      contentVersion: result.contentVersion,
+    })
+      .sort({ at: -1 })
+      .lean();
+
+    const replaced = [];
+    for (const event of before) {
+      const sameVersion = String(event.contentVersion || "") === String(result.contentVersion || "");
+      const disagrees =
+        sameVersion &&
+        fresh &&
+        String(event._id) !== String(fresh._id) &&
+        (String(event.notes || "") !== String(fresh.notes || "") ||
+          JSON.stringify(event.scope || []) !== JSON.stringify(fresh.scope || []));
+      if (disagrees) {
+        await LessonReviewEvent.deleteOne({ _id: event._id });
+        replaced.push({
+          _id: String(event._id),
+          notes: event.notes,
+          scope: event.scope,
+          at: event.at,
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      courseSlug,
+      lessonSlug,
+      status: result.status,
+      missing: result.missing,
+      deleted: replaced,
+      kept: fresh
+        ? { _id: String(fresh._id), notes: fresh.notes, scope: fresh.scope, at: fresh.at }
+        : null,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: "Recheck failed" });
+  }
+});
 
 // One lesson.
 router.post("/:courseSlug/:lessonSlug", async (req, res) => {

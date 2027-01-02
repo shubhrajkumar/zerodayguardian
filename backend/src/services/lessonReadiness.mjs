@@ -2,7 +2,23 @@
 // server, and stored with the reason it is not ready. Nothing a client sends can
 // set it: every route strips a supplied readiness object before saving.
 
+import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
+
 export const READINESS_STATES = ["incomplete", "written", "ready"];
+
+// The lesson the server serves is the lesson that gets scored. Some lessons keep
+// their screens on the course document and some are shipped in
+// src/data/lessonScreens.mjs; scoring an empty stored copy said a written lesson
+// was missing everything.
+const resolveScreens = (lesson = {}) => {
+  const stored = lesson.screens || {};
+  const storedHasContent = Object.values(stored).some((value) =>
+    Array.isArray(value) ? value.length > 0 : String(value || "").trim().length > 0
+  );
+  if (storedHasContent) return stored;
+  const bundled = lessonScreensBySlug?.[String(lesson.slug || "").toLowerCase()];
+  return bundled?.screens || stored;
+};
 
 export const wordCount = (value) =>
   String(value || "")
@@ -33,7 +49,7 @@ const hasContent = (screens = {}) =>
  * @returns {{status: string, missing: string[], computedAt: Date, computedBy: string}}
  */
 export const computeLessonReadiness = (lesson = {}, context = {}) => {
-  const screens = lesson.screens || {};
+  const screens = resolveScreens(lesson);
   const contentVersion = String(context.contentVersion || lesson.contentVersion || "");
   const latestAutomatedReview = context.latestAutomatedReview || null;
   const missing = [];

@@ -2,6 +2,7 @@ import { Course } from "../models/Course.mjs";
 import { computeLessonReadiness } from "./lessonReadiness.mjs";
 import { recordReviewEvent } from "./lessonReviews.mjs";
 import { LessonReviewEvent } from "../models/LessonReviewEvent.mjs";
+import { lessonScreensBySlug } from "../data/lessonScreens.mjs";
 
 // What an automated review can actually look at, and therefore the only things it
 // is allowed to say it checked. Each entry is a named component of the lesson
@@ -61,13 +62,24 @@ export const reviewLesson = async ({ courseSlug, lessonSlug }) => {
   const lesson = findLesson(course, lessonSlug);
   if (!lesson) return { ok: false, code: "lesson_not_found" };
 
-  const screens = lesson.screens || {};
-  const contentVersion = String(lesson.contentVersion || "");
+  // The lesson the learner actually reads may be the one the server ships in
+  // src/data/lessonScreens.mjs, not the copy stored on the course document. The
+  // review has to look at the same screens the learner sees, or it records a
+  // lesson as empty when it is full.
+  const bundled = lessonScreensBySlug?.[lessonSlug] || null;
+  const storedScreens = lesson.screens || {};
+  const storedHasContent = Object.values(storedScreens).some((value) =>
+    Array.isArray(value) ? value.length > 0 : String(value || "").trim().length > 0
+  );
+  const screens = storedHasContent ? storedScreens : bundled?.screens || storedScreens;
+  const contentVersion = String(lesson.contentVersion || bundled?.contentVersion || "");
 
   const scope = CHECKS.filter(([, test]) => test(screens)).map(([name]) => name);
   const failed = CHECKS.filter(([, test]) => !test(screens)).map(([name]) => name);
 
-  const readiness = computeLessonReadiness(lesson, {
+  // Readiness is computed on the screens the review actually examined, not on an
+  // empty stored object.
+  const readiness = computeLessonReadiness({ ...lesson, screens }, {
     contentVersion,
     latestAutomatedReview: null,
   });
