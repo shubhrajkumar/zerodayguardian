@@ -211,7 +211,7 @@ export default function CertTransparencyTool() {
 
       {!data && !error ? (
         <p className="mt-3 font-mono text-[10px] text-slate-600">
-          {">"} Certificate Transparency logs are public. A lookup can take up to about ten seconds.
+          {">"} Certificate Transparency logs are public. A lookup can take up to about thirty seconds.
         </p>
       ) : null}
     </div>
