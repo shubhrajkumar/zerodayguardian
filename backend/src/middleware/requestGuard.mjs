@@ -7,6 +7,18 @@ const MAX_QUERY_KEYS = 40;
 const MAX_TOTAL_KEYS = 250;
 const MAX_DEPTH = 8;
 const MAX_STRING_LENGTH = 4000;
+// The lesson answer and evidence routes accept up to 20000 characters in their
+// own schema, so a long answer is not a security problem there. Everywhere else
+// 4000 stays the ceiling.
+const STRING_LIMIT_OVERRIDES = [
+  { pattern: /^\/api\/lessons\/[^/]+\/[^/]+\/(answer|evidence)$/, limit: 20000 },
+  { pattern: /^\/api\/tools\/email-headers$/, limit: 20000 },
+];
+const stringLimitFor = (req) => {
+  const pathname = String(req.originalUrl || req.url || "").split("?")[0];
+  const override = STRING_LIMIT_OVERRIDES.find((entry) => entry.pattern.test(pathname));
+  return override ? override.limit : MAX_STRING_LENGTH;
+};
 const ALLOWED_MUTATION_CONTENT_TYPES = [
   "application/json",
   "application/x-www-form-urlencoded",
@@ -29,7 +41,7 @@ const walk = (value, state, path = "body", depth = 0) => {
   }
 
   if (typeof value === "string") {
-    if (value.length > MAX_STRING_LENGTH) {
+    if (value.length > (state.limit || MAX_STRING_LENGTH)) {
       return createSecurityError(400, "field_too_large", `Field '${path}' is too large.`);
     }
     if (SUSPICIOUS_PATTERN.test(value)) {
@@ -100,7 +112,7 @@ export const requestGuard = (req, res, next) => {
     return;
   }
 
-  const issue = walk(req.body, { keyCount: 0 });
+  const issue = walk(req.body, { keyCount: 0, limit: stringLimitFor(req) });
   if (issue) {
     res.status(issue.status).json({
       ...issue.body,
