@@ -317,6 +317,44 @@ export const lessonScreens = [
           ],
           "explanation": "= pads the output so its length stays a multiple of four when the input did not divide evenly by three.",
           "label": "checked_by_site"
+        },
+        {
+          "id": "enc-4",
+          "prompt": "In your own words: why is base64 not encryption? A complete answer says what anyone can do with a base64 value without any key, and what that means for anything hidden with it.",
+          "type": "long_answer",
+          "grading": {
+            "method": "required_points"
+          },
+          "requiredPoints": [
+            {
+              "id": "reversible",
+              "text": "reversed without a key",
+              "anyOf": [
+                "without a key",
+                "no key",
+                "anyone can decode",
+                "anyone can reverse",
+                "reversible"
+              ]
+            },
+            {
+              "id": "hides-nothing",
+              "text": "hides nothing",
+              "anyOf": [
+                "hides nothing",
+                "hide anything",
+                "not hidden",
+                "protects nothing",
+                "anyone can read it",
+                "anyone who sees it can read",
+                "not secret",
+                "no protection"
+              ]
+            }
+          ],
+          "minPointsToPass": 2,
+          "explanation": "Base64 is a mapping, not a lock. Anyone holding the value can turn it back into the original text in one step, because no key is involved. That means it hides nothing from anyone who sees it: it exists to carry bytes through channels that expect text, and a password stored that way is a password published.",
+          "label": "checked_by_site"
         }
       ],
       "independentTask": "Encode the exact text zeroday in base64, with no line break at the end, and submit the result.\n\nWindows PowerShell:\n[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('zeroday'))\n\nLinux or macOS:\nprintf zeroday | base64\n\nSubmit the exact output your terminal printed.",

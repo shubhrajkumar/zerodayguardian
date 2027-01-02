@@ -12,7 +12,7 @@ export const stripAnswerKeys = (screens) => {
   if (Array.isArray(out.questions)) {
     out.questions = out.questions.map((question) => {
       if (!question || typeof question !== "object") return question;
-      const { correctOptionIds, acceptedAnswers, ...rest } = question;
+      const { correctOptionIds, acceptedAnswers, requiredPoints, ...rest } = question;
       return rest;
     });
   }

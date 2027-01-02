@@ -11,7 +11,7 @@ import { apiFetch } from "@/lib/apiClient";
 export type LessonQuestionData = {
   id: string;
   prompt: string;
-  type?: "single_choice" | "multi_choice" | "short_answer";
+  type?: "single_choice" | "multi_choice" | "short_answer" | "long_answer";
   options?: Array<{ id?: string; text?: string }>;
   explanation?: string;
   label?: "checked_by_site" | "your_own_word" | "not_graded";
@@ -36,7 +36,8 @@ const LessonQuestion = ({ courseSlug, lessonSlug, question }: Props) => {
   const [result, setResult] = useState<{ correct: boolean; feedback: string; label: string } | null>(null);
   const [error, setError] = useState("");
 
-  const isText = question.type === "short_answer";
+  const isLong = question.type === "long_answer";
+  const isText = question.type === "short_answer" || isLong;
   const graded = (question.label || "checked_by_site") === "checked_by_site";
 
   const submit = async () => {

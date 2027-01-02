@@ -10,7 +10,7 @@ export type LocalLessonKnowledgeCheck = {
 export type LocalLessonQuestion = {
   id: string;
   prompt: string;
-  type?: "single_choice" | "multi_choice" | "short_answer";
+  type?: "single_choice" | "multi_choice" | "short_answer" | "long_answer";
   options?: Array<{ id?: string; text?: string }>;
   explanation?: string;
   label?: "checked_by_site" | "your_own_word" | "not_graded";
@@ -427,6 +427,13 @@ export const localCourseContent: Record<string, LocalCourse> = {
                   "prompt": "A base64 value ends with one = sign. What is that sign doing there?",
                   "type": "short_answer",
                   "explanation": "= pads the output so its length stays a multiple of four when the input did not divide evenly by three.",
+                  "label": "checked_by_site"
+                },
+                {
+                  "id": "enc-4",
+                  "prompt": "In your own words: why is base64 not encryption? A complete answer says what anyone can do with a base64 value without any key, and what that means for anything hidden with it.",
+                  "type": "long_answer",
+                  "explanation": "Base64 is a mapping, not a lock. Anyone holding the value can turn it back into the original text in one step, because no key is involved. That means it hides nothing from anyone who sees it: it exists to carry bytes through channels that expect text, and a password stored that way is a password published.",
                   "label": "checked_by_site"
                 }
               ],
