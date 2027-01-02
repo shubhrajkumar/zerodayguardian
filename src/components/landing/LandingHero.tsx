@@ -27,18 +27,23 @@ const PROOF_LINES = [
 const LandingHero = () => {
   return (
     <section className="relative z-10 overflow-hidden">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-20 md:pb-28 md:pt-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+      <div className="zdg-hero-glow" aria-hidden="true" />
+      <div className="relative mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-14 md:pb-20 md:pt-16 lg:grid-cols-2 lg:items-center">
         <div>
           <p className="ds-label ds-ink-2">Free to read, no account needed</p>
 
           <h1 className="ds-display ds-ink zdg-wordmark mt-5 max-w-2xl">ZeroDayGuardian</h1>
 
-          <p className="ds-body ds-ink-2 mt-5 max-w-xl">
+          <p className="zdg-promise ds-ink mt-8 max-w-xl">
+            A real cybersecurity program you can start in the next five minutes.
+          </p>
+
+          <p className="ds-body ds-ink-2 mt-4 max-w-xl">
             Read Day 1 of the {PROGRAM_TOTAL_DAYS}-day program, free and without an account, or run a real port
             check from our server against a host you own and read the raw output. Both are one click from here.
           </p>
 
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link to="/learn" className="ds-btn ds-btn-primary" data-motion="glow">
               Start learning free
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

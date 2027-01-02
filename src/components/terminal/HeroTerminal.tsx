@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 /**
  * The hero terminal. It shows the port check that really ran, then lets the
@@ -21,6 +22,7 @@ import api from "@/lib/api";
 
 const MAX_REVEAL_MS = 2400;
 const MAX_QUESTION = 500;
+const MAX_REPLY_LINES = 16;
 
 type HeroTerminalProps = {
   lines: string[];
@@ -38,6 +40,11 @@ const HeroTerminal = ({ lines, durationMs, label, meta }: HeroTerminalProps) => 
   const logRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const location = useLocation();
+  const { user, isAuthenticated } = useAuth();
+  const account = isAuthenticated
+    ? user?.name || user?.email?.split("@")[0] || "operator"
+    : "guest";
+  const [now, setNow] = useState(() => new Date());
 
   const reduced = () =>
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,6 +75,12 @@ const HeroTerminal = ({ lines, durationMs, label, meta }: HeroTerminalProps) => 
     inputRef.current?.focus({ preventScroll: true });
   }, [location.hash]);
 
+  // The clock is real, and it ticks once a minute so the panel stays quiet.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   // Keep the newest line in view.
   useEffect(() => {
     const node = logRef.current;
@@ -76,24 +89,49 @@ const HeroTerminal = ({ lines, durationMs, label, meta }: HeroTerminalProps) => 
 
   const append = (next: string[]) => setExtra((prev) => [...prev, ...next]);
 
+  /**
+   * The model answers in markdown. A terminal shows text, so the emphasis and
+   * heading markers come off before a line is printed: **bold** becomes bold,
+   * *italic* becomes italic, bullets become a dot, and code ticks are dropped.
+   * Nothing else about the reply changes.
+   */
+  const cleanLine = (line: string) =>
+    line
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^\s*[-*+]\s+/, "\u00b7 ")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/\*([^*\n]+)\*/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/^\s*-{3,}\s*$/, "")
+      .replace(/\s*[\u2014\u2013]\s*/g, ", ")
+      .replace(/\s+,/g, ",")
+      .trim();
+
   const reveal = (reply: string, tookMs: number) => {
     const replyLines = reply
       .split(/\n+/)
-      .map((line) => line.trim())
+      .map((line) => cleanLine(line))
       .filter((line) => line.length > 0);
 
     if (replyLines.length === 0) {
       append(["The model returned nothing, so there is no answer to print."]);
       return;
     }
-    if (reduced() || tookMs < 250 || replyLines.length === 1) {
-      append(replyLines);
+    const shownLines = replyLines.slice(0, MAX_REPLY_LINES);
+    const hidden = replyLines.length - shownLines.length;
+    const tail = hidden > 0 ? [`(${hidden} more lines not shown. Ask a narrower question for a shorter answer.)`] : [];
+
+    if (reduced() || tookMs < 250 || shownLines.length === 1) {
+      append([...shownLines, ...tail]);
       return;
     }
-    const per = Math.min(160, Math.max(40, Math.round(tookMs / replyLines.length)));
-    replyLines.forEach((line, index) => {
+    const per = Math.min(160, Math.max(40, Math.round(tookMs / shownLines.length)));
+    shownLines.forEach((line, index) => {
       window.setTimeout(() => setExtra((prev) => [...prev, line]), index * per);
     });
+    if (tail.length > 0) {
+      window.setTimeout(() => setExtra((prev) => [...prev, ...tail]), shownLines.length * per);
+    }
   };
 
   const ask = async (event: FormEvent) => {
@@ -134,17 +172,32 @@ const HeroTerminal = ({ lines, durationMs, label, meta }: HeroTerminalProps) => 
 
   return (
     <div className="ds-card overflow-hidden" data-motion="tilt glow" id="terminal">
-      <div className="flex items-center justify-between gap-3 border-b border-[color:var(--ds-border)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[color:var(--ds-border)] px-4 py-3">
         <span className="ds-label ds-ink-2">{label}</span>
-        <span className="ds-label ds-ink-2">{meta}</span>
+        <span className="zdg-term__status">
+          <span className="zdg-term__account">{account}</span>
+          <span className="zdg-term__dot" aria-hidden="true" />
+          <time className="ds-ink-2" dateTime={now.toISOString()}>
+            {now.toLocaleString(undefined, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </time>
+        </span>
       </div>
 
       <div
         ref={logRef}
-        className="ds-mono max-h-[340px] overflow-y-auto px-4 py-4 text-[14px] leading-6"
+        className="ds-mono max-h-[280px] overflow-y-auto px-4 py-4 text-[14px] leading-6 lg:max-h-[440px]"
         role="log"
         aria-live="polite"
       >
+        <p className="zdg-term__greeting">Operators are made by showing up. Today counts.</p>
+
         {lines.slice(0, proofShown).map((line, index) => (
           <p key={`proof-${index}`} className={index === 0 ? "ds-ink-2" : "ds-ink"}>
             {line}
