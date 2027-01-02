@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiGetJson } from "@/lib/apiClient";
 import { Loader2, Search, Terminal } from "lucide-react";
 
 type DnsRecordType =
@@ -84,32 +85,37 @@ export default function DnsLookupTool() {
     setDnsData(null);
 
     try {
-      const res = await fetch(
-        `https://dns.google/resolve?name=${encodeURIComponent(target)}&type=${recordType}`
-      );
-      if (!res.ok) {
-        setError("[!] ERROR: Uplink rejected target structure.");
-        return;
-      }
-      const data: DnsResponse = await res.json();
+      const data = await apiGetJson<{
+        dnsStatus?: number;
+        Answer?: Array<{ name: string; type: number; ttl: number; data: string }>;
+      }>(`/api/tools/dns?name=${encodeURIComponent(target)}&type=${recordType}`);
+
+      const status = Number(data?.dnsStatus ?? 0);
+      const answers = Array.isArray(data?.Answer)
+        ? data.Answer.map((answer) => ({
+            name: answer.name,
+            type: answer.type,
+            TTL: answer.ttl,
+            data: answer.data,
+          }))
+        : [];
 
       // NXDOMAIN or other non-success status
-      if (data.Status !== 0) {
-        const label = STATUS_LABELS[data.Status] || `CODE${data.Status}`;
-        if (data.Status === 3) {
+      if (status !== 0) {
+        if (status === 3) {
           setError("[!] ERROR: Domain does not exist (NXDOMAIN).");
         } else {
-          setError(`[!] ERROR: DNS query returned ${label}.`);
+          setError(`[!] ERROR: DNS query returned ${STATUS_LABELS[status] || `CODE${status}`}.`);
         }
         return;
       }
 
-      if (!data.Answer?.length && !data.Authority?.length) {
+      if (!answers.length) {
         setError("[!] No records found for this query.");
         return;
       }
 
-      setDnsData(data);
+      setDnsData({ Status: status, Answer: answers, Authority: [] } as unknown as DnsResponse);
     } catch {
       setError("[!] ERROR: Uplink rejected target structure.");
     } finally {

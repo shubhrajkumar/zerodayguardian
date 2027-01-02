@@ -129,7 +129,7 @@ const ProgramVisitorView = () => (
       <div className="mt-4 flex flex-wrap gap-3">
         <Link
           to="/auth?redirect=%2Fprogram%2Fday%2F1"
-          className="inline-flex min-h-[40px] items-center rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600"
+          className="inline-flex min-h-[40px] items-center rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
         >
           Sign in to work Day 1
         </Link>

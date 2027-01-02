@@ -38,7 +38,7 @@ const DEFAULT_ATTACHMENT_PROMPT = "Analyze this attachment from a cybersecurity 
 const WELCOME_PATTERN = /^##\s*zorvi/i;
 const STREAM_ERROR_TEXT = "The live stream was interrupted. ZORVIX kept the workspace stable, but please retry for a complete answer.";
 const GROQ_DIRECT_MAX_LENGTH = 500;
-const GROQ_DIRECT_TIMEOUT_MS = 15_000;
+const GROQ_DIRECT_TIMEOUT_MS = 30_000;
 
 /** Hacker spinner — green blinking dots that pulse like a terminal activity indicator */
 const HackerSpinner = () => (
@@ -1354,6 +1354,16 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
               queuedDeltaRef.current = "";
               const baseError = llmErrorFromException(error);
               const isRateLimit = baseError.code === "rate_limit";
+              // A slow model is not an unreachable model. Say which one it was,
+              // and say what the answer below is, rather than swapping in a
+              // different answer with no explanation.
+              const isTimeout =
+                (error as { name?: string })?.name === "AbortError" ||
+                baseError.code === "timeout" ||
+                /abort/i.test(String((error as Error)?.message || ""));
+              if (isTimeout) {
+                setStatusHint("Fast reply timed out, answering on the live stream.");
+              }
               const groqError: LlmErrorState = isRateLimit
                 ? {
                     code: "rate_limit",
@@ -1362,6 +1372,16 @@ const Zorvix = ({ fullScreen = false }: ZorvixProps) => {
                     retryable: true,
                     retryAfterSec: baseError.retryAfterSec ?? 30,
                     retryHint: "Try again in a minute.",
+                    provider: "groq",
+                  }
+                : isTimeout
+                ? {
+                    code: "timeout",
+                    title: "Fast reply timed out",
+                    detail: "The quick answer path took longer than 30 seconds, so this answer comes from the live stream instead.",
+                    retryable: true,
+                    retryAfterSec: null,
+                    retryHint: "The live answer below is from the same model.",
                     provider: "groq",
                   }
                 : {

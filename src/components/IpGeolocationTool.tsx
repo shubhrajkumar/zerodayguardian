@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiGetJson } from "@/lib/apiClient";
 import { Globe2, Loader2, Terminal } from "lucide-react";
 
 type GeoData = {
@@ -34,17 +35,27 @@ export default function IpGeolocationTool() {
     setGeoData(null);
 
     try {
-      const res = await fetch(`https://ipapi.co/${encodeURIComponent(target)}/json/`);
-      if (!res.ok) {
-        setError("[!] ERROR: Uplink rejected target structure.");
-        return;
-      }
-      const data: GeoData = await res.json();
-      if (data.error) {
-        setError("[!] ERROR: Uplink rejected target structure.");
-        return;
-      }
-      setGeoData(data);
+      const data = await apiGetJson<{
+        city?: string | null;
+        region?: string | null;
+        country?: string | null;
+        org?: string | null;
+        loc?: string | null;
+      }>(`/api/tools/geoip?ip=${encodeURIComponent(target)}`);
+      setGeoData({
+        ip: target,
+        city: data.city ?? "",
+        region: data.region ?? "",
+        country_name: data.country ?? "",
+        country: data.country ?? "",
+        latitude: Number(String(data.loc || "").split(",")[0]) || 0,
+        longitude: Number(String(data.loc || "").split(",")[1]) || 0,
+        org: data.org ?? "",
+        asn: "",
+        isp: data.org ?? "",
+        timezone: "",
+        currency: "",
+      } as GeoData);
     } catch {
       setError("[!] ERROR: Uplink rejected target structure.");
     } finally {
