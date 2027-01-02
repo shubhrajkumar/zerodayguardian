@@ -283,7 +283,7 @@ export default function LockedModule({
             animation: "lock-dot-pulse 1.4s ease-in-out infinite",
           }}
         />
-        {variant === "decrypting" ? "SECTOR LOCKED" : "ACCESS RESTRICTED"}
+        {variant === "decrypting" ? "NOT OPEN YET" : "NOT OPEN YET"}
       </div>
 
       {/* ── Progress / Status Bar ── */}

@@ -1,190 +1,19 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Swords, Terminal, Zap, Radar, Cpu } from "lucide-react";
 import { motion, useAnimation } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { PROGRAM_TOTAL_DAYS } from "@/data/programStatus";
 import { staggerContainer, staggerItem, tapScale } from "@/lib/animations";
 
-// What this terminal prints. Every line is a fact about the product, not a
-// simulated system state: the previous version announced an "AI core ONLINE",
-// a fake uplink progress bar and a synchronised threat feed that do not exist.
-const TERMINAL_LINES = [
-  { text: "ZeroDay Guardian - a training program you can read before you sign up.", delay: 500, type: "info" },
-  { text: "Courses, the blog, the resource list and Day 1 of the program are open without an account.", delay: 1400, type: "info" },
-  { text: "Type help to see what this terminal can do.", delay: 3200, type: "prompt" },
-];
-
-// ── Interactive command definitions ──
-type CommandHandler = (args: string[], pushLine?: (line: string) => void) => Promise<string[]>;
-
-/** Shared auto-scroll helper used by the command handler and processCommand */
-const scrollTerminalBottom = (ref: { current: HTMLDivElement | null }) => {
-  requestAnimationFrame(() => {
-    if (ref.current) {
-      ref.current.scrollTop = ref.current.scrollHeight;
-    }
-  });
-};
-
-const COMMANDS: Record<string, { desc: string; handler: CommandHandler }> = {
-  help: {
-    desc: "Show available commands",
-    handler: async () => ["Available commands: help, program, courses, clear"],
-  },
-  program: {
-    desc: "What the 60-day program actually contains",
-    handler: async () => [
-      `PROGRAM: ${PROGRAM_TOTAL_DAYS} days across six sectors.`,
-      "All 60 days have a title, objective, difficulty and focus. Day 1 and Day 2 have completable tasks; the rest are being written.",
-      "Day 1 is open to read at /program - no account needed.",
-    ],
-  },
-
-  courses: {
-    desc: "Where the written courses are",
-    handler: async () => [
-      "The written courses are at /learn - open without an account.",
-      "The blog and the resource list are open too.",
-    ],
-  },
-  clear: {
-    desc: "Clear the terminal",
-    handler: async () => [],
-  },
-};
-
 const LandingHero = () => {
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
-  const [terminalOutput, setTerminalOutput] = useState<string[]>([]);
-  const [terminalIndex, setTerminalIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
-  const [showCursor, setShowCursor] = useState(true);
-  const [currentLine, setCurrentLine] = useState("");
-  const [commandInput, setCommandInput] = useState("");
-  const [commandHistory, setCommandHistory] = useState<string[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  const [processing, setProcessing] = useState(false);
   const controls = useAnimation();
-  const terminalRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setVisible(true);
     controls.start("visible");
   }, [controls]);
-
-  // Terminal boot animation
-  useEffect(() => {
-    if (terminalIndex >= TERMINAL_LINES.length) return;
-    const line = TERMINAL_LINES[terminalIndex];
-    const timer = setTimeout(() => {
-      if (charIndex < line.text.length) {
-        setCurrentLine((prev) => prev + line.text[charIndex]);
-        setCharIndex((prev) => prev + 1);
-        if (terminalRef.current) {
-          terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
-        }
-      } else {
-        setTerminalOutput((prev) => [...prev, `${line.type === "success" ? "✓" : line.type === "prompt" ? ">" : line.type === "error" ? "✗" : "•"} ${line.text}`]);
-        setCurrentLine("");
-        setCharIndex(0);
-        setTerminalIndex((prev) => prev + 1);
-      }
-    }, charIndex === 0 ? line.delay : 25 + Math.random() * 15);
-    return () => clearTimeout(timer);
-  }, [terminalIndex, charIndex]);
-
-  // Cursor blink
-  useEffect(() => {
-    const interval = setInterval(() => setShowCursor((prev) => !prev), 530);
-    return () => clearInterval(interval);
-  }, []);
-
-  const isBooted = terminalIndex >= TERMINAL_LINES.length;
-
-  const processCommand = async (cmd: string) => {
-    const trimmed = cmd.trim().toLowerCase();
-    if (!trimmed) return;
-
-    setProcessing(true);
-    setCommandInput("");
-    setCommandHistory((prev) => [...prev, trimmed]);
-    setHistoryIndex(-1);
-
-    // Echo the command
-    const promptLine = `$ ${cmd}`;
-    setTerminalOutput((prev) => [...prev, promptLine]);
-    scrollTerminalBottom(terminalRef);
-
-    // Parse command
-    const parts = trimmed.split(/\s+/);
-    const command = parts[0];
-    const args = parts.slice(1);
-
-    if (command === "clear") {
-      setTerminalOutput([]);
-      setProcessing(false);
-      return;
-    }
-
-    const cmdDef = COMMANDS[command];
-    if (!cmdDef) {
-      setTerminalOutput((prev) => [...prev, `  Unknown command: '${command}'. Type 'help' for available commands.`]);
-      scrollTerminalBottom(terminalRef);
-      setProcessing(false);
-      return;
-    }
-
-    // Build the pushLine callback for progressive/animated output
-    const pushLine = (line: string) => {
-      setTerminalOutput((prev) => [...prev, line]);
-      scrollTerminalBottom(terminalRef);
-    };
-
-    try {
-      const output = await cmdDef.handler(args, pushLine);
-      setTerminalOutput((prev) => [...prev, ...output]);
-      scrollTerminalBottom(terminalRef);
-    } catch {
-      setTerminalOutput((prev) => [...prev, `  Error executing command '${command}'.`]);
-      scrollTerminalBottom(terminalRef);
-    }
-
-    setProcessing(false);
-  };
-
-  const handleCommandSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!processing) processCommand(commandInput);
-  };
-
-  const focusTerminal = () => {
-    inputRef.current?.focus();
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (commandHistory.length > 0) {
-        const newIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
-        setHistoryIndex(newIndex);
-        setCommandInput(commandHistory[newIndex]);
-      }
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (historyIndex >= 0) {
-        const newIndex = historyIndex + 1;
-        if (newIndex >= commandHistory.length) {
-          setHistoryIndex(-1);
-          setCommandInput("");
-        } else {
-          setHistoryIndex(newIndex);
-          setCommandInput(commandHistory[newIndex]);
-        }
-      }
-    }
-  };
 
   const scrollToSection = () => {
     const el = document.getElementById("career-paths");
@@ -368,71 +197,28 @@ const LandingHero = () => {
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
                   </div>
                   <span className="ml-2 font-mono text-[10px] text-slate-500 tracking-wider">
-                    zdg-terminal — demo, type help
+                    email-headers tool — real output, sample header
                   </span>
                 </div>
 
-                {/* Terminal body */}
-                <div
-                  ref={terminalRef}
-                  className="h-[240px] overflow-y-auto p-4 font-mono text-xs leading-relaxed scrollbar-thin cursor-text"
-                  style={{ scrollbarWidth: "thin" }}
-                  onClick={focusTerminal}
-                >
-                  {terminalOutput.map((line, i) => (
-                    <div
-                      key={i}
-                      className={`${
-                        line.startsWith("✓")
-                          ? "text-emerald-400"
-                          : line.startsWith(">")
-                          ? "text-cyan-300"
-                          : line.startsWith("•")
-                          ? "text-slate-400"
-                          : line.startsWith("✗")
-                          ? "text-red-400"
-                          : line.startsWith("$ ")
-                          ? "text-cyan-300 font-medium"
-                          : "text-slate-400"
-                      }`}
-                    >
-                      {line}
-                    </div>
-                  ))}
-                  {currentLine && (
-                    <div className="text-cyan-300">
-                      <span className="text-emerald-400 mr-1">$</span> {currentLine}
-                      {showCursor && <span className="text-emerald-400 animate-terminal-blink">▌</span>}
-                    </div>
-                  )}
-                  {isBooted && (
-                    <>
-                      <div className="mt-2 text-emerald-400 font-semibold animate-fade-in">
-                        [SYSTEM] ZeroDay Guardian initialized — awaiting operator
-                      </div>
-                      {/* Interactive command input — invisible input for keyboard popup */}
-                      <form onSubmit={handleCommandSubmit} className="relative mt-1 flex items-center">
-                        <span className="text-emerald-400 mr-1.5 shrink-0">$</span>
-                        <span className="flex-1 text-cyan-300 font-mono text-xs whitespace-pre-wrap break-all">
-                          {commandInput || <span className="text-slate-600">{processing ? "Processing..." : "Type 'help'"}</span>}
-                        </span>
-                        {!processing && <span className="text-emerald-400 animate-terminal-blink shrink-0">▌</span>}
-                        {/* Invisible input that receives all keyboard events — clicking anywhere in the terminal focuses it */}
-                        <input
-                          ref={inputRef}
-                          type="text"
-                          value={commandInput}
-                          onChange={(e) => setCommandInput(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          disabled={processing}
-                          autoComplete="off"
-                          spellCheck={false}
-                          aria-label="Terminal command input"
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-text"
-                        />
-                      </form>
-                    </>
-                  )}
+                {/* Real output from the email-headers tool, pasted from a live run.
+                    The previous version was an input box labelled "demo, type help" that
+                    invited a click and answered nothing a visitor needed. */}
+                <div className="p-4 font-mono text-[11px] leading-relaxed text-slate-300">
+                  <div className="text-slate-500">POST /api/tools/email-headers — pasted header block</div>
+                  <div className="mt-2 text-cyan-300">hops 2 · delay -7s · total transit: unknown</div>
+                  <div className="mt-3 text-amber-300">
+                    hops_out_of_order — At least one hop is stamped earlier than the hop before it, so the
+                    Received headers are out of order or one was added by something other than a mail server.
+                    The transit time is not reported for this message.
+                  </div>
+                  <div className="mt-3 text-slate-400">
+                    no_authentication_results — No Authentication-Results header is present, so this block
+                    carries no SPF, DKIM or DMARC verdict to read.
+                  </div>
+                  <div className="mt-3 text-slate-500">
+                    These are facts read from the headers you pasted. None of them proves who sent the message.
+                  </div>
                 </div>
               </div>
 
