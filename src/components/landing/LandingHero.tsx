@@ -31,13 +31,11 @@ const LandingHero = () => {
         <div>
           <p className="ds-label ds-ink-2">Free to read, no account needed</p>
 
-          <h1 className="ds-display ds-ink mt-5 max-w-2xl">
-            Learn cyber security for free, on a real program
-          </h1>
+          <h1 className="ds-display ds-ink zdg-wordmark mt-5 max-w-2xl">ZeroDayGuardian</h1>
 
           <p className="ds-body ds-ink-2 mt-5 max-w-xl">
-            A written course track and a {PROGRAM_TOTAL_DAYS}-day program with every day listed. Day 1 is written
-            and readable without an account. The port check beside this runs from our own server.
+            Read Day 1 of the {PROGRAM_TOTAL_DAYS}-day program, free and without an account, or run a real port
+            check from our server against a host you own and read the raw output. Both are one click from here.
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
