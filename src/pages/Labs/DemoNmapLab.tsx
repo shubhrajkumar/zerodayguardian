@@ -613,8 +613,8 @@ export default function DemoNmapLab() {
               Ready to Go Deeper?
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              That was one lab. The 60-day program has all 60 days listed and Day 1 open to read,
-              and Day 1 is open to read. No account needed to read any of it.
+              Those results came from our server, not a simulation. The program has Day 1 written and readable
+              without an account, and the courses are open to read.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
