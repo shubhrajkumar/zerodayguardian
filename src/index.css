@@ -1116,3 +1116,33 @@ body[data-consent-banner="open"] .zorvix-launcher {
   background: rgba(14, 116, 144, 0.10);
   border-color: rgba(14, 116, 144, 0.22);
 }
+
+/* ── Design system: one type scale ─────────────────────────────────────────
+   The site measured 42% of its home-page text below 11px, down to 9px, while
+   every site it is being compared to stays at 12px or above. Small type was
+   carrying labels, captions, badges and body copy alike, so nothing had a
+   hierarchy: it all read as fine print.
+   This is the scale. Nothing is smaller than the caption size. */
+:root {
+  --text-caption: 0.8125rem; /* 13px - labels, badges, meta */
+  --text-small: 0.875rem;    /* 14px - secondary copy */
+  --text-body: 1rem;         /* 16px - reading copy */
+  --text-lead: 1.125rem;     /* 18px - lead paragraphs */
+  --text-h3: 1.25rem;        /* 20px */
+  --text-h2: 1.5rem;         /* 24px */
+  --text-h1: 2rem;           /* 32px */
+  --text-display: 2.75rem;   /* 44px */
+  /* One colour for the action on a page. Emerald is the action; cyan and
+     purple stay as data accents and are never the thing you click. */
+  --action: var(--theme-accent-emerald);
+}
+
+/* The floor. Tailwind arbitrary sizes below the caption size are raised to it.
+   Appended after the utilities so it wins on source order, and !important so a
+   later utility cannot quietly reintroduce 9px text. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: var(--text-caption) !important;
+  line-height: 1.45 !important;
+}
