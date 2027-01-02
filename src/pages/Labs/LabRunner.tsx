@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import api from "@/lib/api";
 import { resolveApiUrl } from "@/lib/apiConfig";
 import TerminalPanel from "@/components/terminal/TerminalPanel";
 
@@ -63,12 +64,7 @@ const DnsRunner = ({ lab }: { lab: DnsLab }) => {
     setError("");
     const started = performance.now();
     try {
-      const res = await fetch(resolveApiUrl(`/api/practice-labs/dns/${domain}/check`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
-      });
-      const body = await res.json();
+      const { data: body } = await api.post(`/api/practice-labs/dns/${domain}/check`, { answers });
       setDuration(Math.round(performance.now() - started));
       if (!body?.success) {
         setError(plainError(body?.code, "The check did not run."));
@@ -87,8 +83,9 @@ const DnsRunner = ({ lab }: { lab: DnsLab }) => {
       rows.push(`mail exchangers: ${(body.facts.mailExchangers || []).join(", ") || "none listed"}`);
       rows.push(`SOA primary: ${body.facts.primaryNameServer || "not published"}`);
       setVerdict(rows);
-    } catch {
-      setError("The check did not reach the server. Try again.");
+    } catch (thrown) {
+      const code = (thrown as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      setError(plainError(code, "The check did not reach the server. Try again."));
     } finally {
       setBusy(false);
     }
@@ -152,12 +149,7 @@ const HashRunner = ({ lab }: { lab: HashLab }) => {
     setError("");
     const started = performance.now();
     try {
-      const res = await fetch(resolveApiUrl(`/api/practice-labs/hash/${fileId}/check`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hash: digest, algorithm }),
-      });
-      const body = await res.json();
+      const { data: body } = await api.post(`/api/practice-labs/hash/${fileId}/check`, { hash: digest, algorithm });
       setDuration(Math.round(performance.now() - started));
       if (!body?.success) {
         setError(plainError(body?.code, "The check did not run."));
@@ -171,8 +163,9 @@ const HashRunner = ({ lab }: { lab: HashLab }) => {
         `${body.bytes} bytes hashed by the server`,
         body.correct ? "the two hashes match" : "the two hashes do not match",
       ]);
-    } catch {
-      setError("The check did not reach the server. Try again.");
+    } catch (thrown) {
+      const code = (thrown as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      setError(plainError(code, "The check did not reach the server. Try again."));
     } finally {
       setBusy(false);
     }
