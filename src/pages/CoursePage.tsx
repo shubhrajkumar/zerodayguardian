@@ -9,8 +9,36 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { apiGetJson } from "@/lib/apiClient";
 import { USE_LOCAL_CONTENT, getLocalCourseContent, type LocalCourse } from "@/data/localCourseContent";
+import LessonScreens, { type LessonScreensData } from "@/components/LessonScreens";
+import LessonReviewNote from "@/components/LessonReviewNote";
 
 type CourseDetail = LocalCourse;
+
+// The API course document and the local course file can disagree while lesson
+// screens are still only in the local file. The screens belong to the lesson, so
+// they are carried across by slug rather than dropped when the API copy wins.
+const withLocalScreens = (apiCourse: CourseDetail, localCourse: LocalCourse | null): CourseDetail => {
+  const screensBySlug = new Map<string, NonNullable<LocalCourse["modules"]>[number]["lessons"] extends Array<infer L> ? L extends { slug?: string; screens?: infer S } ? S : never : never>();
+  if (!localCourse) return apiCourse;
+  for (const module of localCourse.modules || []) {
+    for (const lesson of module.lessons || []) {
+      if (lesson.slug && lesson.screens) screensBySlug.set(lesson.slug, lesson.screens as never);
+    }
+  }
+  if (!screensBySlug.size) return apiCourse;
+  return {
+    ...apiCourse,
+    ...(localCourse.updatedAt ? { updatedAt: localCourse.updatedAt } : {}),
+    modules: (apiCourse.modules || []).map((module) => ({
+      ...module,
+      lessons: (module.lessons || []).map((lesson) =>
+        lesson.slug && screensBySlug.has(lesson.slug) ? { ...lesson, screens: screensBySlug.get(lesson.slug) as never } : lesson,
+      ),
+    })),
+  };
+};
+
+
 
 const PARAGRAPH_TARGET_CHARS = 350;
 
@@ -264,6 +292,7 @@ const CoursePage = () => {
   const [course, setCourse] = useState<CourseDetail | null>(() =>
     USE_LOCAL_CONTENT ? getLocalCourseContent(courseSlug) : null
   );
+  const [openLesson, setOpenLesson] = useState<string>("");
   const [state, setState] = useState<"loading" | "ready" | "missing">(() =>
     USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug) ? "ready" : "loading"
   );
@@ -283,7 +312,7 @@ const CoursePage = () => {
       .then((value) => {
         if (!active) return;
         if (value?.course) {
-          setCourse(value.course);
+          setCourse(withLocalScreens(value.course, USE_LOCAL_CONTENT ? getLocalCourseContent(courseSlug) : null));
           setState("ready");
         } else if (!(USE_LOCAL_CONTENT && getLocalCourseContent(courseSlug))) {
           setState("missing");
@@ -332,10 +361,50 @@ const CoursePage = () => {
 
   const modules = course.modules || [];
   const allLessons = modules.flatMap((module) => module.lessons || []);
-  const writtenLessons = allLessons.filter((lesson) => (lesson.body || "").trim().length > 0);
-  const courseStatus: "written" | "partial" | "outline" =
-    writtenLessons.length === 0 ? "outline" : writtenLessons.length === allLessons.length ? "written" : "partial";
+  const writtenLessons = allLessons.filter(
+    (lesson) => (lesson.body || "").trim().length > 0 || Boolean((lesson as { screens?: LessonScreensData }).screens)
+  );
+
+  // Ready means the eight components exist. The server stores that verdict on the
+  // lesson, so its answer is used when it is there. For locally served lessons the
+  // same components are checked here; the answer keys are not in the client copy,
+  // so this check counts the question set and the label, and the server still
+  // decides whether an answer is right.
+  const readyLessons = allLessons.filter((lesson) => {
+    const stored = (lesson as { readiness?: { status?: string } }).readiness?.status;
+    if (stored) return stored === "ready";
+    const screens = (lesson as { screens?: LessonScreensData }).screens;
+    if (!screens) return false;
+    const checked = (screens.questions || []).filter((question) => (question.label || "checked_by_site") === "checked_by_site");
+    const mistakes = (screens.mistakes || []).filter((item) => String(item.mistake || "").trim() && String(item.why || "").trim());
+    return Boolean(
+      String(screens.objective || "").trim() &&
+        String(screens.tryIt || "").trim() &&
+        String(screens.explanation || "").trim() &&
+        checked.length >= 2 &&
+        String(screens.independentTask || "").trim() &&
+        screens.evidence?.required &&
+        screens.evidence?.kind &&
+        String(screens.evidence?.rubric || "").trim() &&
+        mistakes.length >= 2 &&
+        String(screens.nextStep || "").trim()
+    );
+  });
+
+  const courseStatus: "ready" | "written" | "partial" | "outline" =
+    allLessons.length > 0 && readyLessons.length === allLessons.length
+      ? "ready"
+      : writtenLessons.length === 0
+        ? "outline"
+        : writtenLessons.length === allLessons.length
+          ? "written"
+          : "partial";
   const statusCopy: Record<typeof courseStatus, { label: string; tone: string; text: string }> = {
+    ready: {
+      label: "Ready",
+      tone: "border-emerald-300/22 bg-emerald-400/10 text-emerald-100",
+      text: "Every lesson in this course has all eight components of the lesson standard.",
+    },
     written: {
       label: "Written",
       tone: "border-emerald-300/22 bg-emerald-400/10 text-emerald-100",
@@ -362,6 +431,15 @@ const CoursePage = () => {
   }
   if (course.contentVersion) trustParts.push(`Content v${course.contentVersion}`);
   if (course.difficulty) trustParts.push(levelLabel(course.difficulty));
+  // The hours chip is the sum of the lessons' own estimates, not a stored course
+  // constant, so it moves when the content moves. totalDuration is only a fallback
+  // for a course whose lessons carry no estimate.
+  const lessonMinutes = allLessons.reduce(
+    (total, lesson) => total + (Number((lesson as { estimatedMinutes?: number }).estimatedMinutes) || 0),
+    0,
+  );
+  const durationMinutes = lessonMinutes > 0 ? lessonMinutes : Number(course.totalDuration) || 0;
+  const durationLabel = durationMinutes > 0 ? `${Math.round((durationMinutes / 60) * 10) / 10}h` : "";
   const displayModuleCount = typeof course.moduleCount === "number" ? course.moduleCount : modules.length;
   if (displayModuleCount > 0) trustParts.push(`${displayModuleCount} modules`);
 
@@ -382,9 +460,12 @@ const CoursePage = () => {
             ) : null}
             <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{modules.length} modules</span>
             <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{writtenLessons.length} written lessons</span>
-            {course.totalDuration ? (
+            <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
+              {readyLessons.length} ready
+            </span>
+            {durationMinutes > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
-                <Clock3 className="h-3.5 w-3.5" /> {Math.max(1, Math.round(course.totalDuration / 60))}h
+                <Clock3 className="h-3.5 w-3.5" /> {durationLabel}
               </span>
             ) : null}
           </div>
@@ -416,9 +497,14 @@ const CoursePage = () => {
 
                 <div className="mt-4 space-y-3">
                   {lessons.map((lesson, lessonIndex) => {
-                    const written = (lesson.body || "").trim().length > 0;
+                    const hasScreens = Boolean((lesson as { screens?: LessonScreensData }).screens);
+                    const written = (lesson.body || "").trim().length > 0 || hasScreens;
                     return (
-                      <details key={lesson.slug} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3">
+                      <details
+                        key={lesson.slug}
+                        onToggle={(event) => setOpenLesson(event.currentTarget.open ? lesson.slug : "")}
+                        className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3"
+                      >
                         <summary className="cursor-pointer text-sm font-semibold text-white">
                           {moduleIndex + 1}.{lessonIndex + 1} {lesson.title}
                           {written ? null : (
@@ -428,23 +514,31 @@ const CoursePage = () => {
 
                         {written ? (
                           <div className="mt-4 space-y-4">
-                            {lesson.objective ? (
+                            {!hasScreens && lesson.objective ? (
                               <p className="text-sm leading-6 text-slate-300/85">
                                 <span className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Objective </span>
                                 {lesson.objective}
                               </p>
                             ) : null}
 
-                            <LessonBody body={lesson.body || ""} references={lesson.references} />
+                            {hasScreens ? null : <LessonBody body={lesson.body || ""} references={lesson.references} />}
 
-                            {lesson.practice ? (
+                            {!hasScreens && lesson.practice ? (
                               <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 px-4 py-3">
                                 <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-emerald-200/80">Practice</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.practice}</p>
                               </div>
                             ) : null}
 
-                            {lesson.knowledgeCheck?.question ? (
+                            {hasScreens ? (
+                              <LessonScreens
+                                courseSlug={course.slug}
+                                lessonSlug={lesson.slug}
+                                screens={(lesson as { screens?: LessonScreensData }).screens || {}}
+                              />
+                            ) : null}
+
+{!hasScreens && lesson.knowledgeCheck?.question ? (
                               <div className="rounded-2xl border border-white/8 bg-black/20 px-4 py-3">
                                 <p className="terminal-font text-[10px] uppercase tracking-[0.16em] text-slate-500">Knowledge check</p>
                                 <p className="mt-2 text-sm leading-6 text-slate-200">{lesson.knowledgeCheck.question}</p>
@@ -474,6 +568,10 @@ const CoursePage = () => {
                             Not written yet. The lesson title is fixed; the text is still being produced.
                           </p>
                         )}
+
+                        {openLesson === lesson.slug ? (
+                          <LessonReviewNote courseSlug={course.slug} lessonSlug={lesson.slug} />
+                        ) : null}
                       </details>
                     );
                   })}
