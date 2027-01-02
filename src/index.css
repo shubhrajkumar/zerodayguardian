@@ -1140,6 +1140,8 @@ body[data-consent-banner="open"] .zorvix-launcher {
 /* The floor. Tailwind arbitrary sizes below the caption size are raised to it.
    Appended after the utilities so it wins on source order, and !important so a
    later utility cannot quietly reintroduce 9px text. */
+.text-\[7px\],
+.text-\[8px\],
 .text-\[9px\],
 .text-\[10px\],
 .text-\[11px\] {
