@@ -34,7 +34,6 @@ const sidebarItems: SidebarItem[] = [
   { label: "Command Center", icon: "⊞", path: "/dashboard" },
   { label: "AI Mentor", icon: "✦", path: "/assistant" },
   { label: "Operations", icon: "⚙", path: "/tools" },
-  { label: "Combat Labs", icon: "⚡", path: "/labs" },
   { label: "Courses", icon: "📖", path: "/learn" },
   { label: "Intel Network", icon: "🌐", path: "/community" },
   { label: "Operator Profile", icon: "👤", path: "/profile" },

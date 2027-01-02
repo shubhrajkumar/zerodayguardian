@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Bug, Compass, Globe, Radar, Shield } from "lucide-react";
+import { Bug, Globe, Radar, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { staggerContainer, staggerItem, tapScale, cardHover } from "@/lib/animations";
 
@@ -143,12 +143,6 @@ const CareerPathsSection = () => {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-700/40 bg-slate-800/30 px-4 py-1.5 mb-6">
-            <Compass className="h-3 w-3 text-emerald-400" />
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">
-              Career Paths — In Development
-            </span>
-          </div>
           <h2 className="text-3xl font-bold tracking-[-0.04em] text-slate-100 md:text-4xl">
             Choose Your{" "}
             <span className="gradient-text-cyan">Cyber Security Path</span>

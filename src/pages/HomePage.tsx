@@ -156,14 +156,6 @@ const CyberFeaturesSection = () => {
 
   const features = [
     {
-      icon: Terminal,
-      title: "Combat Labs",
-      description: "Labs are not available yet. They are being built.",
-      tag: "IN DEVELOPMENT",
-      route: "/labs/demo-nmap",
-      accent: "emerald",
-    },
-    {
       icon: Bot,
       title: "ZORVIX AI Mentor",
       description: "A chat that answers questions about cybersecurity and points you to the courses and the program. It does not grade your work.",
