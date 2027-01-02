@@ -193,7 +193,7 @@ const ToolsPage = () => {
                   {dynamicHeadlines[headlineIndex]}
                 </h2>
               </div>
-              <div className="engagement-marquee">
+              <div className="engagement-marquee flex flex-wrap items-center gap-2">
                 {[activeCount > 0 ? `${activeCount} visible tools` : "No tools available", `${verifiedCount} verified workspaces`, recentTools[0] ? `Resume ${recentTools[0].name}` : "Use smart search"].map((item) => (
                   <span key={item} className="engagement-pill">{item}</span>
                 ))}
@@ -224,11 +224,11 @@ const ToolsPage = () => {
                 </div>
                 <div className="space-y-4">
                   <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-slate-50 md:text-5xl">
-                    Elite workspaces for verified operations, trusted AI analysis, and clearly separated training labs.
+                    Tools that run against real data, kept separate from the practice labs.
                   </h1>
                   <p className="max-w-2xl text-base leading-7 text-slate-300/82">
-                    Verified DNS, MX, WHOIS, headers, website scans, and AI-guided workflows stay separate from guided training ranges.
-                    The hub is searchable, mission-grouped, and tuned for real operator flow with clear boundaries between production tooling and lab execution.
+                    DNS, MX, WHOIS, headers, website scans and AI-assisted lookups run against live data.
+                    The practice labs sit apart and say so. Search for what you need, or open a group.
                   </p>
                 </div>
                 <div className="relative max-w-2xl">

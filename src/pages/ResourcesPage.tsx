@@ -295,7 +295,11 @@ const ResourcesPage = () => {
           }
           description={isAuthenticated ? "Your resource layer derives from the live backend catalog: active learning paths, synced courses, and program missions that push you back into practice quickly." : "Public references for the work you are actually doing, plus the account layer that syncs your courses, paths and missions once you sign in."}
           pills={[
-            isAuthenticated ? `${resourceLibrary.length} live entries` : `${PUBLIC_REFERENCES.length} public references`,
+            isAuthenticated
+              ? resourceLibrary.length > 0
+                ? `${resourceLibrary.length} live entries`
+                : "Filled from the courses you start"
+              : `${PUBLIC_REFERENCES.length} public references`,
             isAuthenticated ? "Synced to account" : "No account needed",
             "Program-linked",
             "Practice-ready",

@@ -480,8 +480,8 @@ const LabPage = () => {
             eyebrow="Cyber Range"
             title={<span className="text-[var(--theme-text)]">Practice Real Cyber Skills</span>}
             description={`Run real sandbox missions with clean structure, fast feedback, and ${isDefense ? "defense-first" : "offense-first"} guidance linked to live backend state.`}
-            pills={[`${labs.length} labs`, `${completedLabs} completed`, progression ? `${progression.rank} rank` : "Progress tracking", sandboxStatus?.ready ? "Sandbox ready" : "Sandbox status"]}
-            aside={<div className="space-y-3 text-sm text-slate-200"><p className="text-[11px] uppercase tracking-[0.22em] text-slate-500">Range Health</p><p>{sandboxStatus?.message || "Sandbox state appears here when the live range responds."}</p><p className="text-slate-400">{sandboxStatus?.enabled ? (sandboxStatus.ready ? "Safe sandbox ready for training" : "Sandbox enabled and warming up") : "Sandbox temporarily unavailable"}</p></div>}
+            pills={[...(labs.length > 0 ? [`${labs.length} labs`, `${completedLabs} completed`] : []), progression ? `${progression.rank} rank` : "Progress tracking", sandboxStatus?.ready ? "Sandbox ready" : "Sandbox status"]}
+            aside={<div className="space-y-3 text-sm text-slate-200"><p className="text-[11px] uppercase tracking-[0.22em] text-slate-500">Range Health</p><p>{sandboxStatus?.message || "Sandbox state appears here when the live range responds."}</p><p className="text-slate-400">{sandboxStatus?.enabled ? (sandboxStatus.ready ? "Safe sandbox ready for training" : "Sandbox enabled and warming up") : ""}</p></div>}
           />
         </div>
 
