@@ -162,7 +162,7 @@ const CommunityPage = () => {
             </select>
             <textarea value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[100px] rounded-md border border-primary/20 bg-background p-3 text-sm" placeholder="Share a defensive strategy, lab insight, or question..." required />
             <div className="flex items-center justify-between">
-              <Button className="bg-accent text-accent-foreground hover:bg-accent/90 font-mono h-10 px-5" type="submit">Publish Thread</Button>
+              <Button className="bg-emerald-700 text-white hover:bg-emerald-600 font-mono h-10 px-5" type="submit">Publish Thread</Button>
               <span className="text-xs text-muted-foreground">{status}</span>
             </div>
           </form>

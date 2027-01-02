@@ -398,7 +398,7 @@ const ToolsPage = () => {
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {!operatorOverride?.discovered ? (
-                  <button type="button" className="tap-feedback rounded-full border border-cyan-300/20 bg-cyan-400/10 px-4 py-2 text-xs text-cyan-100" onClick={() => discoverHiddenChallenge("operator-override")}>
+                  <button type="button" className="tap-feedback rounded-full border border-emerald-500/30 bg-emerald-600/15 px-4 py-2 text-xs text-emerald-100" onClick={() => discoverHiddenChallenge("operator-override")}>
                     Reveal Clue
                   </button>
                 ) : null}

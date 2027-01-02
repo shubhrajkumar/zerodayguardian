@@ -53,7 +53,7 @@ const Comments: React.FC<CommentsProps> = ({ storageKey }) => {
       />
       <button
         onClick={addComment}
-        className="mt-2 px-4 py-2 bg-accent text-accent-foreground rounded font-mono text-sm hover:bg-accent/90"
+        className="mt-2 px-4 py-2 bg-emerald-700 text-white rounded font-mono text-sm hover:bg-emerald-600"
       >
         Add Comment
       </button>

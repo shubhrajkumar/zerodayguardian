@@ -201,7 +201,7 @@ const LessonScreens = ({ courseSlug, lessonSlug, screens }: Props) => {
                 type="button"
                 onClick={submitEvidence}
                 disabled={evidenceState === "sending"}
-                className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="rounded-xl border border-emerald-500/50 bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
               >
                 {evidenceState === "sending" ? "Storing..." : evidenceState === "done" ? "Stored" : "Submit evidence"}
               </button>
@@ -269,7 +269,7 @@ const LessonScreens = ({ courseSlug, lessonSlug, screens }: Props) => {
           <button
             type="button"
             onClick={() => setIndex((value) => Math.min(steps.length - 1, value + 1))}
-            className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+            className="rounded-xl border border-emerald-500/50 bg-emerald-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
           >
             Next
           </button>
