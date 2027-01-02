@@ -111,15 +111,10 @@ const ProgramVisitorView = () => (
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">{task.description}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-400">
-              {task.steps.slice(0, 4).map((step) => (
+              {task.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ul>
-            {task.steps.length > 4 ? (
-              <p className="mt-1 text-xs text-slate-500">
-                + {task.steps.length - 4} more steps once you sign in
-              </p>
-            ) : null}
           </li>
         ))}
       </ol>

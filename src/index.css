@@ -1223,3 +1223,227 @@ body[data-consent-banner="open"] .zorvix-launcher {
   color: var(--reading-text) !important;
   border-color: var(--reading-border) !important;
 }
+
+/* ==========================================================================
+   Home page design system, 2 Jan 2027
+   Six type sizes, one spacing scale, one accent, one radius, one border.
+   Scoped to .zdg-home so pages outside push 1 are untouched until their own
+   pass. Values and the reasons for them are in the design system document.
+   ========================================================================== */
+.zdg-home {
+  --ds-surface: #050508;
+  --ds-card: #0d1017;
+  --ds-ink: #f2f4f7;
+  --ds-ink-2: #9aa3b2;
+  --ds-border: rgba(154, 163, 178, 0.18);
+  --ds-accent: #2dd4a7;
+  --ds-accent-ink: #04120d;
+  --ds-danger: #f2555a;
+  --ds-warning: #e0a93b;
+  --ds-radius: 12px;
+  background-color: var(--ds-surface);
+  color: var(--ds-ink);
+}
+
+[data-theme="light"] .zdg-home {
+  --ds-surface: #f7f8fa;
+  --ds-card: #ffffff;
+  --ds-ink: #10131a;
+  --ds-ink-2: #55606f;
+  --ds-border: rgba(16, 19, 26, 0.14);
+  --ds-accent: #0b7a5e;
+  --ds-accent-ink: #ffffff;
+  --ds-danger: #c8323a;
+  --ds-warning: #8a5a00;
+}
+
+/* Type: six sizes, nothing below 12px */
+.zdg-home .ds-display {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.zdg-home .ds-section {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.zdg-home .ds-card-title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.zdg-home .ds-body {
+  font-size: 16px;
+  line-height: 26px;
+}
+.zdg-home .ds-small {
+  font-size: 14px;
+  line-height: 20px;
+}
+.zdg-home .ds-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 500;
+}
+@media (min-width: 768px) {
+  .zdg-home .ds-display {
+    font-size: 44px;
+    line-height: 48px;
+  }
+  .zdg-home .ds-section {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+
+/* Ink */
+.zdg-home .ds-ink {
+  color: var(--ds-ink);
+}
+.zdg-home .ds-ink-2 {
+  color: var(--ds-ink-2);
+}
+.zdg-home .ds-accent {
+  color: var(--ds-accent);
+}
+
+/* Spacing: 4/8/12 inside, 16/24 local, 32/48 group, 64/96 section */
+.zdg-home .ds-section-gap {
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+@media (min-width: 768px) {
+  .zdg-home .ds-section-gap {
+    padding-top: 96px;
+    padding-bottom: 96px;
+  }
+}
+
+/* Buttons: three variants, 44px minimum, 48px on a phone */
+.zdg-home .ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.zdg-home .ds-btn:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+.zdg-home .ds-btn-primary {
+  background-color: var(--ds-accent);
+  color: var(--ds-accent-ink);
+}
+.zdg-home .ds-btn-primary:hover {
+  filter: brightness(1.06);
+}
+.zdg-home .ds-btn-secondary {
+  background-color: transparent;
+  color: var(--ds-ink);
+  border-color: var(--ds-border);
+}
+.zdg-home .ds-btn-secondary:hover {
+  border-color: var(--ds-ink-2);
+}
+.zdg-home .ds-btn-quiet {
+  background-color: transparent;
+  color: var(--ds-ink-2);
+  border-color: transparent;
+  padding-left: 4px;
+  padding-right: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.zdg-home .ds-btn-quiet:hover {
+  color: var(--ds-ink);
+}
+@media (max-width: 640px) {
+  .zdg-home .ds-btn {
+    min-height: 48px;
+  }
+}
+
+/* Surfaces: one radius, one border, no shadow */
+.zdg-home .ds-card {
+  background-color: var(--ds-card);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+}
+.zdg-home .ds-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+.zdg-home .ds-rule {
+  border-color: var(--ds-border);
+}
+
+/* Home page background: one perspective grid, one scan line, CSS only.
+   Transform and opacity only. Nothing renders under reduced motion. */
+.zdg-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.07;
+}
+.zdg-bg__grid {
+  position: absolute;
+  inset: -25% -25% -25% -25%;
+  background-image:
+    linear-gradient(rgba(45, 212, 167, 0.9) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 212, 167, 0.9) 1px, transparent 1px);
+  background-size: 44px 44px;
+  transform: perspective(700px) rotateX(58deg) translate3d(0, 0, 0);
+  animation: zdg-grid-drift 28s linear infinite;
+  will-change: transform;
+}
+.zdg-bg__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 140px;
+  background-image: linear-gradient(to bottom, rgba(45, 212, 167, 0) 0%, rgba(45, 212, 167, 0.55) 50%, rgba(45, 212, 167, 0) 100%);
+  animation: zdg-scan-sweep 9s linear infinite;
+  will-change: transform;
+}
+@keyframes zdg-grid-drift {
+  from {
+    transform: perspective(700px) rotateX(58deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: perspective(700px) rotateX(58deg) translate3d(0, 44px, 0);
+  }
+}
+@keyframes zdg-scan-sweep {
+  from {
+    transform: translate3d(0, -20vh, 0);
+  }
+  to {
+    transform: translate3d(0, 120vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zdg-bg__grid,
+  .zdg-bg__scan {
+    animation: none;
+  }
+  .zdg-bg__scan {
+    opacity: 0;
+  }
+}
