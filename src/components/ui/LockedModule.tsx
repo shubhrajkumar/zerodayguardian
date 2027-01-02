@@ -17,8 +17,7 @@
  *   - "deploying"  — shows "DEPLOYING CONTENT..." with pulsing bar
  */
 import { useEffect, useRef, useState } from "react";
-import { Bell, Lock, Shield, Terminal } from "lucide-react";
-import WaitlistModal from "./WaitlistModal";
+import { Lock, Shield, Terminal } from "lucide-react";
 
 type LockVariant = "decrypting" | "deploying";
 
@@ -40,23 +39,16 @@ const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const DEFAULT_MESSAGES: Record<LockVariant, string> = {
-  decrypting: "Sector Locked: Intelligence briefing under construction. Standby, Operator.",
-  deploying: "Access Restricted: Content deployment in progress. ETA unknown.",
-};
 
 export default function LockedModule({
   label = "Module",
   variant = "decrypting",
-  message,
-  showNotifyButton = true,
   className = "",
 }: LockedModuleProps) {
   const [mounted, setMounted] = useState(false);
   const [mountGlitch, setMountGlitch] = useState(false);
   const [glitchActive, setGlitchActive] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const glitchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,7 +109,7 @@ export default function LockedModule({
     };
   }, []);
 
-  const variantMessage = message || DEFAULT_MESSAGES[variant];
+  const variantMessage = "Locked. Finish the earlier modules to open this one.";
 
   const stagger = (index: number): React.CSSProperties => {
     if (!mounted) return { opacity: 0 };
@@ -283,7 +275,7 @@ export default function LockedModule({
             animation: "lock-dot-pulse 1.4s ease-in-out infinite",
           }}
         />
-        {variant === "decrypting" ? "NOT OPEN YET" : "NOT OPEN YET"}
+        {variant === "decrypting" ? "LOCKED" : "LOCKED"}
       </div>
 
       {/* ── Progress / Status Bar ── */}
@@ -334,24 +326,6 @@ export default function LockedModule({
         {variantMessage}
       </p>
 
-      {/* ── Notify Me CTA button ── */}
-      {showNotifyButton && (
-        <button
-          type="button"
-          onClick={() => setWaitlistOpen(true)}
-          className="relative z-10 mt-5 inline-flex h-9 items-center gap-2 rounded-full border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-all duration-200 hover:bg-emerald-500/15 hover:shadow-[0_0_12px_rgba(var(--locked-accent-rgb),0.2)]"
-          style={{
-            borderColor: "rgba(var(--locked-accent-rgb), 0.25)",
-            backgroundColor: "rgba(var(--locked-accent-rgb), 0.08)",
-            color: "var(--locked-label-strong)",
-            ...stagger(5),
-          }}
-        >
-          <Bell className="h-3 w-3" />
-          Notify Me
-        </button>
-      )}
-
       {/* ── Keyhole-style CSS animations injected once ── */}
       <style>{`
         @keyframes scanner-beam {
@@ -393,12 +367,6 @@ export default function LockedModule({
       `}</style>
     </div>
 
-      {/* Waitlist modal */}
-      <WaitlistModal
-        open={waitlistOpen}
-        moduleLabel={label}
-        onClose={() => setWaitlistOpen(false)}
-      />
     </>
   );
 }

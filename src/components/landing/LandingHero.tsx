@@ -27,7 +27,7 @@ const LandingHero = () => {
     { label: "PROGRAM", value: `${PROGRAM_TOTAL_DAYS} DAYS`, color: "text-emerald-400", dot: "bg-emerald-400" },
     { label: "BUILT TODAY", value: "DAY 1 AND DAY 2", color: "text-cyan-400", dot: "bg-cyan-400" },
     { label: "ACCOUNT", value: "NOT NEEDED", color: "text-emerald-400", dot: "bg-emerald-400" },
-    { label: "PORT CHECK", value: "23 PORTS", sub: "Real TCP results, sign in required", color: "text-amber-400", dot: "bg-amber-400" },
+    { label: "PORT CHECK", value: "23 PORTS", sub: "The check tries 23 common ports · real TCP results, sign in required", color: "text-amber-400", dot: "bg-amber-400" },
   ];
 
   return (
@@ -206,12 +206,7 @@ const LandingHero = () => {
                     invited a click and answered nothing a visitor needed. */}
                 <div className="p-4 font-mono text-[11px] leading-relaxed text-slate-300">
                   <div className="text-slate-500">POST /api/tools/email-headers — pasted header block</div>
-                  <div className="mt-2 text-cyan-300">hops 2 · delay -7s · total transit: unknown</div>
-                  <div className="mt-3 text-amber-300">
-                    hops_out_of_order — At least one hop is stamped earlier than the hop before it, so the
-                    Received headers are out of order or one was added by something other than a mail server.
-                    The transit time is not reported for this message.
-                  </div>
+                  <div className="mt-2 text-cyan-300">hops 2 · total transit 150s</div>
                   <div className="mt-3 text-slate-400">
                     no_authentication_results — No Authentication-Results header is present, so this block
                     carries no SPF, DKIM or DMARC verdict to read.

@@ -30,9 +30,7 @@ const AdaptiveSaaSCommandCenter = () => {
                 ? Radar
                 : Target,
         warmup:
-          action.route.includes("/lab")
-            ? ("lab" as const)
-            : action.route.includes("/tools")
+          action.route.includes("/tools")
               ? ("tools" as const)
               : action.route.includes("/dashboard")
                 ? ("dashboard" as const)

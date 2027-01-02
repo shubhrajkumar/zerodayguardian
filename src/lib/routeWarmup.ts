@@ -1,13 +1,11 @@
 type RouteKey =
   | "dashboard"
-  | "lab"
   | "tools"
   | "osint"
   | "scan";
 
 const routeLoaders: Record<RouteKey, () => Promise<unknown>> = {
   dashboard: () => import("@/pages/DashboardPage"),
-  lab: () => import("@/pages/LabPage"),
   tools: () => import("@/pages/ToolsPage"),
   osint: () => import("@/pages/OsintPage"),
   scan: () => import("@/pages/ScanPage"),
@@ -28,7 +26,7 @@ export const preloadRoutes = (routes: RouteKey[]) => {
 };
 
 export const warmHighIntentRoutes = () => {
-  const run = () => preloadRoutes(["dashboard", "lab", "tools", "scan"]);
+  const run = () => preloadRoutes(["dashboard", "tools", "scan"]);
   if (typeof window === "undefined") return;
 
   const idleScheduler = window.requestIdleCallback

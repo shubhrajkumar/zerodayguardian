@@ -521,7 +521,7 @@ const llmErrorFromException = (error: unknown): LlmErrorState => {
       normalizeLlmErrorState({ code: "llm_unavailable" }) || {
         code: "llm_unavailable",
         title: "Provider unavailable",
-        detail: "The AI provider is temporarily unavailable.",
+        detail: "The assistant could not answer just now.",
         retryable: true,
         retryHint: "Retry in a moment.",
       }

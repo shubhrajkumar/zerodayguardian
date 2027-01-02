@@ -398,7 +398,7 @@ const ZorvixIntro = ({ onComplete }: { onComplete: () => void }) => {
                 <div className="flex items-center gap-2 mb-3">
                   <Cpu className="h-4 w-4 text-cyan-400" />
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-300">
-                    ZORVIX v3.2.1 — Personal Cyber Mentor
+                    ZORVIX — Personal Cyber Mentor
                   </span>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">

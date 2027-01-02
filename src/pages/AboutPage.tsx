@@ -1,4 +1,4 @@
-import { Eye, Flame, Shield, Target, Users } from "lucide-react";
+import { Eye, Flame, Shield, Target } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 
 const pillars = [
@@ -16,11 +16,6 @@ const pillars = [
     icon: Shield,
     title: "Ethics",
     desc: "Every offensive technique is taught with legal scope, defensive purpose, and accountability.",
-  },
-  {
-    icon: Users,
-    title: "Top 1% Mindset",
-    desc: "Consistency, clarity, and relentless practice separate elite operators from casual learners.",
   },
 ];
 

@@ -858,7 +858,7 @@ export default function AuthPage() {
             Secure • Private • Encrypted
           </p>
           <p className="text-xs" style={{ color: "var(--theme-text-dim)" }}>
-            © 2026 ZeroDay Guardian • Secure Login
+            © 2027 ZeroDay Guardian • Secure Login
           </p>
         </div>
       </div>

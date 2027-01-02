@@ -95,7 +95,6 @@ const Footer = () => {
           <div className="flex items-center gap-3 text-[10px] font-mono text-slate-600">
             <span className="flex items-center gap-1">
               <Radar className="h-3 w-3" />
-              v3.2.1
             </span>
             <span>//</span>
             <span>Deploy. Defend. Breach Complete.</span>
