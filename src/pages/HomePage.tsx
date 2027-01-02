@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useMissionSystem } from "@/context/MissionSystemApiContext";
 import { useGamificationSystem, getLevelLabel, getRankIcon, getNextRank } from "@/lib/gamificationSystem";
 import LandingHero from "@/components/landing/LandingHero";
+import CareerPathsSection from "@/components/landing/CareerPathsSection";
 
 /**
  * Signed-in summary. Same scale as the rest of the home page: the next mission
@@ -207,6 +208,7 @@ const HomePage = () => {
       <LandingHero />
       <FeatureCatalogue />
       <ProgramMap />
+      <CareerPathsSection />
       {isAuthenticated && authState === "authenticated" && <CommandCenterSummary />}
     </div>
   );
