@@ -3,7 +3,7 @@
 // The response is normalised here so the route stays thin and the shape is testable.
 
 const MAX_CERTIFICATES = 100;
-const UPSTREAM_TIMEOUT_MS = 15000;
+const UPSTREAM_TIMEOUT_MS = 30000;
 
 export const normaliseDomain = (value) => {
   const raw = String(value || "").trim().toLowerCase();
