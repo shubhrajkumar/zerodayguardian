@@ -22,6 +22,8 @@ import {
   appendMessages,
   deleteConversationSession,
   getOrCreateConversation,
+  createThread,
+  getConversation,
   listConversationSessions,
   updateAssistantProfile,
   updateTopic,
@@ -552,6 +554,10 @@ const markRecoveryRestore = (source) => {
 };
 
 const slimConversation = (conversation, fallback = false) => ({
+  sessionId: conversation?.sessionId ?? null,
+  title: typeof conversation?.title === "string" && conversation.title.trim() ? conversation.title.trim() : null,
+  createdAt: conversation?.createdAt ?? null,
+  updatedAt: conversation?.updatedAt ?? null,
   messages: (conversation?.messages ?? []).map((message) => ({
     ...message,
     content: stripInjectedContextBlocks(message?.content ?? "", message?.role),
@@ -787,6 +793,46 @@ router.get("/session", async (req, res, next) => {
       userId: req.user?.sub || null,
       reason: String(error?.code || error?.message || "session_init_failed"),
     });
+    next(error);
+  }
+});
+
+router.post("/threads", async (req, res, next) => {
+  try {
+    const userId = req.user?.sub ?? null;
+    if (!userId) {
+      res.status(401).json({
+        status: "error",
+        code: "auth_required",
+        message: "Sign in to start a conversation",
+        requestId: req.requestId || "",
+      });
+      return;
+    }
+    const thread = await createThread({ userId, title: req.body?.title ?? null });
+    res.status(201).json({ status: "ok", thread: slimConversation(thread) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/history/sessions/:sessionId", async (req, res, next) => {
+  try {
+    const thread = await getConversation({
+      sessionId: req.params.sessionId,
+      userId: req.user?.sub ?? null,
+    });
+    if (!thread) {
+      res.status(404).json({
+        status: "error",
+        code: "thread_not_found",
+        message: "Conversation not found",
+        requestId: req.requestId || "",
+      });
+      return;
+    }
+    res.json({ status: "ok", thread: slimConversation(thread) });
+  } catch (error) {
     next(error);
   }
 });

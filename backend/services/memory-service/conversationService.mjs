@@ -1,8 +1,22 @@
 import { getDb } from "../../src/config/db.mjs";
 import { env } from "../../src/config/env.mjs";
+import { randomUUID } from "node:crypto";
 import { stripInjectedContextBlocks } from "../../src/ai-engine/responseGenerator.mjs";
 
 const COLLECTION = "conversations";
+const TITLE_MAX_LENGTH = 60;
+
+// A thread title is the learner's own first words, never invented copy.
+export const buildThreadTitle = (content) => {
+  const text = String(content ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return null;
+  if (text.length <= TITLE_MAX_LENGTH) return text;
+  const clipped = text.slice(0, TITLE_MAX_LENGTH);
+  const lastSpace = clipped.lastIndexOf(" ");
+  return `${(lastSpace > 20 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}\u2026`;
+};
 const memoryConversations = new Map();
 const canFallbackToMemory = () => env.nodeEnv !== "production";
 
@@ -28,6 +42,7 @@ const normalizeAssistantProfile = (profile = null) => ({
 
 export const normalizeConversation = (conversation) => ({
   ...(conversation || {}),
+  title: typeof conversation?.title === "string" && conversation.title.trim() ? conversation.title.trim() : null,
   messages: Array.isArray(conversation?.messages)
     ? conversation.messages.map((message) => ({
         ...message,
@@ -123,6 +138,7 @@ export const getOrCreateConversation = async ({ sessionId, userId = null }) => {
     const doc = {
       sessionId,
       userId,
+      title: null,
       activeTopic: null,
       messages: [createAssistantWelcome()],
       lastGoodAssistantReply: "",
@@ -151,6 +167,7 @@ export const getOrCreateConversation = async ({ sessionId, userId = null }) => {
     const doc = {
       sessionId,
       userId,
+      title: null,
       activeTopic: null,
       messages: [createAssistantWelcome()],
       lastGoodAssistantReply: "",
@@ -165,6 +182,74 @@ export const getOrCreateConversation = async ({ sessionId, userId = null }) => {
 
 const getOwnerFilter = (sessionId, userId = null) =>
   userId ? { sessionId, $or: [{ userId }, { userId: null }, { userId: { $exists: false } }] } : { sessionId };
+
+// The title is written once, from the learner's own first message, and never overwritten later.
+const setTitleFromFirstMessage = async ({ collection, sessionId, userId, content }) => {
+  const title = buildThreadTitle(content);
+  if (!title) return;
+  try {
+    await collection.updateOne(
+      {
+        $and: [
+          getOwnerFilter(sessionId, userId),
+          { $or: [{ title: { $exists: false } }, { title: null }, { title: "" }] },
+        ],
+      },
+      { $set: { title } }
+    );
+  } catch {
+    // A missing title never blocks a message.
+  }
+};
+
+export const createThread = async ({ userId, title = null }) => {
+  if (!userId) {
+    const error = new Error("Sign in to start a conversation");
+    error.status = 401;
+    throw error;
+  }
+  const sessionId = randomUUID();
+  const now = Date.now();
+  const doc = {
+    sessionId,
+    userId,
+    title: buildThreadTitle(title),
+    activeTopic: null,
+    messages: [createAssistantWelcome()],
+    lastGoodAssistantReply: "",
+    assistantProfile: normalizeAssistantProfile(),
+    createdAt: now,
+    updatedAt: now,
+  };
+  try {
+    await getDb().collection(COLLECTION).insertOne(doc);
+    return normalizeConversation(doc);
+  } catch (error) {
+    if (!canFallbackToMemory()) throw error;
+    memoryConversations.set(sessionId, doc);
+    return normalizeConversation({ ...doc, messages: [...doc.messages] });
+  }
+};
+
+export const getConversation = async ({ sessionId, userId = null }) => {
+  if (!sessionId) return null;
+  const check = (doc) => {
+    if (!doc) return null;
+    if (doc.userId && userId && doc.userId !== userId) {
+      const error = new Error("Conversation ownership mismatch");
+      error.status = 403;
+      throw error;
+    }
+    return normalizeConversation(doc);
+  };
+  try {
+    return check(await getDb().collection(COLLECTION).findOne(getOwnerFilter(sessionId, userId)));
+  } catch (error) {
+    if (error?.status) throw error;
+    if (!canFallbackToMemory()) throw error;
+    return check(memoryConversations.get(sessionId) ?? null);
+  }
+};
 
 export const updateTopic = async ({ sessionId, userId = null, topic }) => {
   const now = Date.now();
@@ -244,6 +329,7 @@ export const appendMessages = async ({ sessionId, userId = null, userMessage, as
         },
       }
     );
+    await setTitleFromFirstMessage({ collection, sessionId, userId, content: userMessage?.content });
     return normalizeConversation(await collection.findOne(getOwnerFilter(sessionId, userId)));
   } catch (error) {
     if (!canFallbackToMemory()) throw error;
@@ -252,6 +338,7 @@ export const appendMessages = async ({ sessionId, userId = null, userMessage, as
     convo.updatedAt = now;
     convo.lastGoodAssistantReply = assistantMessage.content;
     convo.messages = [...(convo.messages || []), userMessage, assistantMessage].slice(-80);
+    if (!convo.title) convo.title = buildThreadTitle(userMessage?.content);
     memoryConversations.set(sessionId, convo);
     return normalizeConversation({ ...convo, messages: [...convo.messages] });
   }
@@ -344,6 +431,7 @@ export const listConversationSessions = async ({ sessionId, userId = null }) => 
 
     return docs.map((doc) => ({
       sessionId: doc.sessionId,
+      title: typeof doc.title === "string" && doc.title.trim() ? doc.title.trim() : null,
       updatedAt: doc.updatedAt || doc.createdAt || Date.now(),
       preview: String(doc.messages?.[doc.messages.length - 1]?.content || "New conversation").slice(0, 120),
       messageCount: Array.isArray(doc.messages) ? doc.messages.length : 0,
@@ -356,6 +444,7 @@ export const listConversationSessions = async ({ sessionId, userId = null }) => 
       .slice(0, userId ? 20 : 1)
       .map((doc) => ({
         sessionId: doc.sessionId,
+        title: typeof doc.title === "string" && doc.title.trim() ? doc.title.trim() : null,
         updatedAt: doc.updatedAt || doc.createdAt || Date.now(),
         preview: String(doc.messages?.[doc.messages.length - 1]?.content || "New conversation").slice(0, 120),
         messageCount: Array.isArray(doc.messages) ? doc.messages.length : 0,
