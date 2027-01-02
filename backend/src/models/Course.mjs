@@ -172,8 +172,9 @@ const CourseSchema = new mongoose.Schema(
     totalDuration: { type: Number, default: 0, min: 0 }, // total minutes
     totalPoints: { type: Number, default: 0, min: 0 },
     moduleCount: { type: Number, default: 0, min: 0 },
-    // Stored so the client reads a number the server computed, not one it derived.
-    lessonCount: { type: Number, default: 0, min: 0 },
+    // There is no stored lessonCount. The count is computed from the modules (plus any
+    // bundled lesson) whenever a course is read, so a stale number cannot disagree with
+    // the lessons the course actually carries.
     modules: [CourseModuleSchema],
     isActive: { type: Boolean, default: true, index: true },
     isPublished: { type: Boolean, default: false, index: true },
@@ -216,10 +217,6 @@ CourseSchema.pre("save", async function recomputeReadiness(next) {
     }
 
     this.moduleCount = (this.modules || []).length;
-    this.lessonCount = (this.modules || []).reduce(
-      (total, module) => total + (Array.isArray(module.lessons) ? module.lessons.length : 0),
-      0,
-    );
 
     for (const module of this.modules || []) {
       for (const lesson of module.lessons || []) {

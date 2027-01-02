@@ -140,15 +140,22 @@ const CommunityPage = () => {
           <GlassCard className="rounded-lg p-5">
             <h2 className="font-semibold inline-flex items-center gap-2"><Zap className="h-4 w-4 text-cyan-300" /> Weekly Challenges</h2>
             <div className="mt-3 text-sm space-y-2">
+              {safeArray(missions).length === 0 ? (
+                <p className="text-muted-foreground">No challenges are open yet.</p>
+              ) : null}
               {safeArray(missions).map((m) => (
                 <div key={m.id}>
                   <p className="font-semibold">{m.title}</p>
                   <p className="text-muted-foreground">{m.objective}</p>
-                  <p className="text-cyan-200/80 text-xs">Reward: {m.rewardPoints} pts</p>
+                  {typeof m.rewardPoints === "number" && m.rewardPoints > 0 ? (
+                    <p className="text-cyan-200/80 text-xs">Reward: {m.rewardPoints} pts</p>
+                  ) : null}
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs text-cyan-100/80">Top 20 finishers get Guardian badges and board priority.</p>
+            {safeArray(missions).length > 0 ? (
+              <p className="mt-3 text-xs text-cyan-100/80">Top 20 finishers get Guardian badges and board priority.</p>
+            ) : null}
           </GlassCard>
           <GlassCard className="rounded-lg p-5">
             <h2 className="font-semibold inline-flex items-center gap-2"><Shield className="h-4 w-4 text-cyan-300" /> Badges + Trust Signals</h2>

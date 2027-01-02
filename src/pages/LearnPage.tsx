@@ -232,6 +232,7 @@ const LearnPage = () => {
   const { recordAction } = useMissionSystem();
   const { authState, isAuthenticated } = useAuth();
   const [stats, setStats] = useState<DashboardLite["intelligence"] | null>(null);
+  const [statsStatus, setStatsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [adaptive, setAdaptive] = useState<AdaptiveRecommendationPayload | null>(null);
   const [liveCourses, setLiveCourses] = useState<CourseItem[]>([]);
   const [livePaths, setLivePaths] = useState<LearningPathItem[]>([]);
@@ -286,8 +287,8 @@ const LearnPage = () => {
         ? [
             api
               .get<DashboardLite>("/api/intelligence/dashboard")
-              .then((response) => { if (active) setStats(response.data.intelligence || null); })
-              .catch(() => { if (active) setStats(null); }),
+              .then((response) => { if (active) { setStats(response.data.intelligence || null); setStatsStatus("ready"); } })
+              .catch(() => { if (active) { setStats(null); setStatsStatus("error"); } }),
             apiGetJson<AdaptiveRecommendationPayload>("/api/adaptive/recommendations")
               .then((value) => { if (active) setAdaptive(value); })
               .catch(() => { if (active) setAdaptive(null); }),
@@ -365,9 +366,11 @@ const LearnPage = () => {
 
   const featuredCourses = useMemo(() => {
     return liveCourses
-      .map((course, index) => {
+      .map((course) => {
         const realMinutes = Number(course.totalDuration || 0);
-        const realLessons = Number(course.moduleCount || course.modules?.length || 0);
+        // The lesson count is the number of lessons the course actually carries. It is
+        // never estimated: a card that cannot count its own lessons shows nothing rather
+        // than a made-up figure, and a course with no lessons is filtered out below.
         const lessonTotal = (course.modules || []).reduce(
           (sum, module) => sum + (Array.isArray(module.lessons) ? module.lessons.length : 0),
           0
@@ -376,10 +379,9 @@ const LearnPage = () => {
           ...course,
           lessonTotal,
           filterDifficulty: getCourseFilter(course),
-          // Show the catalog's own numbers when the backend sends them, and only
-          // fall back to an estimate when a course has no modules yet.
-          duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : `${Math.max(2, 4 + index * 2)}h`,
-          lessons: realLessons > 0 ? realLessons : Math.max(6, 8 + index * 3),
+          // Duration comes from the catalog or not at all; there is no guessed value.
+          duration: realMinutes > 0 ? `${Math.max(1, Math.round(realMinutes / 60))}h` : "",
+          lessons: lessonTotal,
         };
       })
       // A course with modules but no lessons opens onto nothing, so it stays
@@ -607,7 +609,9 @@ const LearnPage = () => {
                     ? "Sign in to track the labs you have completed."
                     : stats
                       ? "Validated learning signals feed your momentum."
-                      : "Your progress is not available right now."}
+                      : statsStatus === "error"
+                        ? "Your progress could not be loaded just now."
+                        : "Loading your progress..."}
                 </p>
               </div>
               <div className="cyber-card rounded-[24px] p-4 sm:col-span-3 xl:col-span-2">
@@ -717,7 +721,7 @@ const LearnPage = () => {
               );
             }) : livePaths.length === 0 ? (
               <div className="col-span-full rounded-[28px] border border-cyan-400/20 bg-cyan-400/5 p-6 text-center">
-                <p className="text-base font-semibold text-white">Learning tracks are coming soon</p>
+                <p className="text-base font-semibold text-white">No learning tracks are published yet</p>
                 <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300/85">
                   {featuredCourses.length > 0
                     ? `The catalog does not have tracks published yet. The ${featuredCourses.length} featured ${featuredCourses.length === 1 ? "course" : "courses"} below ${featuredCourses.length === 1 ? "is" : "are"} live and ready to open now.`
@@ -801,10 +805,12 @@ const LearnPage = () => {
                   <p className="mt-3 min-h-[3.25rem] text-sm leading-6 text-slate-300/85">{trimDescription(course.description)}</p>
 
                   <div className="mt-5 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
-                      <Clock3 className="h-3.5 w-3.5" />
-                      {course.duration}
-                    </span>
+                    {course.duration ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">
+                        <Clock3 className="h-3.5 w-3.5" />
+                        {course.duration}
+                      </span>
+                    ) : null}
                     <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{course.lessons} lessons</span>
                     <span className="rounded-full border border-white/8 bg-white/[0.03] px-3 py-1">{levelLabel(course.difficulty)}</span>
                   </div>

@@ -390,7 +390,7 @@ const ToolsPage = () => {
 
             <article className="rounded-[26px] border border-cyan-300/15 bg-[linear-gradient(180deg,rgba(8,12,25,0.96),rgba(5,9,19,0.96))] p-5">
               <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/85">Hidden Operator Challenge</p>
-              <h2 className="mt-2 text-2xl font-semibold text-slate-50">{operatorOverride?.discovered ? operatorOverride.title : "Unknown mission"}</h2>
+              <h2 className="mt-2 text-2xl font-semibold text-slate-50">{operatorOverride?.discovered ? operatorOverride.title : "Not found yet"}</h2>
               <p className="mt-3 text-sm leading-6 text-slate-300/85">
                 {operatorOverride?.discovered
                   ? (operatorOverride?.detail || '')

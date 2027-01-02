@@ -59,9 +59,15 @@ router.get("/",
         Course.distinct("difficulty", { isPublished: true }),
       ]);
 
+      // The list and the detail answer the same way: each course goes through the same
+      // bundle merge, so the lesson count a card shows is the number of lessons the
+      // course actually carries. Nothing is stored, so nothing can drift.
       return res.json({
         success: true,
-        courses: courses.map(c => ({ ...c, id: String(c._id) })),
+        courses: courses.map((c) => {
+          const merged = mergeBundledLessons(c);
+          return { ...merged, id: String(c._id), lessonCount: merged.lessonCount };
+        }),
         total,
         page: query.page,
         limit: query.limit,

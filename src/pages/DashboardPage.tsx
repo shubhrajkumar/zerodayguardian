@@ -35,7 +35,7 @@ const sidebarItems: SidebarItem[] = [
   { label: "AI Mentor", icon: "✦", path: "/assistant" },
   { label: "Operations", icon: "⚙", path: "/tools" },
   { label: "Combat Labs", icon: "⚡", path: "/labs" },
-  { label: "Briefings", icon: "📖", path: "/learn" },
+  { label: "Courses", icon: "📖", path: "/learn" },
   { label: "Intel Network", icon: "🌐", path: "/community" },
   { label: "Operator Profile", icon: "👤", path: "/profile" },
 ];
@@ -137,7 +137,7 @@ export default function DashboardPage() {
     { label: "AI Mentor", icon: Bot, desc: "ZORVIX coaching", path: "/assistant", accent: "cyan" },
     { label: "Combat Lab", icon: Terminal, desc: "Deploy sandbox", path: "/labs", accent: "emerald" },
     { label: "Operations", icon: Cpu, desc: "Launch tools", path: "/tools", accent: "purple" },
-    { label: "Briefings", icon: Target, desc: "Continue ops", path: "/learn", accent: "amber" },
+    { label: "Courses", icon: Target, desc: "Continue ops", path: "/learn", accent: "amber" },
   ];
 
   const backendState = useBackendStatus();
@@ -542,7 +542,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <ChartLine className="h-3.5 w-3.5 text-cyan-400" />
-                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Intel Feed</h2>
+                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Recent activity</h2>
               </div>
               <button className="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1">
                 View all <ChevronRight className="h-3 w-3" />

@@ -6,7 +6,7 @@ const footerColumns = [
     title: "OPERATIONS",
     links: [
       { label: "Command Center", to: "/dashboard" },
-      { label: "Briefings", to: "/learn" },
+      { label: "Courses", to: "/learn" },
       { label: "Combat Labs", to: "/labs" },
       { label: "Program", to: "/program" },
     ],
@@ -16,7 +16,7 @@ const footerColumns = [
     links: [
       { label: "Operations Suite", to: "/tools" },
       { label: "OSINT", to: "/osint" },
-      { label: "Intel Feed", to: "/blog" },
+      { label: "Blog", to: "/blog" },
       { label: "Network", to: "/community" },
     ],
   },

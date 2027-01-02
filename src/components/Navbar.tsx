@@ -221,7 +221,7 @@ const Navbar = () => {
               className="group relative inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 py-2 text-sm font-semibold text-white transition-all duration-200 hover:shadow-[0_0_20px_rgba(52,211,153,0.25)] active:scale-[0.98]"
             >
               <Swords className="h-3.5 w-3.5 transition-transform group-hover:rotate-12" />
-              Deploy Access
+              Start free
             </Link>
           </div>
 
@@ -327,7 +327,7 @@ const Navbar = () => {
                     onClick={() => setOpen(false)}
                     className="flex min-h-11 w-full items-center justify-center rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 py-3 text-sm font-semibold text-white"
                   >
-                    Deploy Access
+                    Start free
                   </Link>
                 </div>
               </div>
