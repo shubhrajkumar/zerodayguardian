@@ -42,6 +42,7 @@ import lessonProgressRoutes from "./routes/lessonProgressRoutes.js";
 import lessonReviewRoutes from "./routes/lessonReviewRoutes.js";
 import certificateRoutes from "./routes/certificateRoutes.js";
 import practiceLabRoutes from "./routes/practiceLabRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
 import { registerGrader } from "./services/lessonGrading.mjs";
 import { geminiGrader } from "./services/geminiGrader.mjs";
 
@@ -769,6 +770,9 @@ app.use("/api/progress", requireCsrf, requireAuth, intelligenceRateLimit, progre
   // Practice labs the server can check itself: a live DNS lookup and a hash
   // recomputed over the bytes it served. No sandbox, no client claims trusted.
   app.use("/api/practice-labs", requireCsrf, intelligenceRateLimit, practiceLabRoutes);
+  // The daily report: counts the server can derive from rows it wrote, plus one
+  // next action derived from what is unfinished. Zeros are returned honestly.
+  app.use("/api/report", requireCsrf, intelligenceRateLimit, reportRoutes);
   app.use("/api/learning", requireCsrf, intelligenceRateLimit, learningRoutes);
   app.use("/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
   app.use("/api/recommendations", requireAuth, apiReadRateLimit, recommendationsRoutes);
